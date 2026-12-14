@@ -9,7 +9,8 @@ export async function submitGuestOrder(client, {
   deliveryAddress = '',
   delivery_address,
   notes = '',
-  items
+  items,
+  idempotencyKey
 }) {
   if (!client?.functions?.invoke) throw new Error('خدمة الطلبات غير مهيأة.');
   const slug = String(restaurantSlug || '').trim().toLowerCase();
@@ -17,6 +18,8 @@ export async function submitGuestOrder(client, {
   const phone = String(customerPhone || customer_phone || '').trim();
   const address = String(deliveryAddress || delivery_address || '').trim();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error('رابط المطعم غير صالح.');
+  const requestKey = String(idempotencyKey || '').trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestKey)) throw new Error('معرّف الطلب غير صالح.');
   if (name.length < 2 || name.length > 100) throw new Error('اكتب اسماً صحيحاً.');
   if (phone.length < 5 || phone.length > 30) throw new Error('اكتب رقم هاتف صحيحاً.');
   if (!Array.isArray(items) || items.length < 1 || items.length > 50) throw new Error('سلة الطلب غير صالحة.');
@@ -33,6 +36,7 @@ export async function submitGuestOrder(client, {
   const { data, error } = await client.functions.invoke('submit-order', {
     body: {
       restaurant_slug: slug,
+      idempotency_key: requestKey,
       customer_name: name,
       customer_phone: phone,
       delivery_address: address.slice(0,500),
