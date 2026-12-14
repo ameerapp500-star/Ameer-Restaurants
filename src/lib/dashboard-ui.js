@@ -44,6 +44,7 @@ export async function mountDashboard(client, root) {
     const verified = restaurantDomain.status === 'verified';
     return `<section class="dash-domain"><h3>دومين المطعم</h3><p><b>${esc(restaurantDomain.hostname)}</b> · ${verified ? 'تم التحقق من الملكية' : 'بانتظار التحقق'}</p>
       ${verified ? '<p class="dash-domain-note">تم إثبات ملكية الدومين. ربط الاستضافة وإصدار شهادة HTTPS لم يُفعّلا بعد، لذلك يبقى رابط المطعم الحالي هو الرابط العامل.</p>' : `<p>أضف سجل TXT التالي في إعدادات DNS لدى مزود الدومين:</p><dl><dt>النوع</dt><dd>TXT</dd><dt>الاسم / Host</dt><dd><code>${esc('_ameer-verify.' + restaurantDomain.hostname)}</code></dd><dt>القيمة</dt><dd><code>${esc(restaurantDomain.verification_token)}</code></dd></dl><button id="dashVerifyDomain" class="dash-primary" type="button">تحقق من سجل DNS</button><small>قد يحتاج انتشار سجل DNS بعض الوقت. يمكنك إعادة المحاولة.</small>`}
+      <form id="dashDomainReplace"><label>تغيير الدومين<input name="hostname" required maxlength="253" placeholder="new.example.com"></label><button class="dash-primary" type="submit">تغيير الدومين وإعادة التحقق</button></form>
     </section>`;
   };
   async function openDomainTab() {
@@ -53,7 +54,7 @@ export async function mountDashboard(client, root) {
     catch (error) { target.innerHTML = '<p class="dash-muted">تعذر تحميل الدومين: ' + esc(error.message) + '</p>'; }
   }
   function bindDomainControls() {
-    root.querySelector('#dashDomainForm')?.addEventListener('submit', async event => {
+    root.querySelectorAll('#dashDomainForm, #dashDomainReplace').forEach(formNode => formNode.addEventListener('submit', async event => {
       event.preventDefault();
       const form = event.currentTarget;
       const button = form.querySelector('button[type="submit"]');
@@ -64,7 +65,7 @@ export async function mountDashboard(client, root) {
         root.querySelector('#dashEditorContent').innerHTML = domainView();
         bindDomainControls();
       } catch (error) { status(error.message); button.disabled = false; }
-    });
+    }));
     root.querySelector('#dashVerifyDomain')?.addEventListener('click', async event => {
       const button = event.currentTarget;
       button.disabled = true;
