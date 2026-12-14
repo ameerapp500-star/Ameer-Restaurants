@@ -73,11 +73,18 @@ begin
   limit 1;
 
   if found and v_limit is not null then
-    select count(*) into v_count
-    from public.restaurant_members m
-    where m.restaurant_id = new.restaurant_id
-      and m.role <> 'owner'
-      and (tg_op <> 'UPDATE' or (m.user_id, m.restaurant_id) <> (old.user_id, old.restaurant_id));
+    if tg_op = 'UPDATE' then
+      select count(*) into v_count
+      from public.restaurant_members m
+      where m.restaurant_id = new.restaurant_id
+        and m.role <> 'owner'
+        and (m.user_id, m.restaurant_id) <> (old.user_id, old.restaurant_id);
+    else
+      select count(*) into v_count
+      from public.restaurant_members m
+      where m.restaurant_id = new.restaurant_id
+        and m.role <> 'owner';
+    end if;
     if v_count >= v_limit then
       raise exception 'وصل المطعم إلى الحد الأقصى للموظفين في خطته الحالية (%).', v_limit
         using errcode = 'check_violation';
