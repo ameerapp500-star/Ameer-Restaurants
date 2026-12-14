@@ -1,0 +1,142 @@
+import { normalizeRestaurantSlug, validateRestaurantSlug } from './tenant.js';
+
+const TEMPLATES = new Set(['signature', 'minimal', 'vibrant']);
+const CURRENCIES = new Set(['IQD', 'USD', 'SAR', 'AED', 'KWD', 'EUR']);
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+function requireClient(client) {
+  if (!client?.from || !client?.auth) throw new Error('اتصال قاعدة البيانات غير مهيأ بعد.');
+}
+function requireText(value, label, min = 1, max = 100) {
+  const clean = String(value ?? '').trim();
+  if (clean.length < min || clean.length > max) throw new Error(`${label}: الطول غير صحيح.`);
+  return clean;
+}
+function unwrap({ data, error }) {
+  if (error) throw new Error(error.message || 'تعذر إكمال العملية.');
+  return data;
+}
+async function currentUser(client) {
+  const { data, error } = await client.auth.getUser();
+  if (error) throw new Error(error.message);
+  if (!data?.user) throw new Error('سجّل الدخول أولاً.');
+  return data.user;
+}
+
+export async function createRestaurant(client, input) {
+  requireClient(client);
+  const user = await currentUser(client);
+  const name = requireText(input.name, 'اسم المطعم', 2, 100);
+  const slugCheck = validateRestaurantSlug(input.slug || name);
+  if (!slugCheck.valid) throw new Error(slugCheck.reason);
+  const template = input.template || 'signature';
+  if (!TEMPLATES.has(template)) throw new Error('التصميم المختار غير صالح.');
+  const currency = String(input.currency || 'IQD').toUpperCase();
+  if (!CURRENCIES.has(currency)) throw new Error('العملة المختارة غير مدعومة حالياً.');
+  const brandPrimary = input.brand_primary || '#24211c';
+  const brandAccent = input.brand_accent || '#c7a36b';
+  if (!HEX_COLOR.test(brandPrimary) || !HEX_COLOR.test(brandAccent)) throw new Error('لون الهوية غير صالح.');
+  return unwrap(await client.from('restaurants').insert({
+    owner_user_id: user.id,
+    name,
+    slug: slugCheck.slug,
+    description: String(input.description || '').trim().slice(0, 1000),
+    template,
+    currency,
+    locale: input.locale === 'en' ? 'en' : 'ar',
+    brand_primary: brandPrimary,
+    brand_accent: brandAccent,
+    phone: String(input.phone || '').trim().slice(0, 30) || null,
+    whatsapp: String(input.whatsapp || '').trim().slice(0, 30) || null,
+    address: String(input.address || '').trim().slice(0, 250) || null,
+    status: 'draft'
+  }).select('*').single());
+}
+
+export async function listMyRestaurants(client) {
+  requireClient(client);
+  await currentUser(client);
+  return unwrap(await client.from('restaurants').select('*').order('created_at', { ascending: false }));
+}
+
+export async function updateRestaurant(client, restaurantId, changes) {
+  requireClient(client);
+  await currentUser(client);
+  const allowed = ['name','description','logo_url','cover_url','template','brand_primary','brand_accent','currency','locale','phone','whatsapp','address'];
+  const update = {};
+  for (const key of allowed) if (Object.hasOwn(changes, key)) update[key] = changes[key];
+  if (Object.hasOwn(update, 'name')) update.name = requireText(update.name, 'اسم المطعم', 2, 100);
+  if (Object.hasOwn(update, 'template') && !TEMPLATES.has(update.template)) throw new Error('التصميم المختار غير صالح.');
+  if (Object.hasOwn(update, 'currency') && !CURRENCIES.has(String(update.currency).toUpperCase())) throw new Error('العملة المختارة غير مدعومة.');
+  for (const key of ['brand_primary','brand_accent']) if (Object.hasOwn(update,key) && !HEX_COLOR.test(update[key])) throw new Error('لون الهوية غير صالح.');
+  if (!Object.keys(update).length) throw new Error('ماكو تغييرات صالحة للحفظ.');
+  return unwrap(await client.from('restaurants').update(update).eq('id', restaurantId).select('*').single());
+}
+
+export async function setRestaurantPublished(client, restaurantId, published) {
+  requireClient(client);
+  await currentUser(client);
+  return unwrap(await client.from('restaurants').update({ status: published ? 'published' : 'draft' }).eq('id', restaurantId).select('*').single());
+}
+
+export async function listMenu(client, restaurantId) {
+  requireClient(client);
+  await currentUser(client);
+  const [categories, items] = await Promise.all([
+    client.from('menu_categories').select('*').eq('restaurant_id', restaurantId).order('sort_order'),
+    client.from('menu_items').select('*').eq('restaurant_id', restaurantId).order('sort_order')
+  ]);
+  return { categories: unwrap(categories), items: unwrap(items) };
+}
+
+export async function saveMenuCategory(client, restaurantId, category) {
+  requireClient(client);
+  await currentUser(client);
+  const payload = {
+    restaurant_id: restaurantId,
+    name: requireText(category.name, 'اسم القسم', 1, 80),
+    description: String(category.description || '').trim().slice(0, 500),
+    sort_order: Number.isInteger(category.sort_order) ? category.sort_order : 0,
+    is_visible: category.is_visible !== false
+  };
+  const query = category.id
+    ? client.from('menu_categories').update(payload).eq('id', category.id).eq('restaurant_id', restaurantId)
+    : client.from('menu_categories').insert(payload);
+  return unwrap(await query.select('*').single());
+}
+
+export async function saveMenuItem(client, restaurantId, item) {
+  requireClient(client);
+  await currentUser(client);
+  const price = Number(item.price_minor);
+  if (!Number.isSafeInteger(price) || price < 0) throw new Error('السعر يجب أن يكون رقماً صحيحاً غير سالب.');
+  const payload = {
+    restaurant_id: restaurantId,
+    category_id: requireText(item.category_id, 'القسم', 1, 80),
+    name: requireText(item.name, 'اسم الوجبة', 1, 100),
+    description: String(item.description || '').trim().slice(0, 1000),
+    image_url: item.image_url || null,
+    price_minor: price,
+    currency: String(item.currency || 'IQD').toUpperCase(),
+    status: ['available','sold_out','hidden'].includes(item.status) ? item.status : 'available',
+    sort_order: Number.isInteger(item.sort_order) ? item.sort_order : 0
+  };
+  if (!CURRENCIES.has(payload.currency)) throw new Error('العملة المختارة غير مدعومة.');
+  const query = item.id
+    ? client.from('menu_items').update(payload).eq('id', item.id).eq('restaurant_id', restaurantId)
+    : client.from('menu_items').insert(payload);
+  return unwrap(await query.select('*').single());
+}
+
+export async function getPublicStorefront(client, slug) {
+  requireClient(client);
+  const normalized = normalizeRestaurantSlug(slug);
+  if (!normalized || normalized !== slug) throw new Error('رابط المطعم غير صالح.');
+  const restaurant = unwrap(await client.from('restaurants').select('*').eq('slug', normalized).eq('status', 'published').maybeSingle());
+  if (!restaurant) return null;
+  const [categoriesResult, itemsResult] = await Promise.all([
+    client.from('menu_categories').select('*').eq('restaurant_id', restaurant.id).eq('is_visible', true).order('sort_order'),
+    client.from('menu_items').select('*').eq('restaurant_id', restaurant.id).neq('status', 'hidden').order('sort_order')
+  ]);
+  return { restaurant, categories: unwrap(categoriesResult), items: unwrap(itemsResult) };
+}
