@@ -1,7 +1,7 @@
 import './dashboard.css';
 import { uploadRestaurantAsset } from './storage-service.js';
 import { signUpWithEmail, signInWithEmail, requestPasswordReset, signOut, getCurrentUser } from './auth-service.js';
-import { createRestaurant, listMyRestaurants, updateRestaurant, listMenu, saveMenuCategory, saveMenuItem, setRestaurantPublished, listRestaurantOrders, updateRestaurantOrderStatus, getRestaurantDomain, registerRestaurantDomain, verifyRestaurantDomain, getMyRestaurantRole, listRestaurantStaff, updateRestaurantStaffRole, removeRestaurantStaff } from './restaurant-service.js';
+import { createRestaurant, listMyRestaurants, updateRestaurant, listMenu, saveMenuCategory, saveMenuItem, setRestaurantPublished, listRestaurantOrders, updateRestaurantOrderStatus, getRestaurantDomain, registerRestaurantDomain, verifyRestaurantDomain, getMyRestaurantRole, listRestaurantStaff, updateRestaurantStaffRole, removeRestaurantStaff, createRestaurantStaffInvitation, listRestaurantStaffInvitations, revokeRestaurantStaffInvitation, acceptRestaurantStaffInvitation } from './restaurant-service.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = (value, currency='IQD') => { const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits; return new Intl.NumberFormat('ar-IQ', { maximumFractionDigits: digits }).format(Number(value || 0) / (10 ** digits)) + ' ' + currency; };
@@ -21,6 +21,9 @@ export async function mountDashboard(client, root) {
   let menu = { categories: [], items: [] };
   let orders = [];
   let staff = [];
+  let staffInvitations = [];
+  let staffInviteLink = '';
+  let pendingStaffInviteToken = new URLSearchParams(location.search).get('staff_invite');
   let subscriptionStatus = null;
   let restaurantDomain = null;
   let authMode = 'signin';
@@ -28,7 +31,7 @@ export async function mountDashboard(client, root) {
   const shell = content => { root.innerHTML = `<main class="dash-shell" dir="rtl"><header class="dash-top"><a class="dash-brand" href="/">A<span>.</span> <small>AMEER RESTAURANTS</small></a><div><a class="dash-back" href="/">الموقع الرئيسي</a>${user ? '<button id="dashLogout" class="dash-quiet">تسجيل الخروج</button>' : ''}</div></header><div id="dashStatus" class="dash-status" role="status"></div>${content}</main>`; root.querySelector('#dashLogout')?.addEventListener('click', async()=>{try{await signOut(client);user=null;await render();}catch(e){status(e.message);}}); };
   const authView = () => {
     shell(`<section class="dash-auth"><div class="dash-kicker">YOUR RESTAURANT WORKSPACE</div><h1>${authMode==='signup'?'أنشئ حسابك':'أهلاً بعودتك'}</h1><p>سجّل الدخول لإدارة موقع مطعمك وقائمة الطعام.</p><form id="dashAuthForm"><label>البريد الإلكتروني<input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label><label>كلمة المرور<input name="password" type="password" minlength="8" autocomplete="${authMode==='signup'?'new-password':'current-password'}" required placeholder="8 أحرف على الأقل"></label><button class="dash-primary" type="submit">${authMode==='signup'?'إنشاء الحساب':'تسجيل الدخول'}</button></form><button id="dashReset" class="dash-link">نسيت كلمة المرور؟</button><p class="dash-switch">${authMode==='signup'?'لديك حساب؟':'ليس لديك حساب؟'} <button id="dashSwitch">${authMode==='signup'?'تسجيل الدخول':'إنشاء حساب'}</button></p><small>قد يتطلب إنشاء الحساب تأكيد البريد الإلكتروني وفق إعدادات المشروع.</small></section>`);
-    root.querySelector('#dashAuthForm').addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));try{status('جارٍ تنفيذ العملية…');if(authMode==='signup'){await signUpWithEmail(client,{...data,redirectTo:location.origin+'/dashboard'});status('تم إرسال طلب التسجيل. افحص بريدك إذا كان تأكيد البريد مفعلاً.');}else{await signInWithEmail(client,data);await render();}}catch(err){status(err.message);}});
+    root.querySelector('#dashAuthForm').addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));try{status('جارٍ تنفيذ العملية…');if(authMode==='signup'){const signup=await signUpWithEmail(client,{...data,redirectTo:location.origin+'/dashboard'+(pendingStaffInviteToken?'?staff_invite='+encodeURIComponent(pendingStaffInviteToken):'')});if(signup.session){await render();}else{status('تم إرسال طلب التسجيل. افحص بريدك لتأكيد الحساب ثم افتح رابط الدعوة مجدداً.');}}else{await signInWithEmail(client,data);await render();}}catch(err){status(err.message);}});
     root.querySelector('#dashSwitch').addEventListener('click',()=>{authMode=authMode==='signup'?'signin':'signup';authView();});
     root.querySelector('#dashReset').addEventListener('click',async()=>{const email=root.querySelector('[name=email]').value;try{await requestPasswordReset(client,{email,redirectTo:location.origin+'/dashboard'});status('إذا كان البريد مسجلاً، ستصلك رسالة استعادة كلمة المرور.');}catch(err){status(err.message);}});
   };
@@ -41,14 +44,53 @@ export async function mountDashboard(client, root) {
     if(activeRestaurant) bindEditor();
   };
   const restaurantEditor = () => { const canManage = ['owner','manager'].includes(activeRole); const isOwner = activeRole === 'owner'; return `<div class="dash-panel-head"><div><div class="dash-kicker">YOUR WEBSITE</div><h2>${esc(activeRestaurant.name)}</h2><a target="_blank" rel="noopener" href="/r/${encodeURIComponent(activeRestaurant.slug)}">/r/${esc(activeRestaurant.slug)} ↗</a><p class="dash-subscription-status">${subscriptionStatus ? `الاشتراك: ${subscriptionLabel(subscriptionStatus.subscription_status)} · ${subscriptionStatus.plan_name ? esc(subscriptionStatus.plan_name) : 'لا توجد خطة' }${subscriptionStatus.current_period_end ? ' · ينتهي '+new Date(subscriptionStatus.current_period_end).toLocaleDateString('ar-IQ') : ''}${subscriptionStatus.cancel_at_period_end ? ' · الإلغاء مجدول بنهاية الفترة' : ''}` : 'حالة الاشتراك: لا توجد بيانات اشتراك حالياً.'}</p><small class="dash-role-label">صلاحيتك: ${isOwner?'صاحب المطعم':activeRole==='manager'?'مدير':'محرر القائمة'}</small></div>${canManage ? `<button id="dashPublish" class="dash-primary">${activeRestaurant.status==='published'?'إلغاء النشر':'نشر الموقع'}</button>` : ''}</div><div class="dash-tabs">${canManage ? '<button class="active" data-tab="profile">هوية المطعم</button>' : ''}<button class="${canManage?'':'active'}" data-tab="menu">قائمة الطعام</button>${canManage ? '<button data-tab="orders">الطلبات</button>' : ''}${isOwner ? '<button data-tab="staff">الموظفون</button><button data-tab="domain">الدومين الخاص</button>' : ''}</div><div id="dashEditorContent">${canManage?profileForm():menuView()}</div>`; };
-  const staffView = () => `<section class="dash-staff"><h3>إدارة الموظفين</h3><p>يمكنك تغيير دور المدير والمحرر أو إزالة وصوله. إضافة موظفين جدد عبر دعوة البريد ستضاف بمرحلة مستقلة.</p>${staff.map(member=>`<article class="dash-staff-row" data-staff-row><div class="dash-staff-identity"><b>${esc(member.email || member.user_id)}</b><small>${member.role==='owner'?'صاحب المطعم':member.role==='manager'?'مدير':'محرر القائمة'} · انضم ${new Date(member.joined_at).toLocaleDateString('ar-IQ')}</small></div>${member.role==='owner'?'<span class="dash-role-label">المالك الأصلي</span>':`<select data-staff-role><option value="manager" ${member.role==='manager'?'selected':''}>مدير</option><option value="editor" ${member.role==='editor'?'selected':''}>محرر القائمة</option></select><button type="button" class="dash-quiet" data-staff-save="${esc(member.user_id)}">حفظ الدور</button><button type="button" class="dash-danger" data-staff-remove="${esc(member.user_id)}">إزالة</button>`}</article>`).join('')||'<p class="dash-muted">لا يوجد موظفون مسجلون لهذا المطعم.</p>'}</section>`;
+  const staffView = () => `<section class="dash-staff"><h3>إدارة الموظفين</h3><p>يمكنك تغيير دور المدير والمحرر أو إزالة وصوله. رابط الدعوة صالح لمدة 7 أيام، ويُقبل فقط من الحساب الذي يطابق البريد المدعو.</p>
+    <form id="staffInviteForm" class="dash-staff-invite"><label>بريد الموظف<input name="email" type="email" required maxlength="254" placeholder="employee@example.com"></label><label>الصلاحية<select name="role"><option value="editor">محرر القائمة</option><option value="manager">مدير</option></select></label><button type="submit" class="dash-primary">إنشاء رابط دعوة</button></form>
+    ${staffInviteLink ? `<div class="dash-invite-link"><label>رابط الدعوة — انسخه وأرسله للموظف<input id="staffInviteLink" readonly value="${esc(staffInviteLink)}"></label><button type="button" class="dash-quiet" id="copyStaffInvite">نسخ الرابط</button></div>` : ''}
+    <h4>الموظفون الحاليون</h4>${staff.map(member=>`<article class="dash-staff-row" data-staff-row><div class="dash-staff-identity"><b>${esc(member.email || member.user_id)}</b><small>${member.role==='owner'?'صاحب المطعم':member.role==='manager'?'مدير':'محرر القائمة'} · انضم ${new Date(member.joined_at).toLocaleDateString('ar-IQ')}</small></div>${member.role==='owner'?'<span class="dash-role-label">المالك الأصلي</span>':`<select data-staff-role><option value="manager" ${member.role==='manager'?'selected':''}>مدير</option><option value="editor" ${member.role==='editor'?'selected':''}>محرر القائمة</option></select><button type="button" class="dash-quiet" data-staff-save="${esc(member.user_id)}">حفظ الدور</button><button type="button" class="dash-danger" data-staff-remove="${esc(member.user_id)}">إزالة</button>`}</article>`).join('')||'<p class="dash-muted">لا يوجد موظفون مسجلون لهذا المطعم.</p>'}
+    <h4>روابط الدعوة غير المستخدمة</h4>${staffInvitations.map(inv=>`<article class="dash-staff-row"><div class="dash-staff-identity"><b>${esc(inv.invited_email)}</b><small>${inv.invited_role==='manager'?'مدير':'محرر القائمة'} · تنتهي ${new Date(inv.expires_at).toLocaleDateString('ar-IQ')} ${new Date(inv.expires_at)<=new Date()?'· منتهية':''}</small></div><button type="button" class="dash-danger" data-invite-revoke="${esc(inv.invitation_id)}">إلغاء الدعوة</button></article>`).join('')||'<p class="dash-muted">لا توجد دعوات معلقة.</p>'}
+  </section>`;
   async function openStaffTab() {
     const target = root.querySelector('#dashEditorContent');
     target.innerHTML = '<p class="dash-muted">جاري تحميل الموظفين…</p>';
-    try { staff = await listRestaurantStaff(client, activeRestaurant.id); target.innerHTML = staffView(); bindStaffControls(); }
+    try { [staff, staffInvitations] = await Promise.all([listRestaurantStaff(client, activeRestaurant.id), listRestaurantStaffInvitations(client, activeRestaurant.id)]); target.innerHTML = staffView(); bindStaffControls(); }
     catch (error) { target.innerHTML = '<p class="dash-muted">تعذر تحميل الموظفين: ' + esc(error.message) + '</p>'; }
   }
   function bindStaffControls() {
+    root.querySelector('#staffInviteForm')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const button = form.querySelector('button[type="submit"]');
+      const values = Object.fromEntries(new FormData(form));
+      button.disabled = true;
+      try {
+        const invitation = await createRestaurantStaffInvitation(client, activeRestaurant.id, values.email, values.role);
+        staffInviteLink = location.origin + '/dashboard?staff_invite=' + encodeURIComponent(invitation.invite_token);
+        staffInvitations = await listRestaurantStaffInvitations(client, activeRestaurant.id);
+        root.querySelector('#dashEditorContent').innerHTML = staffView();
+        bindStaffControls();
+        status('تم إنشاء الدعوة. انسخ الرابط وأرسله إلى البريد المدعو؛ لا ترسل الرابط إلى شخص آخر.');
+      } catch (error) { status(error.message); button.disabled = false; }
+    });
+    root.querySelector('#copyStaffInvite')?.addEventListener('click', async () => {
+      const field = root.querySelector('#staffInviteLink');
+      try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(staffInviteLink);
+        else { field?.focus(); field?.select(); }
+        status('إذا لم يُنسخ الرابط تلقائياً، حدده وانسخه يدوياً.');
+      } catch { field?.focus(); field?.select(); status('حدد الرابط وانسخه يدوياً.'); }
+    });
+    root.querySelectorAll('[data-invite-revoke]').forEach(button => button.addEventListener('click', async () => {
+      if (!confirm('هل تريد إلغاء رابط الدعوة؟')) return;
+      button.disabled = true;
+      try {
+        await revokeRestaurantStaffInvitation(client, activeRestaurant.id, button.dataset.inviteRevoke);
+        staffInvitations = await listRestaurantStaffInvitations(client, activeRestaurant.id);
+        root.querySelector('#dashEditorContent').innerHTML = staffView();
+        bindStaffControls();
+        status('تم إلغاء رابط الدعوة.');
+      } catch (error) { status(error.message); button.disabled = false; }
+    }));
     root.querySelectorAll('[data-staff-save]').forEach(button => button.addEventListener('click', async () => {
       const row = button.closest('[data-staff-row]');
       const role = row?.querySelector('[data-staff-role]')?.value;
