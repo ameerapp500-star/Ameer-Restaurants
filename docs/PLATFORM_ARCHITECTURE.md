@@ -22,6 +22,7 @@ Prices use integer minor units. Currency uses ISO 4217 codes.
 - `src/lib/storefront.js` + `src/lib/storefront.css`: slug-based storefront renderer and responsive independent themes, wired to `/r/:slug`.
 - `src/lib/dashboard-ui.js` + `src/lib/dashboard.css`: owner dashboard, account forms, restaurant creation, profile and menu editing, wired to `/dashboard`.
 - `src/lib/supabase-client.js`: browser client initialized only when both environment variables are present.
+- `supabase/functions/submit-order/index.ts` and `20261215010000_secure_order_submission.sql`: trusted guest-order endpoint, database-side price recalculation, item availability/tenant validation, atomic order snapshots and per-IP rate limiting. The endpoint is not yet called from the storefront cart.
 - `src/lib/tenant.js`: slug normalization and route parsing.
 
 The routes and client-side flows are wired, but they are not a live customer workflow until a dedicated Supabase project is configured, the migration is applied and account flows are tested end-to-end.
@@ -33,8 +34,8 @@ The routes and client-side flows are wired, but they are not a live customer wor
 4. Configure a private Storage bucket and tenant-scoped Storage policies before image uploads.
 5. Add only project URL and publishable/anon key to deployment variables.
 6. Never expose a service-role or secret key in browser code.
-7. Implement trusted server-side order validation and price recalculation before accepting real orders. Current public order insert policies are a schema foundation, not production checkout.
+7. Deploy `supabase/functions/submit-order` and set `ORDER_RATE_LIMIT_SALT` plus an appropriate `ORDER_ALLOWED_ORIGIN`. Apply both SQL migrations before enabling the checkout UI. The Edge Function uses the service-role secret server-side only; never expose it to the browser.
 8. Implement trusted platform-admin provisioning, custom domains, payments and subscriptions in server code.
 
 ## Truthful status
-This repository contains the initial tenant-aware schema and RLS policies. It is not connected to a live Supabase project and does not yet create real accounts or publish tenant storefronts. Committing a migration does not modify a database.
+The repository now contains the tenant-aware schema, integrated owner dashboard/storefront routes and a trusted order-processing foundation. It is not connected to a live Supabase project; committing migrations or Edge Function code does not deploy or activate them.
