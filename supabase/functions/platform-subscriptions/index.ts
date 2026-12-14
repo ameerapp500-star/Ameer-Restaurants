@@ -1,0 +1,119 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const allowedOrigin = Deno.env.get("PLATFORM_ADMIN_ALLOWED_ORIGIN") || "";
+const headers = {
+  "Access-Control-Allow-Origin": allowedOrigin,
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Vary": "Origin",
+  "Cache-Control": "no-store",
+  "Content-Type": "application/json; charset=utf-8"
+};
+function reply(status: number, body: Record<string, unknown>) {
+  return new Response(JSON.stringify(body), { status, headers });
+}
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const codePattern = /^[a-z0-9][a-z0-9_-]{1,39}$/;
+const currencies = new Set(["IQD", "USD", "SAR", "AED", "KWD", "EUR"]);
+function validLimit(value: unknown): value is number | null {
+  return value === null || (Number.isSafeInteger(value) && Number(value) >= 0 && Number(value) <= 1000000);
+}
+function validFeatures(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length <= 40 &&
+    value.every(item => typeof item === "string" && item.trim().length > 0 && item.length <= 80);
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers });
+  if (!allowedOrigin || request.headers.get("origin") !== allowedOrigin) return reply(403, { error: "Origin not allowed" });
+  if (request.method !== "GET" && request.method !== "POST") return reply(405, { error: "Method not allowed" });
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !anonKey || !serviceKey) return reply(503, { error: "Subscription service is not configured" });
+
+  const token = request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  if (!token) return reply(401, { error: "Authentication required" });
+  const auth = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: authData, error: authError } = await auth.auth.getUser(token);
+  if (authError || !authData.user) return reply(401, { error: "Session is invalid or expired" });
+  const userId = authData.user.id;
+  const caller = createClient(url, anonKey, {
+    global: { headers: { Authorization: "Bearer " + token } },
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  const { data: admin, error: adminError } = await caller.rpc("is_current_platform_admin");
+  if (adminError) return reply(503, { error: "Could not verify platform permissions" });
+  if (admin !== true) return reply(403, { error: "Platform administrator access required" });
+
+  const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  if (request.method === "GET") {
+    const [plans, subscriptions] = await Promise.all([
+      db.from("subscription_plans").select("*").order("sort_order").order("created_at", { ascending: false }),
+      db.rpc("platform_list_subscription_overview")
+    ]);
+    if (plans.error || subscriptions.error) return reply(500, { error: "Could not load subscription data" });
+    return reply(200, { plans: plans.data || [], subscriptions: subscriptions.data || [] });
+  }
+
+  let body: any;
+  try { body = await request.json(); } catch { return reply(400, { error: "Invalid request body" }); }
+  if (body?.action === "save_plan") {
+    const id = body.id == null ? null : String(body.id);
+    const name = String(body.name || "").trim();
+    const code = String(body.code || "").trim().toLowerCase();
+    const description = String(body.description || "").trim();
+    const interval = body.billing_interval;
+    const currency = String(body.currency || "").toUpperCase();
+    const price = body.price_minor;
+    const maxItems = body.max_menu_items ?? null;
+    const maxStaff = body.max_staff ?? null;
+    const features = body.features ?? [];
+    if ((id && !uuid.test(id)) || name.length < 2 || name.length > 80 || !codePattern.test(code) ||
+        description.length > 500 || !["month", "year"].includes(interval) || !currencies.has(currency) ||
+        !Number.isSafeInteger(price) || price < 0 || price > 100000000000 ||
+        !validLimit(maxItems) || !validLimit(maxStaff) || !validFeatures(features) ||
+        typeof body.custom_domain_enabled !== "boolean" || typeof body.is_active !== "boolean" ||
+        !Number.isInteger(body.sort_order ?? 0) || Math.abs(body.sort_order ?? 0) > 100000) {
+      return reply(400, { error: "Plan data is invalid. Check name, code, interval, currency, price and limits." });
+    }
+    const payload = {
+      ...(id ? { id } : {}), name, code, description, billing_interval: interval, currency,
+      price_minor: price, max_menu_items: maxItems, max_staff: maxStaff,
+      custom_domain_enabled: body.custom_domain_enabled, features,
+      is_active: body.is_active, sort_order: body.sort_order ?? 0, updated_at: new Date().toISOString()
+    };
+    const saved = await db.from("subscription_plans").upsert(payload, { onConflict: "id" }).select("*").single();
+    if (saved.error) return reply(400, { error: saved.error.message || "Could not save plan" });
+    return reply(200, { plan: saved.data });
+  }
+
+  if (body?.action === "assign_trial") {
+    const restaurantId = String(body.restaurant_id || "");
+    const planId = String(body.plan_id || "");
+    const days = body.days;
+    if (!uuid.test(restaurantId) || !uuid.test(planId) || !Number.isInteger(days) || days < 1 || days > 90) {
+      return reply(400, { error: "Trial assignment data is invalid" });
+    }
+    const [restaurant, plan] = await Promise.all([
+      db.from("restaurants").select("id").eq("id", restaurantId).maybeSingle(),
+      db.from("subscription_plans").select("id").eq("id", planId).eq("is_active", true).maybeSingle()
+    ]);
+    if (restaurant.error || plan.error) return reply(500, { error: "Could not validate restaurant or plan" });
+    if (!restaurant.data) return reply(404, { error: "Restaurant not found" });
+    if (!plan.data) return reply(404, { error: "Active plan not found" });
+    const start = new Date();
+    const end = new Date(start.getTime() + days * 86400000);
+    const assigned = await db.rpc("platform_set_restaurant_subscription", {
+      p_restaurant_id: restaurantId, p_plan_id: planId, p_status: "trialing",
+      p_period_start: start.toISOString(), p_period_end: end.toISOString(),
+      p_actor_user_id: userId, p_event_type: "created",
+      p_details: { source: "platform_admin_trial", trial_days: days }
+    });
+    if (assigned.error) return reply(409, { error: assigned.error.message || "Could not assign trial" });
+    return reply(200, { subscription_id: assigned.data, status: "trialing", current_period_end: end.toISOString() });
+  }
+
+  return reply(400, { error: "Unsupported subscription action" });
+});
