@@ -1,0 +1,73 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": Deno.env.get("ORDER_ALLOWED_ORIGIN") || "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json; charset=utf-8",
+};
+
+function response(status: number, body: Record<string, unknown>) {
+  return new Response(JSON.stringify(body), { status, headers: corsHeaders });
+}
+
+async function sha256(value: string) {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).map(v => v.toString(16).padStart(2, "0")).join("");
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (request.method !== "POST") return response(405, { error: "Method not allowed" });
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const rateSalt = Deno.env.get("ORDER_RATE_LIMIT_SALT");
+  if (!supabaseUrl || !serviceKey || !rateSalt) {
+    return response(503, { error: "Order service is not configured" });
+  }
+
+  let body: any;
+  try { body = await request.json(); }
+  catch { return response(400, { error: "Invalid JSON body" }); }
+
+  const slug = String(body?.restaurant_slug || "").trim().toLowerCase();
+  const name = String(body?.customer_name || "").trim();
+  const phone = String(body?.customer_phone || "").trim();
+  const address = String(body?.delivery_address || "").trim();
+  const notes = String(body?.notes || "").trim();
+  const items = body?.items;
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return response(400, { error: "Invalid restaurant link" });
+  if (name.length < 2 || name.length > 100 || phone.length < 5 || phone.length > 30) return response(400, { error: "Customer details are invalid" });
+  if (address.length > 500 || notes.length > 1000 || !Array.isArray(items) || items.length < 1 || items.length > 50) return response(400, { error: "Order details are invalid" });
+  if (items.some((item: any) => !item || typeof item.menu_item_id !== "string" || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 50)) {
+    return response(400, { error: "Order items are invalid" });
+  }
+
+  const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: restaurant, error: restaurantError } = await supabase
+    .from("restaurants").select("id").eq("slug", slug).eq("status", "published").maybeSingle();
+  if (restaurantError) return response(500, { error: "Could not verify restaurant" });
+  if (!restaurant) return response(404, { error: "Restaurant is not available" });
+
+  const forwarded = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ipHash = await sha256(rateSalt + ":" + forwarded);
+  const { data: allowed, error: rateError } = await supabase.rpc("consume_order_rate_limit", {
+    p_restaurant_id: restaurant.id,
+    p_ip_hash: ipHash,
+  });
+  if (rateError) return response(500, { error: "Could not validate order rate" });
+  if (!allowed) return response(429, { error: "Too many orders. Please try again later." });
+
+  const { data, error } = await supabase.rpc("submit_restaurant_order", {
+    p_restaurant_slug: slug,
+    p_customer_name: name,
+    p_customer_phone: phone,
+    p_delivery_address: address,
+    p_notes: notes,
+    p_items: items,
+  });
+  if (error) return response(400, { error: error.message });
+  return response(201, { order: data });
+});
