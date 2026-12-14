@@ -17,3 +17,7 @@
 .dash-domain-note{border-right:2px solid #c7a36b;padding:10px 14px;background:#2b261e}
 .dash-domain button:disabled{opacity:.55;cursor:wait}
 @media(max-width:560px){.dash-domain{padding:16px}.dash-domain dl{grid-template-columns:1fr;gap:4px}.dash-domain dd{margin-bottom:10px}}
+
+.dash-role-label{display:inline-flex;margin-top:8px;padding:5px 10px;border:1px solid var(--dash-border,#51483d);border-radius:999px;color:var(--dash-muted,#bdb3a4);font-size:11px}
+.dash-tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin}
+.dash-tabs button{flex:0 0 auto;white-space:nowrap}
