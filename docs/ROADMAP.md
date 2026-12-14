@@ -16,7 +16,7 @@
 - Subscription administration foundation: editable plans, controlled trials, subscription overview and event history, expiry refresh during admin overview reads, database-enforced menu/staff limits, subscription-gated publishing/storefront/orders, and a user-scoped subscription summary in each restaurant dashboard. Admins can also schedule cancellation at the end of a subscription period, and owners can see the scheduled end in their dashboard.
 - Custom-domain registry with owner-only registration, plan entitlement checks, unique hostname ownership, DNS TXT verification through a restricted Edge Function, and owner dashboard instructions. Verified ownership is not yet live hosting activation; provider routing and TLS remain pending.
 - Database hardening: enforce one immutable owner membership per restaurant; domain ownership verification is owner-only and plan-gated.
-- Staff permission hardening: editors can manage menus but cannot change order status; order status updates are owner/manager-only and client updates are restricted to the status column. Owner-only staff directory, role changes and access removal are implemented; secure email invitations and acceptance remain pending.
+- Staff permission hardening: editors can manage menus but cannot change order status; order status updates are owner/manager-only and client updates are restricted to the status column. Owner-only staff directory, role changes, access removal, seven-day single-use invitation links, confirmed-email acceptance and invitation revocation are implemented; automatic invitation email delivery remains optional future work.
 - Security and architecture documentation.
 
 ## Remaining milestones
@@ -24,7 +24,7 @@
 2. Configure Auth redirects, email confirmation and frontend environment variables.
 3. Deploy the order Edge Function and configure its secrets; test price tampering, unavailable items and rate limiting.
 4. Apply the private-storage migration, deploy `public-storefront`, and verify signed-image delivery and cross-tenant isolation.
-5. Add secure staff email invitations with expiring tokens and acceptance checks; then add restaurant-level order notifications and improve order workflow.
+5. Add restaurant-level order notifications and improve order workflow. Optionally configure automatic invitation email delivery after selecting an email provider; staff invitation links can currently be copied and shared manually.
 6. Apply the platform-admin migration, deploy the `platform-admin` Edge Function, bootstrap the first administrator using `docs/PLATFORM_ADMIN_SECURITY.md`, and verify unauthorized access is denied.
 7. Deploy the subscription, domain-verification and storefront/order functions; apply the entitlement and domain migrations; test plan enforcement, expiry, and DNS ownership verification.
 8. Select a frontend hosting provider that supports tenant custom hostnames and managed TLS; implement hostname-to-restaurant routing, domain activation/removal, and certificate lifecycle tests. Add analytics after routing is stable. Customer order payments remain cash on delivery; do not add online checkout.
