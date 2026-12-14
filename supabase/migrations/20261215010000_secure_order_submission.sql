@@ -110,7 +110,8 @@ begin
     from public.menu_items
     where id = (v_item->>'menu_item_id')::uuid
       and restaurant_id = v_restaurant.id
-      and status = 'available';
+      and status = 'available'
+      and currency = v_restaurant.currency;
     if not found then
       raise exception 'An item is unavailable or does not belong to this restaurant';
     end if;
@@ -140,7 +141,8 @@ begin
     from public.menu_items
     where id = (v_item->>'menu_item_id')::uuid
       and restaurant_id = v_restaurant.id
-      and status = 'available';
+      and status = 'available'
+      and currency = v_restaurant.currency;
     insert into public.order_items (
       order_id, menu_item_id, item_name_snapshot, unit_price_minor, quantity, line_total_minor
     ) values (
