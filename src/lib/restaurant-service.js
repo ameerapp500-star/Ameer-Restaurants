@@ -153,3 +153,18 @@ export async function getPublicStorefront(client, slug) {
   ]);
   return { restaurant, categories: unwrap(categoriesResult), items: unwrap(itemsResult) };
 }
+
+const ORDER_STATUSES = new Set(['new','confirmed','preparing','ready','completed','cancelled']);
+
+export async function listRestaurantOrders(client, restaurantId) {
+  requireClient(client);
+  await currentUser(client);
+  return unwrap(await client.from('orders').select('*, order_items(*)').eq('restaurant_id', restaurantId).order('created_at', { ascending: false }).limit(100));
+}
+
+export async function updateRestaurantOrderStatus(client, restaurantId, orderId, status) {
+  requireClient(client);
+  await currentUser(client);
+  if (!ORDER_STATUSES.has(status)) throw new Error('حالة الطلب غير صالحة.');
+  return unwrap(await client.from('orders').update({ status }).eq('restaurant_id', restaurantId).eq('id', orderId).select('*').single());
+}
