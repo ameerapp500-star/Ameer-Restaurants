@@ -41,7 +41,7 @@ if (window.location.pathname === '/platform-admin' || window.location.pathname =
   await mountPlatformAdmin(platformClient, app);
 } else if (window.location.pathname === '/dashboard' || window.location.pathname === '/dashboard/') {
   await mountDashboard(platformClient, app);
-} else if (/^\\/r\\/[a-z0-9-]+\\/?$/.test(window.location.pathname)) {
+} else if (/^\/r\/[a-z0-9-]+\/?$/.test(window.location.pathname)) {
   if (!platformClient) {
     app.innerHTML = '<main class="storefront-state" dir="rtl"><h1>الموقع غير مهيأ بعد</h1><p>سيظهر موقع المطعم بعد ربط قاعدة بيانات المنصة.</p></main>';
   } else {
