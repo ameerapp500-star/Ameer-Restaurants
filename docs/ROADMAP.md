@@ -61,3 +61,10 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 ## Storage role alignment
 
 - Storage role alignment: owners/managers can manage restaurant logo and cover assets; editors can manage menu-item image assets only. Migration `20261215240000_align_storage_staff_permissions.sql` replaces the broader write policies.
+
+
+## Subscription and order transaction guards
+
+- Trial assignment uses the service-role-only RPC `platform_assign_restaurant_trial`. It serializes per restaurant and rejects any existing `trialing`, `active`, or `past_due` subscription in the database; it does not rely on the admin overview's 500-row display limit and cannot silently replace a current subscription.
+- New order rows are checked by a database trigger against a current `trialing` or `active` subscription while holding the same per-restaurant advisory lock used by subscription changes. The Edge Function precheck remains an early response optimization, not the only entitlement enforcement point.
+- Apply migrations `20261215250000_atomic_trial_assignment.sql` and `20261215260000_enforce_subscription_on_order_insert.sql` before enabling trial assignment or guest checkout.
