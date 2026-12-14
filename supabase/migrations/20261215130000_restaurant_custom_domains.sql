@@ -53,6 +53,8 @@ begin
     raise exception 'Restaurant owner access required';
   end if;
 
+  perform pg_advisory_xact_lock(hashtextextended(p_restaurant_id::text, 0));
+
   v_hostname := lower(trim(p_hostname));
   if v_hostname is null or length(v_hostname) > 253
      or v_hostname !~ '^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
