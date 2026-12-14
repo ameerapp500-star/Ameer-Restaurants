@@ -33,9 +33,14 @@ Deno.serve(async (request: Request) => {
     return response(503, { error: "Order service is not configured" });
   }
 
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > 64 * 1024) return response(413, { error: "Order request is too large" });
   let body: any;
-  try { body = await request.json(); }
-  catch { return response(400, { error: "Invalid JSON body" }); }
+  try {
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 64 * 1024) return response(413, { error: "Order request is too large" });
+    body = JSON.parse(rawBody);
+  } catch { return response(400, { error: "Invalid JSON body" }); }
 
   const slug = String(body?.restaurant_slug || "").trim().toLowerCase();
   const name = String(body?.customer_name || "").trim();
@@ -48,7 +53,13 @@ Deno.serve(async (request: Request) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) return response(400, { error: "Invalid order request key" });
   if (name.length < 2 || name.length > 100 || phone.length < 5 || phone.length > 30) return response(400, { error: "Customer details are invalid" });
   if (address.length > 500 || notes.length > 1000 || !Array.isArray(items) || items.length < 1 || items.length > 50) return response(400, { error: "Order details are invalid" });
-  if (items.some((item: any) => !item || typeof item.menu_item_id !== "string" || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 50)) {
+  if (items.some((item: any) =>
+    !item || typeof item !== "object" || Array.isArray(item) ||
+    Object.keys(item).some(key => key !== "menu_item_id" && key !== "quantity") ||
+    typeof item.menu_item_id !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.menu_item_id) ||
+    !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 50
+  )) {
     return response(400, { error: "Order items are invalid" });
   }
 
