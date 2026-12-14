@@ -5,7 +5,7 @@
 - Multi-tenant PostgreSQL schema, row-level security, restaurant roles and owner-protection triggers.
 - Email sign-up, sign-in, password recovery and session helpers.
 - Supabase browser client initialized from environment variables.
-- Owner dashboard at `/dashboard`: restaurant creation, profile/brand editing, menu categories/items, item editing, price and availability changes, item deletion, publication controls and order inbox/status updates.
+- Owner dashboard at `/dashboard`: restaurant creation, profile/brand editing, menu categories/items, item editing, price and availability changes, item deletion, publication controls and order inbox with manual refresh, new-order count and status updates.
 - Public restaurant route at `/r/:slug` using one responsive Ameer Signature template, customized per restaurant.
 - Storefront cart, quantity controls, secure order registration, WhatsApp handoff to the restaurant and cash-on-delivery only (no online customer payment).
 - Trusted guest-order Edge Function and SQL RPCs for database-side price recalculation, item availability/tenant/currency validation, order snapshots and per-IP rate limiting.
