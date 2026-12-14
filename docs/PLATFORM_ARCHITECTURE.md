@@ -37,7 +37,7 @@ The routes and client-side flows are wired, but they are not a live customer wor
 5. Add only project URL and publishable/anon key to deployment variables.
 6. Never expose a service-role or secret key in browser code.
 7. Deploy `supabase/functions/submit-order` and set `ORDER_RATE_LIMIT_SALT` plus an appropriate `ORDER_ALLOWED_ORIGIN`. Apply both SQL migrations before enabling the checkout UI. The Edge Function uses the service-role secret server-side only; never expose it to the browser.
-8. Implement trusted platform-admin provisioning, custom domains, payments and subscriptions in server code.
+8. Complete trusted platform-admin provisioning and deployment. Subscription administration and enforcement are implemented in the repository but still require a dedicated backend deployment. Custom-domain owner registration and DNS ownership verification are implemented; frontend hosting-provider routing and TLS activation remain pending. Payment processing for restaurant subscriptions remains future work and requires an explicitly selected provider.
 
 ## Truthful status
 The repository now contains the tenant-aware schema, integrated owner dashboard/storefront routes and a trusted order-processing foundation. It is not connected to a live Supabase project; committing migrations or Edge Function code does not deploy or activate them.
