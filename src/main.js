@@ -1,6 +1,7 @@
 import './style.css';
 import { getPlatformClient } from './lib/supabase-client.js';
 import { mountDashboard } from './lib/dashboard-ui.js';
+import { mountPlatformAdmin } from './lib/platform-admin-ui.js';
 import { renderRestaurantRoute } from './lib/storefront.js';
 
 const templates = [
@@ -38,7 +39,9 @@ document.querySelector('.menu').addEventListener('click',()=>document.querySelec
 
 
 const platformClient = getPlatformClient();
-if (window.location.pathname === '/dashboard' || window.location.pathname === '/dashboard/') {
+if (window.location.pathname === '/platform-admin' || window.location.pathname === '/platform-admin/') {
+  await mountPlatformAdmin(platformClient, app);
+} else if (window.location.pathname === '/dashboard' || window.location.pathname === '/dashboard/') {
   await mountDashboard(platformClient, app);
 } else if (/^\\/r\\/[a-z0-9-]+\\/?$/.test(window.location.pathname)) {
   if (!platformClient) {
