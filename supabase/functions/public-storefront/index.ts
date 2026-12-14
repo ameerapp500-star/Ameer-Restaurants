@@ -31,7 +31,7 @@ Deno.serve(async (request: Request) => {
     .select("id,slug,name,description,logo_url,cover_url,logo_path,cover_path,template,brand_primary,brand_accent,currency,locale,phone,whatsapp,address")
     .eq("slug", slug).eq("status", "published").maybeSingle();
   if (restaurantError) return reply(500, { error: "Could not load restaurant" });
-  if (!restaurant) return reply(404, { restaurant: null });
+  if (!restaurant) return reply(200, { restaurant: null, categories: [], items: [] });
 
   const [categoryResult, itemResult] = await Promise.all([
     db.from("menu_categories").select("id,name,description,sort_order")
