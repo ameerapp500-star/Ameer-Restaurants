@@ -233,6 +233,41 @@ export async function removeRestaurantStaff(client, restaurantId, userId) {
   return result;
 }
 
+export async function createRestaurantStaffInvitation(client, restaurantId, email, role) {
+  requireClient(client);
+  await currentUser(client);
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) throw new Error('أدخل بريداً إلكترونياً صحيحاً.');
+  if (!['manager', 'editor'].includes(role)) throw new Error('دور الدعوة غير صالح.');
+  const rows = unwrap(await client.rpc('create_restaurant_staff_invitation', {
+    p_restaurant_id: restaurantId, p_email: cleanEmail, p_role: role
+  }));
+  return Array.isArray(rows) ? rows[0] : rows;
+}
+
+export async function listRestaurantStaffInvitations(client, restaurantId) {
+  requireClient(client);
+  await currentUser(client);
+  return unwrap(await client.rpc('list_restaurant_staff_invitations', { p_restaurant_id: restaurantId }));
+}
+
+export async function revokeRestaurantStaffInvitation(client, restaurantId, invitationId) {
+  requireClient(client);
+  await currentUser(client);
+  const revoked = unwrap(await client.rpc('revoke_restaurant_staff_invitation', {
+    p_restaurant_id: restaurantId, p_invitation_id: invitationId
+  }));
+  if (!revoked) throw new Error('الدعوة غير موجودة أو سبق قبولها أو إلغاؤها.');
+  return true;
+}
+
+export async function acceptRestaurantStaffInvitation(client, token) {
+  requireClient(client);
+  await currentUser(client);
+  const rows = unwrap(await client.rpc('accept_restaurant_staff_invitation', { p_invite_token: token }));
+  return Array.isArray(rows) ? rows[0] : rows;
+}
+
 export async function listRestaurantOrders(client, restaurantId) {
   requireClient(client);
   await currentUser(client);
