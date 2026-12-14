@@ -56,3 +56,8 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 ## Staff capacity correction
 
 - Staff plan-capacity correction: changing a staff member between `manager` and `editor` within the same restaurant does not consume an additional staff slot; the database capacity trigger now checks capacity only when a membership is added or moved into a different restaurant.
+
+
+## Storage role alignment
+
+- Storage role alignment: owners/managers can manage restaurant logo and cover assets; editors can manage menu-item image assets only. Migration `20261215240000_align_storage_staff_permissions.sql` replaces the broader write policies.
