@@ -6,6 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
+  "Vary": "Origin",
 };
 
 function response(status: number, body: Record<string, unknown>) {
@@ -61,8 +62,11 @@ Deno.serve(async (request: Request) => {
   if (entitlement.error) return response(503, { error: "Could not verify restaurant subscription" });
   if (entitlement.data !== true) return response(404, { error: "Restaurant is not accepting orders" });
 
-  const forwarded = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const ipHash = await sha256(rateSalt + ":" + forwarded);
+  // Hosted Supabase traffic exposes the client address through Cloudflare's edge header.
+  // Never trust the first X-Forwarded-For value: callers can prepend a forged address.
+  const clientIp = request.headers.get("cf-connecting-ip")?.trim();
+  if (!clientIp) return response(503, { error: "Order rate limiting is temporarily unavailable" });
+  const ipHash = await sha256(rateSalt + ":" + clientIp);
   const { data, error } = await supabase.rpc("submit_restaurant_order", {
     p_restaurant_slug: slug,
     p_customer_name: name,
