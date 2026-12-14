@@ -11,14 +11,14 @@
 - No plan prices, currency, trial length, or payment provider are assumed or seeded.
 - Prices are stored as integer minor units (for example, fils/cents) with an explicit ISO currency code.
 - Do not activate a paid subscription because a browser says payment succeeded. A trusted payment-provider webhook must verify the transaction server-side before the Edge Function calls `platform_set_restaurant_subscription`.
-- The current migration provides the data foundation only; it does not process payments, issue invoices, renew subscriptions automatically, or enforce feature quotas in the restaurant UI.
+- No payment processing, invoicing, or automatic paid renewal is implemented. Database triggers enforce configured menu/staff limits, and server endpoints gate publishing, storefront access, and order submission. A trusted payment provider and webhook remain future work.
 
 ## Implemented in repository
 - `supabase/functions/platform-subscriptions/index.ts` validates the bearer token, checks the database-backed platform-admin role, and exposes plan listing/creation and trial assignment.
 - `src/lib/subscription-service.js` calls the admin subscription endpoint.
 - The platform admin console includes a plan creation form, plan listing, current subscription overview, controlled trial assignment (1–90 days), and the latest 100 subscription audit events.
 - Trial assignment is the only subscription status currently assignable from the admin UI. A browser request cannot mark a paid subscription as active.
-- `20261215060000_subscription_concurrency.sql` serializes changes per restaurant to avoid concurrent creation races.
+- `20261215060000_subscription_concurrency.sql` serializes changes per restaurant to avoid concurrent creation races and clears a scheduled cancellation when a new billing period is assigned.
 - `20261215080000_enforce_restaurant_entitlements.sql` enforces menu and staff limits in database triggers, checks existing usage before assigning a plan, requires an active/trial subscription before publishing, and provides a service-role-only subscription validity check.
 - `20261215100000_owner_subscription_status.sql` exposes only the signed-in user's restaurant subscription summary through an authenticated RPC; restaurant dashboards never query the private subscription tables directly.
 - `20261215110000_subscription_cancellation.sql` adds an admin-only operation to schedule cancellation at the end of the current period. Access remains until the period expires; the action is audited and does not mark a subscription paid or cancel it immediately.
