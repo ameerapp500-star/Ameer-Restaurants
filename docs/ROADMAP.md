@@ -8,7 +8,7 @@
 - Owner dashboard at `/dashboard`: restaurant creation, profile/brand editing, menu categories/items, item editing, price and availability changes, item deletion, publication controls and order inbox with manual refresh, new-order count and status updates.
 - Public restaurant route at `/r/:slug` using one responsive Ameer Signature template, customized per restaurant; template selection was removed from restaurant onboarding and dashboard.
 - Storefront cart, quantity controls, secure order registration, WhatsApp handoff to the restaurant and cash-on-delivery only (no online customer payment).
-- Trusted guest-order Edge Function and SQL RPCs for database-side price recalculation, item availability/tenant/currency validation, order snapshots and per-IP rate limiting.
+- Trusted guest-order Edge Function and SQL RPCs for database-side price recalculation, item availability/tenant/currency validation, order snapshots and per-IP rate limiting. The SQL response also returns server-priced item snapshots so the WhatsApp handoff cannot display stale browser prices; when older backend code is present, the fallback lists item names/quantities without asserting stale line prices.
 - Private tenant-scoped image storage schema and upload helpers with MIME/size validation.
 - Dashboard upload controls for restaurant logos, covers and saved menu-item photos.
 - Public storefront Edge Function that returns published content and expiring signed URLs from the private media bucket.
