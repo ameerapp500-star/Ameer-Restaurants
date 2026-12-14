@@ -14,7 +14,11 @@ stable
 security definer
 set search_path = ''
 as $$
-  select r.id, r.name, p.name, s.status, s.current_period_end,
+  select r.id, r.name, p.name,
+         case when s.status in ('trialing','active','past_due')
+                   and s.current_period_end is not null and s.current_period_end <= now()
+              then 'expired' else s.status end,
+         s.current_period_end,
          p.max_menu_items, p.max_staff
   from public.restaurant_members m
   join public.restaurants r on r.id = m.restaurant_id
