@@ -32,7 +32,7 @@ async function prepareImageForUpload(file) {
     if (!context) return file;
     context.drawImage(bitmap, 0, 0, width, height);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.82));
-    if (!blob) return file;
+    if (!blob || blob.type !== 'image/webp') return file;
     return new File([blob], 'restaurant-image.webp', { type: 'image/webp', lastModified: Date.now() });
   } catch {
     return file;
