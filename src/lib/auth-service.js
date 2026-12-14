@@ -1,0 +1,49 @@
+function requireAuthClient(client) {
+  if (!client?.auth) throw new Error('اتصال الحسابات غير مهيأ بعد.');
+}
+function emailValue(value) {
+  const email = String(value || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('أدخل بريداً إلكترونياً صحيحاً.');
+  return email;
+}
+function passwordValue(value) {
+  const password = String(value || '');
+  if (password.length < 8) throw new Error('كلمة المرور يجب ألا تقل عن 8 أحرف.');
+  return password;
+}
+
+export async function signUpWithEmail(client, { email, password, redirectTo } = {}) {
+  requireAuthClient(client);
+  const options = redirectTo ? { emailRedirectTo: redirectTo } : undefined;
+  const { data, error } = await client.auth.signUp({ email: emailValue(email), password: passwordValue(password), options });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function signInWithEmail(client, { email, password } = {}) {
+  requireAuthClient(client);
+  const { data, error } = await client.auth.signInWithPassword({ email: emailValue(email), password: String(password || '') });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function requestPasswordReset(client, { email, redirectTo } = {}) {
+  requireAuthClient(client);
+  const options = redirectTo ? { redirectTo } : undefined;
+  const { data, error } = await client.auth.resetPasswordForEmail(emailValue(email), options);
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function signOut(client) {
+  requireAuthClient(client);
+  const { error } = await client.auth.signOut();
+  if (error) throw new Error(error.message);
+}
+
+export async function getCurrentUser(client) {
+  requireAuthClient(client);
+  const { data, error } = await client.auth.getUser();
+  if (error) throw new Error(error.message);
+  return data.user || null;
+}
