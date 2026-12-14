@@ -1,6 +1,6 @@
 import './platform-admin.css';
 import { signInWithEmail, signOut } from './auth-service.js';
-import { loadSubscriptionAdmin, saveSubscriptionPlan, assignRestaurantTrial } from './subscription-service.js';
+import { loadSubscriptionAdmin, saveSubscriptionPlan, assignRestaurantTrial, scheduleSubscriptionCancellation } from './subscription-service.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = value => new Date(value).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' });
@@ -84,7 +84,7 @@ export async function mountPlatformAdmin(client, root) {
           <button type="submit" ${!(subscriptionData?.plans || []).some(p => p.is_active) || !overview.restaurants.length ? 'disabled' : ''}>منح تجربة</button>
         </form>
         <h3>الاشتراكات الحالية</h3>
-        ${(subscriptionData?.subscriptions || []).map(s => `<article class="platform-audit-row"><div><strong>${esc(s.restaurant_name)}</strong><small>${esc(s.plan_name)} · ${esc(s.status)}</small></div><small>${s.current_period_end ? 'ينتهي: '+date(s.current_period_end) : 'دون تاريخ انتهاء'}</small></article>`).join('') || '<p class="platform-empty">لا توجد اشتراكات مسجلة.</p>'}
+        ${(subscriptionData?.subscriptions || []).map(s => `<article class="platform-audit-row"><div><strong>${esc(s.restaurant_name)}</strong><small>${esc(s.plan_name)} · ${esc(s.status)}${s.cancel_at_period_end ? " · الإلغاء مجدول" : ""}</small></div><div><small>${s.current_period_end ? "ينتهي: "+date(s.current_period_end) : "دون تاريخ انتهاء"}</small>${["trialing","active","past_due"].includes(s.status) && !s.cancel_at_period_end ? `<button type="button" data-cancel-subscription="${s.subscription_id}">إلغاء بنهاية الفترة</button>` : ""}</div></article>`).join("") || '<p class="platform-empty">لا توجد اشتراكات مسجلة.</p>'}
         <h3>سجل أحداث الاشتراكات</h3>
         ${(subscriptionData?.events || []).map(e => `<article class="platform-audit-row"><div><strong>${esc(e.restaurant_name)}</strong><small>${esc(e.event_type)} · ${esc(e.previous_status || '—')} ← ${esc(e.new_status || '—')}</small></div><small>${date(e.created_at)}</small></article>`).join('') || '<p class="platform-empty">لا توجد أحداث بعد.</p>'}
       </section>`);
@@ -144,6 +144,16 @@ export async function mountPlatformAdmin(client, root) {
         message('تم حفظ الخطة.'); await load();
       } catch (error) { message(error.message); } finally { busy = false; }
     });
+    root.querySelectorAll('[data-cancel-subscription]').forEach(button => button.addEventListener('click', async () => {
+      if (busy || !window.confirm('سيبقى الاشتراك فعالاً حتى نهاية الفترة الحالية، ثم ينتهي. هل تريد المتابعة؟')) return;
+      busy = true;
+      try {
+        await scheduleSubscriptionCancellation(client, button.dataset.cancelSubscription);
+        message('تم جدولة الإلغاء بنهاية الفترة.');
+        await load();
+      } catch (error) { message(error.message); }
+      finally { busy = false; }
+    }));
     root.querySelector('#platformTrialForm')?.addEventListener('submit', async event => {
       event.preventDefault(); if (busy) return; busy = true;
       try {
