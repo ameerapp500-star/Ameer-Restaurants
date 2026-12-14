@@ -16,7 +16,7 @@
 - Subscription administration foundation: editable plans, controlled trials, subscription overview and event history, expiry refresh during admin overview reads, database-enforced menu/staff limits, subscription-gated publishing/storefront/orders, and a user-scoped subscription summary in each restaurant dashboard. Admins can also schedule cancellation at the end of a subscription period, and owners can see the scheduled end in their dashboard.
 - Custom-domain registry with owner-only registration, plan entitlement checks, unique hostname ownership, DNS TXT verification through a restricted Edge Function, and owner dashboard instructions. Verified ownership is not yet live hosting activation; provider routing and TLS remain pending.
 - Database hardening: enforce one immutable owner membership per restaurant; domain ownership verification is owner-only and plan-gated.
-- Staff permission hardening: editors can manage menus but cannot change order status; order status updates are owner/manager-only and client updates are restricted to the status column.
+- Staff permission hardening: editors can manage menus but cannot change order status; order status updates are owner/manager-only and client updates are restricted to the status column. Owner-only staff directory, role changes and access removal are implemented; secure email invitations and acceptance remain pending.
 - Security and architecture documentation.
 
 ## Remaining milestones
