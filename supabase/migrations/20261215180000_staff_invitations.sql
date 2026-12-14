@@ -52,6 +52,8 @@ begin
   if p_role not in ('manager','editor') then
     raise exception 'Only manager or editor invitations are allowed';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_restaurant_id::text || ':' || v_email, 0));
+
   if exists (
     select 1 from public.restaurant_members rm
     join auth.users u on u.id = rm.user_id
@@ -59,8 +61,6 @@ begin
   ) then
     raise exception 'This email already has access to the restaurant';
   end if;
-
-  perform pg_advisory_xact_lock(hashtextextended(p_restaurant_id::text || ':' || v_email, 0));
   v_token := encode(gen_random_bytes(32), 'hex');
 
   insert into private.restaurant_staff_invitations as inv
@@ -153,6 +153,8 @@ set search_path = ''
 as $$
 declare
   v_email text;
+  v_invited_email text;
+  v_restaurant_id uuid;
   v_inv private.restaurant_staff_invitations%rowtype;
 begin
   if auth.uid() is null then
@@ -168,6 +170,13 @@ begin
     raise exception 'Invitation link is invalid';
   end if;
 
+  select i.restaurant_id, i.email into v_restaurant_id, v_invited_email
+  from private.restaurant_staff_invitations i
+  where i.token_hash = encode(digest(p_invite_token,'sha256'),'hex');
+  if not found then raise exception 'Invitation link is invalid or already used'; end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(v_restaurant_id::text || ':' || v_invited_email, 0));
+
   select i.* into v_inv
   from private.restaurant_staff_invitations i
   where i.token_hash = encode(digest(p_invite_token,'sha256'),'hex')
@@ -181,7 +190,6 @@ begin
     raise exception 'Sign in using the email address that received this invitation';
   end if;
 
-  perform pg_advisory_xact_lock(hashtextextended(v_inv.restaurant_id::text, 0));
   if exists (
     select 1 from public.restaurant_members rm
     where rm.restaurant_id = v_inv.restaurant_id and rm.user_id = auth.uid()
