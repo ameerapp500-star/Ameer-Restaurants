@@ -10,7 +10,7 @@ This checklist records the security boundaries that must be verified before a pr
 - Staff membership writes are routed through owner-checked RPCs; invitation acceptance is the controlled insertion path.
 - Order submission recalculates prices server-side, uses idempotency keys, applies rate limits, and rechecks subscription entitlement in the database transaction.
 - Subscription assignment, plan capacity checks, and order acceptance use database-side checks and restaurant-scoped advisory locks.
-- Storage role policies restrict editors to the `items/` folder and reserve branding assets for owners/managers.
+- Authenticated direct Storage uploads/updates are disabled; uploads must pass through the role-checked server image processor. Authenticated deletes remain tenant/role-scoped.
 - Storefront and domain-verification Edge Functions reject request bodies above 4 KiB before JSON parsing. Platform admin and subscription actions reject bodies above 16 KiB.
 
 ## Release blockers / required verification
@@ -19,7 +19,7 @@ This checklist records the security boundaries that must be verified before a pr
 
 - A server-side processor now authenticates the caller, checks the current restaurant role, validates JPEG/PNG/WebP dimensions before decoding, enforces byte/pixel/edge limits, and re-encodes accepted images as WebP.
 - Configure `IMAGE_PROCESSOR_ALLOWED_ORIGIN` to the exact dashboard origin and deploy `process-restaurant-image` before enabling uploads. Never expose the service-role key to the browser.
-- Runtime tests remain required for malformed/truncated files, MIME/signature mismatches, animated inputs, oversized dimensions, valid samples, role separation, failed database updates, and object cleanup.
+- Runtime tests remain required for malformed/truncated files, MIME/signature mismatches, animated inputs, oversized dimensions, valid samples, role separation, failed database updates, and object cleanup. Verify direct authenticated Storage INSERT/UPDATE attempts fail while the Edge Function can store normalized output.
 
 ### Custom domains
 
