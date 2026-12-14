@@ -42,7 +42,9 @@ Deno.serve(async (request: Request) => {
   const address = String(body?.delivery_address || "").trim();
   const notes = String(body?.notes || "").trim();
   const items = body?.items;
+  const idempotencyKey = String(body?.idempotency_key || "").trim();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return response(400, { error: "Invalid restaurant link" });
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) return response(400, { error: "Invalid order request key" });
   if (name.length < 2 || name.length > 100 || phone.length < 5 || phone.length > 30) return response(400, { error: "Customer details are invalid" });
   if (address.length > 500 || notes.length > 1000 || !Array.isArray(items) || items.length < 1 || items.length > 50) return response(400, { error: "Order details are invalid" });
   if (items.some((item: any) => !item || typeof item.menu_item_id !== "string" || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 50)) {
@@ -61,13 +63,6 @@ Deno.serve(async (request: Request) => {
 
   const forwarded = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const ipHash = await sha256(rateSalt + ":" + forwarded);
-  const { data: allowed, error: rateError } = await supabase.rpc("consume_order_rate_limit", {
-    p_restaurant_id: restaurant.id,
-    p_ip_hash: ipHash,
-  });
-  if (rateError) return response(500, { error: "Could not validate order rate" });
-  if (!allowed) return response(429, { error: "Too many orders. Please try again later." });
-
   const { data, error } = await supabase.rpc("submit_restaurant_order", {
     p_restaurant_slug: slug,
     p_customer_name: name,
@@ -75,7 +70,12 @@ Deno.serve(async (request: Request) => {
     p_delivery_address: address,
     p_notes: notes,
     p_items: items,
+    p_idempotency_key: idempotencyKey,
+    p_ip_hash: ipHash,
   });
-  if (error) return response(400, { error: "Could not submit this order. Check the order details and try again." });
-  return response(201, { order: data });
+  if (error) {
+    if (error.message?.includes("Order rate limit exceeded")) return response(429, { error: "Too many orders. Please try again later." });
+    return response(400, { error: "Could not submit this order. Check the order details and try again." });
+  }
+  return response(data?.idempotent_replay ? 200 : 201, { order: data });
 });
