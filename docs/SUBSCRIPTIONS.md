@@ -19,6 +19,8 @@
 - The platform admin console includes a plan creation form, plan listing, current subscription overview, controlled trial assignment (1–90 days), and the latest 100 subscription audit events.
 - Trial assignment is the only subscription status currently assignable from the admin UI. A browser request cannot mark a paid subscription as active.
 - `20261215060000_subscription_concurrency.sql` serializes changes per restaurant to avoid concurrent creation races.
+- `20261215080000_enforce_restaurant_entitlements.sql` enforces menu and staff limits in database triggers, checks existing usage before assigning a plan, requires an active/trial subscription before publishing, and provides a service-role-only subscription validity check.
+- `public-storefront` and `submit-order` verify that the restaurant still has a current subscription, so an expired plan stops public browsing and new orders.
 
 ## Still pending
 1. Deploy the `platform-subscriptions` Edge Function and configure `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
