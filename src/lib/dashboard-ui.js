@@ -1,7 +1,7 @@
 import './dashboard.css';
 import { uploadRestaurantAsset } from './storage-service.js';
 import { signUpWithEmail, signInWithEmail, requestPasswordReset, signOut, getCurrentUser } from './auth-service.js';
-import { createRestaurant, listMyRestaurants, updateRestaurant, listMenu, saveMenuCategory, saveMenuItem, setRestaurantPublished, listRestaurantOrders, updateRestaurantOrderStatus } from './restaurant-service.js';
+import { createRestaurant, listMyRestaurants, updateRestaurant, listMenu, saveMenuCategory, saveMenuItem, setRestaurantPublished, listRestaurantOrders, updateRestaurantOrderStatus, getRestaurantDomain, registerRestaurantDomain, verifyRestaurantDomain } from './restaurant-service.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = (value, currency='IQD') => { const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits; return new Intl.NumberFormat('ar-IQ', { maximumFractionDigits: digits }).format(Number(value || 0) / (10 ** digits)) + ' ' + currency; };
@@ -19,7 +19,7 @@ export async function mountDashboard(client, root) {
   let activeRestaurant = null;
   let menu = { categories: [], items: [] };
   let orders = [];
-  let subscriptionStatus = null;
+  let subscriptionStatus = null;\n  let restaurantDomain = null;
   let authMode = 'signin';
   const status = message => { const el=root.querySelector('#dashStatus'); if(el) el.textContent=message || ''; };
   const shell = content => { root.innerHTML = `<main class="dash-shell" dir="rtl"><header class="dash-top"><a class="dash-brand" href="/">A<span>.</span> <small>AMEER RESTAURANTS</small></a><div><a class="dash-back" href="/">الموقع الرئيسي</a>${user ? '<button id="dashLogout" class="dash-quiet">تسجيل الخروج</button>' : ''}</div></header><div id="dashStatus" class="dash-status" role="status"></div>${content}</main>`; root.querySelector('#dashLogout')?.addEventListener('click', async()=>{try{await signOut(client);user=null;await render();}catch(e){status(e.message);}}); };
@@ -37,12 +37,51 @@ export async function mountDashboard(client, root) {
     root.querySelector('#dashCreateFirst')?.addEventListener('click',createForm);
     if(activeRestaurant) bindEditor();
   };
-  const restaurantEditor = () => `<div class="dash-panel-head"><div><div class="dash-kicker">YOUR WEBSITE</div><h2>${esc(activeRestaurant.name)}</h2><a target="_blank" rel="noopener" href="/r/${encodeURIComponent(activeRestaurant.slug)}">/r/${esc(activeRestaurant.slug)} ↗</a><p class="dash-subscription-status">${subscriptionStatus ? `الاشتراك: ${subscriptionLabel(subscriptionStatus.subscription_status)} · ${subscriptionStatus.plan_name ? esc(subscriptionStatus.plan_name) : 'لا توجد خطة' }${subscriptionStatus.current_period_end ? ' · ينتهي '+new Date(subscriptionStatus.current_period_end).toLocaleDateString('ar-IQ') : ''}${subscriptionStatus.cancel_at_period_end ? ' · الإلغاء مجدول بنهاية الفترة' : ''}` : 'حالة الاشتراك: لا توجد بيانات اشتراك حالياً.'}</p></div><button id="dashPublish" class="dash-primary">${activeRestaurant.status==='published'?'إلغاء النشر':'نشر الموقع'}</button></div><div class="dash-tabs"><button class="active" data-tab="profile">هوية المطعم</button><button data-tab="menu">قائمة الطعام</button><button data-tab="orders">الطلبات</button></div><div id="dashEditorContent">${profileForm()}</div>`;
+  const restaurantEditor = () => `<div class="dash-panel-head"><div><div class="dash-kicker">YOUR WEBSITE</div><h2>${esc(activeRestaurant.name)}</h2><a target="_blank" rel="noopener" href="/r/${encodeURIComponent(activeRestaurant.slug)}">/r/${esc(activeRestaurant.slug)} ↗</a><p class="dash-subscription-status">${subscriptionStatus ? `الاشتراك: ${subscriptionLabel(subscriptionStatus.subscription_status)} · ${subscriptionStatus.plan_name ? esc(subscriptionStatus.plan_name) : 'لا توجد خطة' }${subscriptionStatus.current_period_end ? ' · ينتهي '+new Date(subscriptionStatus.current_period_end).toLocaleDateString('ar-IQ') : ''}${subscriptionStatus.cancel_at_period_end ? ' · الإلغاء مجدول بنهاية الفترة' : ''}` : 'حالة الاشتراك: لا توجد بيانات اشتراك حالياً.'}</p></div><button id="dashPublish" class="dash-primary">${activeRestaurant.status==='published'?'إلغاء النشر':'نشر الموقع'}</button></div><div class="dash-tabs"><button class="active" data-tab="profile">هوية المطعم</button><button data-tab="menu">قائمة الطعام</button><button data-tab="orders">الطلبات</button><button data-tab="domain">الدومين الخاص</button></div><div id="dashEditorContent">${profileForm()}</div>`;
+  const domainView = () => {
+    if (!subscriptionStatus?.custom_domain_enabled) return '<section class="dash-domain"><h3>الدومين الخاص</h3><p>هذه الميزة غير متاحة ضمن خطة المطعم الحالية. تحتاج إلى خطة فعّالة تتضمن الدومين المخصص.</p></section>';
+    if (!restaurantDomain) return `<section class="dash-domain"><h3>ربط دومين مطعمك</h3><p>اكتب الدومين الذي تملكه، مثل <b>menu.example.com</b>، بدون https أو مسار.</p><form id="dashDomainForm"><label>اسم الدومين<input name="hostname" required maxlength="253" placeholder="menu.example.com"></label><button class="dash-primary" type="submit">تسجيل الدومين</button></form><small>يجب أن يكون لديك تحكم بإعدادات DNS للدومين.</small></section>`;
+    const verified = restaurantDomain.status === 'verified';
+    return `<section class="dash-domain"><h3>دومين المطعم</h3><p><b>${esc(restaurantDomain.hostname)}</b> · ${verified ? 'تم التحقق من الملكية' : 'بانتظار التحقق'}</p>
+      ${verified ? '<p class="dash-domain-note">تم إثبات ملكية الدومين. ربط الاستضافة وإصدار شهادة HTTPS لم يُفعّلا بعد، لذلك يبقى رابط المطعم الحالي هو الرابط العامل.</p>' : `<p>أضف سجل TXT التالي في إعدادات DNS لدى مزود الدومين:</p><dl><dt>النوع</dt><dd>TXT</dd><dt>الاسم / Host</dt><dd><code>${esc('_ameer-verify.' + restaurantDomain.hostname)}</code></dd><dt>القيمة</dt><dd><code>${esc(restaurantDomain.verification_token)}</code></dd></dl><button id="dashVerifyDomain" class="dash-primary" type="button">تحقق من سجل DNS</button><small>قد يحتاج انتشار سجل DNS بعض الوقت. يمكنك إعادة المحاولة.</small>`}
+    </section>`;
+  };
+  async function openDomainTab() {
+    const target = root.querySelector('#dashEditorContent');
+    target.innerHTML = '<p class="dash-muted">جاري تحميل بيانات الدومين…</p>';
+    try { restaurantDomain = await getRestaurantDomain(client, activeRestaurant.id); target.innerHTML = domainView(); bindDomainControls(); }
+    catch (error) { target.innerHTML = '<p class="dash-muted">تعذر تحميل الدومين: ' + esc(error.message) + '</p>'; }
+  }
+  function bindDomainControls() {
+    root.querySelector('#dashDomainForm')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const button = form.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        restaurantDomain = await registerRestaurantDomain(client, activeRestaurant.id, new FormData(form).get('hostname'));
+        status('تم تسجيل الدومين. أضف سجل TXT الظاهر أدناه حتى نتحقق من الملكية.');
+        root.querySelector('#dashEditorContent').innerHTML = domainView();
+        bindDomainControls();
+      } catch (error) { status(error.message); button.disabled = false; }
+    });
+    root.querySelector('#dashVerifyDomain')?.addEventListener('click', async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await verifyRestaurantDomain(client, activeRestaurant.id);
+        restaurantDomain = await getRestaurantDomain(client, activeRestaurant.id);
+        status('تم التحقق من ملكية الدومين. تفعيل الاستضافة يحتاج إعداد مزود الاستضافة.');
+        root.querySelector('#dashEditorContent').innerHTML = domainView();
+        bindDomainControls();
+      } catch (error) { status(error.message); button.disabled = false; }
+    });
+  }
   const profileForm = () => `<form id="dashProfile" class="dash-form-grid"><label>اسم المطعم<input name="name" required maxlength="100" value="${esc(activeRestaurant.name)}"></label><label>الرابط المختصر<input name="slug" value="${esc(activeRestaurant.slug)}" disabled><small>تغيير الرابط يحتاج إجراء مخصصاً لتجنب كسر الروابط.</small></label><label>وصف المطعم<textarea name="description" maxlength="1000">${esc(activeRestaurant.description)}</textarea></label><label>رفع شعار المطعم<input name="logo_file" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG أو PNG أو WebP · حتى 5MB</small></label><label>رفع صورة الغلاف<input name="cover_file" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG أو PNG أو WebP · حتى 5MB</small></label><label>رقم الهاتف<input name="phone" value="${esc(activeRestaurant.phone)}"></label><label>واتساب مع مفتاح الدولة<input name="whatsapp" type="tel" placeholder="+9647XXXXXXXXX" value="${esc(activeRestaurant.whatsapp)}"><small>هذا الرقم يستلم طلبات الزبائن عبر واتساب.</small></label><label>العنوان<input name="address" value="${esc(activeRestaurant.address)}"></label><label>التصميم<select name="template">${['signature','minimal','vibrant'].map(t=>`<option value="${t}" ${activeRestaurant.template===t?'selected':''}>${t}</option>`).join('')}</select></label><label>العملة<select name="currency">${['IQD','USD','SAR','AED','KWD','EUR'].map(t=>`<option ${activeRestaurant.currency===t?'selected':''}>${t}</option>`).join('')}</select></label><label>اللون الرئيسي<input name="brand_primary" type="color" value="${esc(activeRestaurant.brand_primary)}"></label><label>اللون الثانوي<input name="brand_accent" type="color" value="${esc(activeRestaurant.brand_accent)}"></label><button class="dash-primary" type="submit">حفظ التعديلات</button></form>`;
   const menuView = () => `<div class="dash-menu-tools"><form id="dashCategoryForm"><h3>إضافة قسم</h3><input name="name" required placeholder="مثلاً: المشويات"><button class="dash-primary">إضافة القسم</button></form><form id="dashItemForm"><h3>إضافة وجبة</h3><input name="name" required placeholder="اسم الوجبة"><select name="category_id" required>${menu.categories.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><textarea name="description" placeholder="وصف الوجبة"></textarea><input name="price" type="number" min="0" step="0.01" required placeholder="السعر"><input name="image_url" type="url" placeholder="رابط صورة خارجي (اختياري)"><button class="dash-primary">إضافة الوجبة</button></form></div><div class="dash-menu-list"><h3>الأقسام والوجبات</h3>${menu.categories.map(c=>`<section><h4>${esc(c.name)}</h4>${menu.items.filter(i=>i.category_id===c.id).map(i=>`<article><span><b>${esc(i.name)}</b><small>${esc(i.description)}</small><input type="file" accept="image/jpeg,image/png,image/webp" data-item-image="${i.id}"><small>صورة الوجبة · حتى 5MB</small></span><strong>${money(i.price_minor,i.currency)}</strong><em>${i.status==='available'?'متاحة':i.status==='sold_out'?'نفدت':'مخفية'}</em></article>`).join('')||'<small>لا توجد وجبات بهذا القسم.</small>'}</section>`).join('')||'<p>أضف أول قسم لقائمة الطعام.</p>'}</div>`;
   const ordersView = () => `<div class="dash-orders"><h3>آخر الطلبات</h3>${orders.map(order=>`<article class="dash-order"><div class="dash-order-head"><b>طلب #${esc(order.id.slice(0,8))}</b><strong>${money(order.total_minor,order.currency)}</strong><small>${new Date(order.created_at).toLocaleString('ar-IQ')}</small></div><p>${esc(order.customer_name)} · ${esc(order.customer_phone)}</p><p>${esc(order.delivery_address||'بدون عنوان توصيل')}</p><p class="dash-order-payment">الدفع: نقداً عند الاستلام · غير مستلم</p><div class="dash-order-items">${(order.order_items||[]).map(item=>`<span>${esc(item.item_name_snapshot)} × ${item.quantity}</span>`).join('')}</div><label>حالة الطلب<select data-order-status="${order.id}">${[['new','جديد'],['confirmed','تم التأكيد'],['preparing','قيد التحضير'],['ready','جاهز'],['completed','مكتمل'],['cancelled','ملغي']].map(([value,label])=>`<option value="${value}" ${order.status===value?'selected':''}>${label}</option>`).join('')}</select></label></article>`).join('')||'<p class="dash-muted">لا توجد طلبات بعد.</p>'}</div>`;
   function bindEditor(){
-    root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',async()=>{root.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.tab==='profile'){root.querySelector('#dashEditorContent').innerHTML=profileForm();bindProfile();}else if(b.dataset.tab==='menu'){try{menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();}catch(e){status(e.message);}}else{try{orders=await listRestaurantOrders(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=ordersView();bindOrders();}catch(e){status(e.message);}}}));
+    root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',async()=>{root.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.tab==='profile'){root.querySelector('#dashEditorContent').innerHTML=profileForm();bindProfile();}else if(b.dataset.tab==='domain'){await openDomainTab();}else if(b.dataset.tab==='menu'){try{menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();}catch(e){status(e.message);}}else{try{orders=await listRestaurantOrders(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=ordersView();bindOrders();}catch(e){status(e.message);}}}));
     bindProfile();
     root.querySelector('#dashPublish')?.addEventListener('click',async()=>{try{activeRestaurant=await setRestaurantPublished(client,activeRestaurant.id,activeRestaurant.status!=='published');await loadRestaurants();status(activeRestaurant.status==='published'?'تم نشر الموقع.':'تم إيقاف النشر.');workspace();}catch(err){status(err.message);}});
   }
