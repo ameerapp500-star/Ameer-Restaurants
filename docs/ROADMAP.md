@@ -23,6 +23,9 @@
 - Restaurant order inbox has manual refresh, a new-order count, and status changes followed by a fresh server read.
 - Staff invitation hashing calls pgcrypto functions through the `extensions` schema to work with locked-down function search paths.
 
+## Release security gate
+See [RELEASE_SECURITY_CHECKLIST.md](./RELEASE_SECURITY_CHECKLIST.md) for the required image-processing, custom-domain, RLS, Edge Function, and end-to-end verification gates. These remain release prerequisites; source review alone does not mark them complete.
+
 ## Remaining milestones
 1. Select/create a dedicated Supabase project and apply migrations in timestamp order, including the private restaurant media migration.
 2. Configure Auth redirects, email confirmation and frontend environment variables.
