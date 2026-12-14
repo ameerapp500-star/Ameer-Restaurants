@@ -14,6 +14,7 @@ Every tenant-owned record carries a restaurant_id. Row Level Security is enabled
 - restaurant_members: user membership and role.
 - menu_categories and menu_items: restaurant-scoped menu content.
 - orders and order_items: order workflow and item snapshots.
+- restaurant_domains: one owner-managed custom hostname per restaurant, with a private DNS verification challenge and subscription-plan entitlement.
 
 Prices use integer minor units. Currency uses ISO 4217 codes.
 
