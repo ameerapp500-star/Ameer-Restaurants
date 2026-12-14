@@ -24,8 +24,16 @@ Deno.serve(async (request: Request) => {
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !key) return reply(503, { error: "Storefront service is not configured" });
 
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > 4096) return reply(413, { error: "Storefront request is too large" });
   let body: any;
-  try { body = await request.json(); } catch { return reply(400, { error: "Invalid request" }); }
+  try {
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 4096) {
+      return reply(413, { error: "Storefront request is too large" });
+    }
+    body = JSON.parse(rawBody);
+  } catch { return reply(400, { error: "Invalid request" }); }
   const slug = String(body?.slug || "").trim().toLowerCase();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length < 3 || slug.length > 60) {
     return reply(400, { error: "Invalid restaurant link" });
