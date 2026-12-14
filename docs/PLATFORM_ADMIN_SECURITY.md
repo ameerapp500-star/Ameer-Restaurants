@@ -5,6 +5,7 @@
 - Restaurant owners continue to use `/dashboard`; platform administration is a separate route and role.
 - Current overview: restaurant totals by status, total orders, and the latest 100 restaurant records.
 - Moderation actions: suspend a restaurant, or restore a suspended restaurant to draft. Restoring never republishes a site automatically.
+- Recent audit feed: latest 30 moderation operations with actor, restaurant and before/after status.
 
 ## Authorization model
 - Platform administrator IDs live in `private.platform_admins`, not in user-editable Auth metadata.
