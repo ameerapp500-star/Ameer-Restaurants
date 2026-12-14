@@ -96,15 +96,20 @@ begin
     raise exception 'Subscription plan not found';
   end if;
 
-  if not v_plan_active and (
-    tg_op = 'INSERT'
-    or new.plan_id is distinct from old.plan_id
-    or (
-      new.status in ('trialing','active')
-      and old.status not in ('trialing','active')
-    )
-  ) then
-    raise exception 'A new or reactivated subscription requires an active plan';
+  if tg_op = 'INSERT' then
+    if not v_plan_active then
+      raise exception 'A new subscription requires an active plan';
+    end if;
+  else
+    if not v_plan_active and (
+      new.plan_id is distinct from old.plan_id
+      or (
+        new.status in ('trialing','active')
+        and old.status not in ('trialing','active')
+      )
+    ) then
+      raise exception 'A new or reactivated subscription requires an active plan';
+    end if;
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended(new.restaurant_id::text, 0));
