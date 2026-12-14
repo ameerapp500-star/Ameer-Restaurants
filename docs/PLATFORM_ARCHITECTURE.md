@@ -7,7 +7,7 @@
 - A partial unique index and database trigger enforce exactly one owner membership, matching the immutable `restaurants.owner_user_id`.
 - Public visitor: reads published storefronts.
 
-Every tenant-owned record carries a restaurant_id. Row Level Security is enabled on all tenant tables. The browser is never trusted to enforce tenant boundaries. Roles are owner, manager and editor. Platform-wide admin rights must be provisioned by trusted server-side code, never user-editable profile metadata.
+Every tenant-owned record carries a restaurant_id. Row Level Security is enabled on all tenant tables. The browser is never trusted to enforce tenant boundaries. Roles are owner, manager and editor. Owners manage the restaurant and memberships; managers manage profile, menu, publishing and order status; editors manage menu content and can view orders but cannot change their status. Order status updates are restricted by RLS to owners/managers and by column-level grants to the status column only. Platform-wide admin rights must be provisioned by trusted server-side code, never user-editable profile metadata. See docs/STAFF_PERMISSIONS.md.
 
 ## Data model
 - restaurants: identity, slug, template, brand, contact and publication status.
