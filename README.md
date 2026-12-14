@@ -66,7 +66,7 @@ Never commit credentials, API keys, access tokens or customer secrets to this pu
 
 
 ## Recent hardening
-- Database hardening: changing a staff member between manager/editor does not consume another staff slot; editors are restricted to menu-item image storage while owners/managers can manage branding assets too.
+- Database hardening: changing a staff member between manager/editor does not consume another staff slot; authenticated direct Storage writes are disabled and image upload roles are enforced by the server processor (editors: menu images; owners/managers: branding and menu images).
 - Plan edits are guarded against lowering menu/staff limits below the current usage of subscribed restaurants; reductions are rejected until usage is brought within the new limits.
 - Subscription/order transaction guards: trial assignment uses an atomic service-role-only RPC, and order insertion rechecks current subscription entitlement under the per-restaurant advisory lock.
 - Storefront rendering uses a generic error message instead of injecting backend error text into HTML.
