@@ -67,7 +67,8 @@ export async function updateRestaurant(client, restaurantId, changes) {
   for (const key of allowed) if (Object.hasOwn(changes, key)) update[key] = changes[key];
   if (Object.hasOwn(update, 'name')) update.name = requireText(update.name, 'اسم المطعم', 2, 100);
   if (Object.hasOwn(update, 'template') && !TEMPLATES.has(update.template)) throw new Error('التصميم المختار غير صالح.');
-  if (Object.hasOwn(update, 'currency') && !CURRENCIES.has(String(update.currency).toUpperCase())) throw new Error('العملة المختارة غير مدعومة.');
+  if (Object.hasOwn(update, 'currency')) { update.currency = String(update.currency).toUpperCase(); if (!CURRENCIES.has(update.currency)) throw new Error('العملة المختارة غير مدعومة.'); }
+  if (Object.hasOwn(update, 'locale')) update.locale = update.locale === 'en' ? 'en' : 'ar';
   for (const key of ['brand_primary','brand_accent']) if (Object.hasOwn(update,key) && !HEX_COLOR.test(update[key])) throw new Error('لون الهوية غير صالح.');
   if (!Object.keys(update).length) throw new Error('ماكو تغييرات صالحة للحفظ.');
   return unwrap(await client.from('restaurants').update(update).eq('id', restaurantId).select('*').single());
@@ -76,6 +77,15 @@ export async function updateRestaurant(client, restaurantId, changes) {
 export async function setRestaurantPublished(client, restaurantId, published) {
   requireClient(client);
   await currentUser(client);
+  if (published) {
+    const [categoryResult, itemResult] = await Promise.all([
+      client.from('menu_categories').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId).eq('is_visible', true),
+      client.from('menu_items').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId).eq('status', 'available')
+    ]);
+    if (categoryResult.error) throw new Error(categoryResult.error.message);
+    if (itemResult.error) throw new Error(itemResult.error.message);
+    if (!categoryResult.count || !itemResult.count) throw new Error('أضف قسماً ظاهراً ووجبة متاحة واحدة على الأقل قبل نشر الموقع.');
+  }
   return unwrap(await client.from('restaurants').update({ status: published ? 'published' : 'draft' }).eq('id', restaurantId).select('*').single());
 }
 
