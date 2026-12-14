@@ -220,27 +220,19 @@ export async function updateRestaurantStaffRole(client, restaurantId, userId, ro
   requireClient(client);
   await currentUser(client);
   if (!['manager', 'editor'].includes(role)) throw new Error('دور الموظف غير صالح.');
-  return unwrap(await client.from('restaurant_members')
-    .update({ role })
-    .eq('restaurant_id', restaurantId)
-    .eq('user_id', userId)
-    .neq('role', 'owner')
-    .select('user_id,role')
-    .single());
+  const rows = unwrap(await client.rpc('update_restaurant_staff_role', {
+    p_restaurant_id: restaurantId, p_user_id: userId, p_role: role
+  }));
+  return Array.isArray(rows) ? rows[0] : rows;
 }
 
 export async function removeRestaurantStaff(client, restaurantId, userId) {
   requireClient(client);
   await currentUser(client);
-  const result = unwrap(await client.from('restaurant_members')
-    .delete()
-    .eq('restaurant_id', restaurantId)
-    .eq('user_id', userId)
-    .neq('role', 'owner')
-    .select('user_id')
-    .maybeSingle());
-  if (!result) throw new Error('تعذر إزالة الموظف أو أن العضوية غير موجودة.');
-  return result;
+  const removedUserId = unwrap(await client.rpc('remove_restaurant_staff_member', {
+    p_restaurant_id: restaurantId, p_user_id: userId
+  }));
+  return { user_id: removedUserId };
 }
 
 export async function createRestaurantStaffInvitation(client, restaurantId, email, role) {
