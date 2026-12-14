@@ -83,6 +83,8 @@ export async function mountPlatformAdmin(client, root) {
         </form>
         <h3>الاشتراكات الحالية</h3>
         ${(subscriptionData?.subscriptions || []).map(s => `<article class="platform-audit-row"><div><strong>${esc(s.restaurant_name)}</strong><small>${esc(s.plan_name)} · ${esc(s.status)}</small></div><small>${s.current_period_end ? 'ينتهي: '+date(s.current_period_end) : 'دون تاريخ انتهاء'}</small></article>`).join('') || '<p class="platform-empty">لا توجد اشتراكات مسجلة.</p>'}
+        <h3>سجل أحداث الاشتراكات</h3>
+        ${(subscriptionData?.events || []).map(e => `<article class="platform-audit-row"><div><strong>${esc(e.restaurant_name)}</strong><small>${esc(e.event_type)} · ${esc(e.previous_status || '—')} ← ${esc(e.new_status || '—')}</small></div><small>${date(e.created_at)}</small></article>`).join('') || '<p class="platform-empty">لا توجد أحداث بعد.</p>'}
       </section>`);
     root.querySelector('#platformRefresh')?.addEventListener('click', load);
     root.querySelector('#platformPlanForm')?.addEventListener('submit', async event => {
