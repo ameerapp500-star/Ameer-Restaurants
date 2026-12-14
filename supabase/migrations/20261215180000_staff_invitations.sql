@@ -1,3 +1,5 @@
+create extension if not exists pgcrypto with schema extensions;
+
 -- Private, single-use staff invitations. The raw token is returned once to the owner;
 -- only its SHA-256 digest is stored.
 create table if not exists private.restaurant_staff_invitations (
