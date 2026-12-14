@@ -1,5 +1,7 @@
 # AMEER RESTAURANTS — أمير للمطاعم
 
+- Plan-capacity safety: `20261215270000_guard_plan_limit_reductions.sql` rejects menu/staff limit reductions below current subscribed-restaurant usage and serializes new or reactivated subscriptions against plan edits.
+
 A platform for independent restaurant websites. Every restaurant starts from one official, elegant and responsive website template, presented as a reviewable sample for restaurant owners. Its name, logo, colors, menu, images and prices are customized to the owner's requests.
 
 ## Brand
