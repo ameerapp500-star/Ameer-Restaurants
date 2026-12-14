@@ -1,6 +1,6 @@
 # AMEER RESTAURANTS — أمير للمطاعم
 
-A platform for independent restaurant websites. Each restaurant chooses a starting design and owns its name, logo, colors, menu, images and prices.
+A platform for independent restaurant websites. Every restaurant starts from one official, elegant and responsive website template. Its name, logo, colors, menu, images and prices are customized to the owner's requests.
 
 ## Brand
 - Brand: AMEER RESTAURANTS / أمير للمطاعم
@@ -8,13 +8,13 @@ A platform for independent restaurant websites. Each restaurant chooses a starti
 - Restaurant sites remain independently branded; platform colors and logos are not forced onto storefronts.
 - Optional discreet attribution: “Powered by Ameer Restaurants”.
 
-## Initial design directions
-1. Signature — premium and elegant.
-2. Minimal — clean and contemporary.
-3. Vibrant — expressive and energetic.
+## Official website template
+- One official responsive template: Ameer Signature.
+- The restaurant owner reviews the sample and requests changes; the platform operator applies and records the approved changes for that restaurant.
+- Each restaurant keeps its own name, logo, colors, menu, images and prices.
 
 ## Repository foundation
-- Responsive Arabic RTL marketing page and three neutral template previews.
+- Responsive Arabic RTL marketing page and one official restaurant website sample.
 - Initial multi-tenant PostgreSQL schema in `supabase/migrations`.
 - Restaurant owner/member roles, row-level security, automatic owner bootstrap and ownership protections.
 - Email authentication service helpers and tenant-scoped restaurant/menu data services.
@@ -22,7 +22,7 @@ A platform for independent restaurant websites. Each restaurant chooses a starti
 - Restaurant slug normalization and reserved-route validation.
 - Email account service and environment-based Supabase client initialization.
 - Owner dashboard UI for sign-in/sign-up, restaurant creation, profile editing, menu category/item entry, item editing, price/availability changes, item deletion, publication controls and order inbox/status management.
-- `/dashboard` and `/r/:slug` route integration with the three independent storefront themes.
+- `/dashboard` and `/r/:slug` route integration with the single official storefront template.
 - Storefront cart and guest checkout that securely records the order, then opens WhatsApp with the order summary; customers pay cash on delivery only.
 - Trusted order Edge Function foundation with database-side price recalculation, restaurant/item/currency validation, atomic order snapshots and rate limiting; deployment and end-to-end tests remain pending.
 - Private tenant-scoped image storage migration, MIME/size validation, dashboard upload controls for restaurant logos/covers and menu item photos.
