@@ -3,6 +3,7 @@
 
 .dash-subscription-status{margin:9px 0 0;color:#c7ad7c;font-size:11px;line-height:1.7}
 
+.dash-tabs{overflow-x:auto;scrollbar-width:thin}.dash-tabs button{flex-shrink:0;white-space:nowrap}
 .dash-domain{max-width:720px;background:#211f1b;border:1px solid #514532;padding:22px;margin:8px 0}
 .dash-domain h3{font-size:17px;margin:0 0 12px;color:#e7d4b5}
 .dash-domain p,.dash-domain small{font-size:12px;color:#bdb3a4;line-height:1.9}
