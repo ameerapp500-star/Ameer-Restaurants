@@ -23,6 +23,8 @@
 - `20261215100000_owner_subscription_status.sql` exposes only the signed-in user's restaurant subscription summary through an authenticated RPC; restaurant dashboards never query the private subscription tables directly.
 - `20261215110000_subscription_cancellation.sql` adds an admin-only operation to schedule cancellation at the end of the current period. Access remains until the period expires; the action is audited and does not mark a subscription paid or cancel it immediately.
 - `20261215120000_owner_cancellation_visibility.sql` adds the scheduled-cancellation flag to the owner-scoped subscription summary so the restaurant owner can see the pending end date.
+- `20261215130000_restaurant_custom_domains.sql` adds an owner-only domain registry, validates unique hostnames, and permits registration only when the current trial/active plan includes custom domains.
+- `20261215140000_owner_domain_entitlement.sql` exposes the custom-domain plan flag to the signed-in owner's dashboard summary.
 - The platform subscription dashboard exposes this scheduled-cancellation action only for current subscriptions.
 - Platform administrators can edit existing plans in the dashboard; the restaurant dashboard displays the current plan/status and period end for each selected restaurant.
 - `public-storefront` and `submit-order` verify that the restaurant still has a current subscription, so an expired plan stops public browsing and new orders.
@@ -31,7 +33,7 @@
 1. Deploy the `platform-subscriptions` Edge Function and configure `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
 2. Apply all migrations in order to a dedicated Ameer Restaurants Supabase project.
 3. Add a verified payment webhook only after the owner chooses a provider and commercial terms.
-4. Add server-side entitlement checks for menu item, staff, and custom-domain limits.
+4. Finish custom-domain hosting-provider routing and TLS activation; extend entitlement checks to any future custom-domain activation and other metered resources.
 5. Add a public pricing page that displays only active plans.
 6. Test cancellation, failed payment, expiry, plan changes, and concurrency against the dedicated project.
 
