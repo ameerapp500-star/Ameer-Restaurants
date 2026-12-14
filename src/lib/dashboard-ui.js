@@ -53,7 +53,7 @@ export async function mountDashboard(client, root) {
         activeRestaurant=await updateRestaurant(client,activeRestaurant.id,changes);
         if(logo?.size) await uploadRestaurantAsset(client,{restaurantId:activeRestaurant.id,kind:'logo',file:logo});
         if(cover?.size) await uploadRestaurantAsset(client,{restaurantId:activeRestaurant.id,kind:'cover',file:cover});
-        await loadRestaurants(); status('تم حفظ بيانات المطعم والصور.'); workspace();
+        await loadRestaurants(); workspace(); status('تم حفظ بيانات المطعم والصور.');
       }catch(err){status(err.message);}
     });
   }
@@ -62,7 +62,8 @@ export async function mountDashboard(client, root) {
   }
   function bindMenu(){
     root.querySelector('#dashCategoryForm')?.addEventListener('submit',async e=>{e.preventDefault();try{const d=Object.fromEntries(new FormData(e.currentTarget));await saveMenuCategory(client,activeRestaurant.id,d);menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة القسم.');}catch(err){status(err.message);}});
-    root.querySelector('#dashItemForm')?.addEventListener('submit',async e=>{e.preventDefault();try{const d=Object.fromEntries(new FormData(e.currentTarget));await saveMenuItem(client,activeRestaurant.id,{...d,price_minor:Math.round(Number(d.price)*(10 ** new Intl.NumberFormat('en',{style:'currency',currency:activeRestaurant.currency}).resolvedOptions().maximumFractionDigits)),image_url:d.image_url,currency:activeRestaurant.currency});menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة الوجبة.');}catch(err){status(err.message);}});    root.querySelectorAll('[data-item-image]').forEach(input=>input.addEventListener('change',async()=>{const file=input.files?.[0];if(!file)return;try{await uploadRestaurantAsset(client,{restaurantId:activeRestaurant.id,kind:'menu-item',menuItemId:input.dataset.itemImage,file});status('تم رفع صورة الوجبة.');}catch(error){status(error.message);}finally{input.value='';}}));
+    root.querySelector('#dashItemForm')?.addEventListener('submit',async e=>{e.preventDefault();try{const d=Object.fromEntries(new FormData(e.currentTarget));await saveMenuItem(client,activeRestaurant.id,{...d,price_minor:Math.round(Number(d.price)*(10 ** new Intl.NumberFormat('en',{style:'currency',currency:activeRestaurant.currency}).resolvedOptions().maximumFractionDigits)),image_url:d.image_url,currency:activeRestaurant.currency});menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة الوجبة.');}catch(err){status(err.message);}});
+    root.querySelectorAll('[data-item-image]').forEach(input=>input.addEventListener('change',async()=>{const file=input.files?.[0];if(!file)return;try{await uploadRestaurantAsset(client,{restaurantId:activeRestaurant.id,kind:'menu-item',menuItemId:input.dataset.itemImage,file});status('تم رفع صورة الوجبة.');}catch(error){status(error.message);}finally{input.value='';}}));
   }
   function createForm(){
     const area=root.querySelector('.dash-work');
