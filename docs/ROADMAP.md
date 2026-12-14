@@ -25,8 +25,8 @@
 ## Remaining milestones
 1. Select/create a dedicated Supabase project and apply migrations in timestamp order, including the private restaurant media migration.
 2. Configure Auth redirects, email confirmation and frontend environment variables.
-3. Deploy the order Edge Function and configure its secrets; test price tampering, unavailable items and rate limiting.
-4. Apply the private-storage migration, deploy `public-storefront`, and verify signed-image delivery and cross-tenant isolation.
+3. Deploy the order Edge Function and configure `ORDER_ALLOWED_ORIGIN` to the exact frontend origin (scheme + hostname, no path or trailing slash), plus its service secrets; test price tampering, unavailable items and rate limiting.
+4. Apply the private-storage migration, deploy `public-storefront`, configure `STOREFRONT_ALLOWED_ORIGIN` to the exact frontend origin, and verify signed-image delivery and cross-tenant isolation. The order and storefront functions reject requests unless the `Origin` header exactly matches the configured value; configure `PLATFORM_ADMIN_ALLOWED_ORIGIN` and `RESTAURANT_DOMAINS_ALLOWED_ORIGIN` for their respective functions. Never use `*`.
 5. Add restaurant-level order notifications after selecting a verified delivery mechanism; current order inbox uses manual refresh and does not claim real-time notifications. Optionally configure automatic invitation email delivery after selecting an email provider; staff invitation links can currently be copied and shared manually.
 6. Apply the platform-admin migration, deploy the `platform-admin` Edge Function, bootstrap the first administrator using `docs/PLATFORM_ADMIN_SECURITY.md`, and verify unauthorized access is denied.
 7. Deploy the subscription, domain-verification and storefront/order functions; apply the entitlement and domain migrations; test plan enforcement, expiry, and DNS ownership verification.
