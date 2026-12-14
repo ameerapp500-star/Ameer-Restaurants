@@ -75,7 +75,7 @@ begin
   if p_notes is null or length(p_notes) > 1000 then
     raise exception 'Invalid order notes';
   end if;
-  if jsonb_typeof(p_items) <> 'array' then
+  if p_items is null or jsonb_typeof(p_items) is distinct from 'array' then
     raise exception 'Order items must be an array';
   end if;
   v_item_count := jsonb_array_length(p_items);
