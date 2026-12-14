@@ -183,7 +183,32 @@ export async function mountDashboard(client, root) {
   function bindMenu(){
     root.querySelector('#dashCategoryForm')?.addEventListener('submit',async e=>{e.preventDefault();try{const d=Object.fromEntries(new FormData(e.currentTarget));await saveMenuCategory(client,activeRestaurant.id,d);menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة القسم.');}catch(err){status(err.message);}});
     root.querySelector('#dashItemForm')?.addEventListener('submit',async e=>{e.preventDefault();try{const d=Object.fromEntries(new FormData(e.currentTarget));await saveMenuItem(client,activeRestaurant.id,{...d,price_minor:Math.round(Number(d.price)*(10 ** new Intl.NumberFormat('en',{style:'currency',currency:activeRestaurant.currency}).resolvedOptions().maximumFractionDigits)),image_url:d.image_url,currency:activeRestaurant.currency});menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة الوجبة.');}catch(err){status(err.message);}});
-    root.querySelectorAll('[data-item-image]').forEach(input=>input.addEventListener('change',async()=>{const file=input.files?.[0];if(!file)return;try{await uploadRestaurantAsset(client,{restaurantId:activeRestaurant.id,kind:'menu-item',menuItemId:input.dataset.itemImage,file});status('تم رفع صورة الوجبة.');}catch(error){status(error.message);}finally{input.value='';}}));
+    root.querySelectorAll('[data-item-form]').forEach(form=>form.addEventListener('submit',async e=>{
+      e.preventDefault();
+      const data=Object.fromEntries(new FormData(form));
+      const itemId=form.dataset.itemForm;
+      const existing=menu.items.find(item=>item.id===itemId);
+      try{
+        const digits=new Intl.NumberFormat('en',{style:'currency',currency:activeRestaurant.currency}).resolvedOptions().maximumFractionDigits;
+        await saveMenuItem(client,activeRestaurant.id,{...data,id:itemId,price_minor:Math.round(Number(data.price)*(10**digits)),image_url:existing?.image_url||null,currency:activeRestaurant.currency});
+        menu=await listMenu(client,activeRestaurant.id);
+        root.querySelector('#dashEditorContent').innerHTML=menuView();
+        bindMenu();
+        status('تم حفظ تعديلات الوجبة.');
+      }catch(error){status(error.message);}
+    }));
+    root.querySelectorAll('[data-item-delete]').forEach(button=>button.addEventListener('click',async()=>{
+      if(!confirm('هل تريد حذف هذه الوجبة نهائياً؟'))return;
+      button.disabled=true;
+      try{
+        await deleteMenuItem(client,activeRestaurant.id,button.dataset.itemDelete);
+        menu=await listMenu(client,activeRestaurant.id);
+        root.querySelector('#dashEditorContent').innerHTML=menuView();
+        bindMenu();
+        status('تم حذف الوجبة.');
+      }catch(error){status(error.message);button.disabled=false;}
+    }));
+    root.querySelectorAll('[data-item-image]').forEach(input=>input.addEventListener('change',async()=>{const file=input.files?.[0];if(!file)return;try{await uploadRestaurantAsset(client,{restaurantId:activeRestaurant.id,kind:'menu-item',menuItemId:input.dataset.itemImage,file});menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تم رفع صورة الوجبة.');}catch(error){status(error.message);}finally{input.value='';}}));
   }
   function createForm(){
     const area=root.querySelector('.dash-work');
