@@ -1,0 +1,42 @@
+const CURRENCIES = new Set(['IQD','USD','SAR','AED','KWD','EUR']);
+
+export async function submitGuestOrder(client, {
+  restaurantSlug,
+  customerName,
+  customerPhone,
+  deliveryAddress = '',
+  notes = '',
+  items
+}) {
+  if (!client?.functions?.invoke) throw new Error('خدمة الطلبات غير مهيأة.');
+  const slug = String(restaurantSlug || '').trim().toLowerCase();
+  const name = String(customerName || '').trim();
+  const phone = String(customerPhone || '').trim();
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error('رابط المطعم غير صالح.');
+  if (name.length < 2 || name.length > 100) throw new Error('اكتب اسماً صحيحاً.');
+  if (phone.length < 5 || phone.length > 30) throw new Error('اكتب رقم هاتف صحيحاً.');
+  if (!Array.isArray(items) || items.length < 1 || items.length > 50) throw new Error('سلة الطلب غير صالحة.');
+  const normalizedItems = items.map(item => ({
+    menu_item_id: String(item.menu_item_id || ''),
+    quantity: Number(item.quantity)
+  }));
+  if (normalizedItems.some(item => !/^[0-9a-f-]{36}$/i.test(item.menu_item_id) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 50)) {
+    throw new Error('تأكد من الوجبات والكميات.');
+  }
+  if (new Set(normalizedItems.map(item => item.menu_item_id)).size !== normalizedItems.length) {
+    throw new Error('اجمع الكمية للوجبة الواحدة في سطر واحد.');
+  }
+  const { data, error } = await client.functions.invoke('submit-order', {
+    body: {
+      restaurant_slug: slug,
+      customer_name: name,
+      customer_phone: phone,
+      delivery_address: String(deliveryAddress || '').trim().slice(0,500),
+      notes: String(notes || '').trim().slice(0,1000),
+      items: normalizedItems
+    }
+  });
+  if (error) throw new Error(error.message || 'تعذر إرسال الطلب.');
+  if (!data?.order?.order_id) throw new Error('لم يتم استلام تأكيد الطلب.');
+  return data.order;
+}
