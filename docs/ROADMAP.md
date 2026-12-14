@@ -10,6 +10,7 @@
 - Supabase browser client initialized from environment variables; remains unconfigured until dedicated project is selected.
 - Trusted Edge Function and SQL RPC foundation for guest orders, server-side price recalculation and rate limiting.
 - Storefront cart, quantity controls and guest checkout form wired to the trusted order endpoint.
+- Restaurant owner order inbox with item snapshots, totals and status updates.
 - Environment variable template and security/setup notes.
 
 ## Remaining milestones
@@ -18,8 +19,7 @@
 3. Connect tenant-scoped image storage, upload UI and safe public image delivery.
 4. Deploy the secure order Edge Function and configure its secrets; test price tampering, unavailable items and rate limits.
 5. Add tenant-safe image storage and upload UI for restaurant branding and menu photos.
-6. Build order inbox and status management in the owner dashboard.
-7. End-to-end test restaurant creation, menu management, publication and order processing.
+6. End-to-end test restaurant creation, menu management, publication, order submission and order status updates.
 5. Storage bucket and tenant-safe uploads.
 6. Secure order submission with server-side price recalculation, rate limiting and staff order management.
 7. Platform operator dashboard with trusted admin provisioning.
