@@ -84,3 +84,31 @@ end;
 $$;
 revoke all on function public.platform_admin_set_restaurant_status(uuid,text,uuid) from public, anon, authenticated;
 grant execute on function public.platform_admin_set_restaurant_status(uuid,text,uuid) to service_role;
+
+-- Return a small audit feed only to the trusted service role for the admin console.
+create or replace function public.platform_admin_recent_audit()
+returns table (
+  id bigint,
+  action text,
+  restaurant_id uuid,
+  restaurant_name text,
+  restaurant_slug text,
+  actor_user_id uuid,
+  previous_status public.restaurant_status,
+  new_status public.restaurant_status,
+  created_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select a.id, a.action, a.restaurant_id, r.name, r.slug,
+         a.actor_user_id, a.previous_status, a.new_status, a.created_at
+  from private.platform_admin_audit a
+  join public.restaurants r on r.id = a.restaurant_id
+  order by a.created_at desc
+  limit 30;
+$$;
+revoke all on function public.platform_admin_recent_audit() from public, anon, authenticated;
+grant execute on function public.platform_admin_recent_audit() to service_role;
