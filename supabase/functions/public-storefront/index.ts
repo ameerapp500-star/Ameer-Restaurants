@@ -1,0 +1,69 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const headers = {
+  "Access-Control-Allow-Origin": Deno.env.get("STOREFRONT_ALLOWED_ORIGIN") || "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store"
+};
+function reply(status: number, body: Record<string, unknown>) {
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers });
+  if (request.method !== "POST") return reply(405, { error: "Method not allowed" });
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) return reply(503, { error: "Storefront service is not configured" });
+
+  let body: any;
+  try { body = await request.json(); } catch { return reply(400, { error: "Invalid request" }); }
+  const slug = String(body?.slug || "").trim().toLowerCase();
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length < 3 || slug.length > 60) {
+    return reply(400, { error: "Invalid restaurant link" });
+  }
+
+  const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: restaurant, error: restaurantError } = await db.from("restaurants")
+    .select("id,slug,name,description,logo_path,cover_path,template,brand_primary,brand_accent,currency,locale,phone,whatsapp,address")
+    .eq("slug", slug).eq("status", "published").maybeSingle();
+  if (restaurantError) return reply(500, { error: "Could not load restaurant" });
+  if (!restaurant) return reply(404, { restaurant: null });
+
+  const [categoryResult, itemResult] = await Promise.all([
+    db.from("menu_categories").select("id,name,description,sort_order")
+      .eq("restaurant_id", restaurant.id).eq("is_visible", true).order("sort_order"),
+    db.from("menu_items").select("id,category_id,name,description,image_path,price_minor,currency,status,sort_order")
+      .eq("restaurant_id", restaurant.id).neq("status", "hidden").order("sort_order")
+  ]);
+  if (categoryResult.error || itemResult.error) return reply(500, { error: "Could not load restaurant menu" });
+
+  const categories = categoryResult.data || [];
+  const categoryIds = new Set(categories.map((category: any) => category.id));
+  const items = (itemResult.data || []).filter((item: any) => categoryIds.has(item.category_id));
+  const paths = [restaurant.logo_path, restaurant.cover_path, ...items.map((item: any) => item.image_path)]
+    .filter((path: unknown): path is string => typeof path === "string" && path.startsWith(restaurant.id + "/"));
+  const uniquePaths = [...new Set(paths)];
+  const signed = uniquePaths.length
+    ? await db.storage.from("restaurant-assets").createSignedUrls(uniquePaths, 3600)
+    : { data: [], error: null };
+  if (signed.error) return reply(500, { error: "Could not prepare restaurant images" });
+  const imageUrls = new Map((signed.data || []).map((entry: any) => [entry.path, entry.signedUrl]));
+
+  const publicRestaurant = {
+    ...restaurant,
+    logo_url: restaurant.logo_path ? imageUrls.get(restaurant.logo_path) || null : null,
+    cover_url: restaurant.cover_path ? imageUrls.get(restaurant.cover_path) || null : null
+  };
+  delete (publicRestaurant as any).logo_path;
+  delete (publicRestaurant as any).cover_path;
+  const publicItems = items.map((item: any) => {
+    const result = { ...item, image_url: item.image_path ? imageUrls.get(item.image_path) || null : null };
+    delete (result as any).image_path;
+    return result;
+  });
+  return reply(200, { restaurant: publicRestaurant, categories, items: publicItems });
+});
