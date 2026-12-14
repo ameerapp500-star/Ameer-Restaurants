@@ -2,3 +2,17 @@
 .dash-orders h3{font-size:15px;margin:0 0 16px}.dash-order{padding:16px;margin-bottom:12px;background:#211f1b;border:1px solid #40392e}.dash-order-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.dash-order-head b{font-size:12px}.dash-order-head strong{color:#d6b57d;font-size:13px}.dash-order-head small{color:#9d9589;font-size:10px;margin-right:auto}.dash-order>p{font-size:11px;color:#c7bfb3;line-height:1.7;margin:8px 0}.dash-order-items{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.dash-order-items span{font-size:10px;padding:6px 8px;background:#302b23;color:#d9c8aa}.dash-order label{display:flex;align-items:center;gap:12px;font-size:11px;color:#bdb3a4}.dash-order select{background:#11110f;border:1px solid #5b4b34;color:#f2e8d9;padding:8px;font:inherit;font-size:11px}
 
 .dash-subscription-status{margin:9px 0 0;color:#c7ad7c;font-size:11px;line-height:1.7}
+
+.dash-domain{max-width:720px;background:#211f1b;border:1px solid #514532;padding:22px;margin:8px 0}
+.dash-domain h3{font-size:17px;margin:0 0 12px;color:#e7d4b5}
+.dash-domain p,.dash-domain small{font-size:12px;color:#bdb3a4;line-height:1.9}
+.dash-domain form{display:grid;gap:12px;max-width:520px;margin:18px 0}
+.dash-domain label{display:grid;gap:7px;font-size:12px;color:#c9c0b4}
+.dash-domain input{width:100%;background:#11110f;border:1px solid #51483d;padding:12px;color:#f4eee5;font:inherit}
+.dash-domain dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 14px;margin:16px 0}
+.dash-domain dt{font-size:11px;color:#a9a196}
+.dash-domain dd{margin:0;min-width:0;overflow-wrap:anywhere;color:#e3c993;font-size:12px}
+.dash-domain code{user-select:all;overflow-wrap:anywhere}
+.dash-domain-note{border-right:2px solid #c7a36b;padding:10px 14px;background:#2b261e}
+.dash-domain button:disabled{opacity:.55;cursor:wait}
+@media(max-width:560px){.dash-domain{padding:16px}.dash-domain dl{grid-template-columns:1fr;gap:4px}.dash-domain dd{margin-bottom:10px}}
