@@ -1,3 +1,4 @@
+import './dashboard.css';
 import { signUpWithEmail, signInWithEmail, requestPasswordReset, signOut, getCurrentUser } from './auth-service.js';
 import { createRestaurant, listMyRestaurants, updateRestaurant, listMenu, saveMenuCategory, saveMenuItem, setRestaurantPublished } from './restaurant-service.js';
 
