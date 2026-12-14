@@ -28,6 +28,8 @@ Prices use integer minor units. Currency uses ISO 4217 codes.
 - `src/lib/tenant.js`: slug normalization and route parsing.
 - `supabase/migrations/20261215130000_restaurant_custom_domains.sql` and `20261215140000_owner_domain_entitlement.sql`: owner-only domain registration, plan-gated custom-domain entitlement and a private verification token registry.
 - `supabase/functions/restaurant-domains/index.ts`: verifies the owner's DNS TXT challenge using a public DNS-over-HTTPS lookup; only a service-role-only database function can mark ownership verified.
+- `20261215160000_staff_order_permissions.sql` restricts order status updates to owners/managers and grants authenticated clients update access to the status column only.
+- `20261215170000_owner_staff_directory.sql` and the dashboard staff tab provide an owner-only member directory, role changes and access removal; email invitations are still pending.
 
 The routes and client-side flows are wired, but they are not a live customer workflow until a dedicated Supabase project is configured, the migration is applied and account flows are tested end-to-end.
 
