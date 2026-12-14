@@ -25,6 +25,8 @@ A platform for independent restaurant websites. Each restaurant chooses a starti
 - `/dashboard` and `/r/:slug` route integration with the three independent storefront themes.
 - Storefront cart, quantity controls and guest checkout form connected to a trusted Edge Function client helper.
 - Trusted order Edge Function foundation with database-side price recalculation, restaurant/item/currency validation, atomic order snapshots and rate limiting; deployment and end-to-end tests remain pending.
+- Private tenant-scoped image storage migration, MIME/size validation, dashboard upload controls for restaurant logos/covers and menu item photos.
+- Public storefront Edge Function that returns only published restaurant content and short-lived signed URLs for private images.
 - Environment variable template in `.env.example`.
 - Platform architecture and delivery roadmap in `docs/`.
 
@@ -33,7 +35,7 @@ The dashboard, authentication helpers, restaurant/menu services, `/dashboard` an
 
 Guest orders are processed by a trusted Edge Function and SQL functions that recalculate prices from the database, verify item availability and restaurant ownership, snapshot order details, and apply rate limiting. Public browser-side order inserts remain disabled. The owner dashboard includes an order inbox and status controls, but these depend on the database and order function being activated.
 
-Still pending: tenant-safe image uploads and delivery of private-storage images, dedicated Supabase project setup, Edge Function deployment/secrets, platform-wide admin tools, payments/subscriptions, and full end-to-end verification. Committing source code does not deploy or activate backend services.
+Still pending: applying the new private-storage migration, deploying `public-storefront` and `submit-order`, dedicated Supabase project setup, Edge Function secrets, platform-wide admin tools, payments/subscriptions, and full end-to-end verification. Image upload and signed-delivery code is committed but is not active until the backend setup is completed. Committing source code does not deploy or activate backend services.
 
 ## Setup
 1. Create or select a dedicated Supabase project for Ameer Restaurants. Do not reuse other projects.
