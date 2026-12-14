@@ -41,10 +41,10 @@ export async function uploadRestaurantAsset(client, { restaurantId, kind, file, 
   }
   let updateQuery = client.from(table).update({ [column]: uploaded.path }).eq('id', id);
   if (table === 'menu_items') updateQuery = updateQuery.eq('restaurant_id', restaurantId);
-  const { error: updateError } = await updateQuery;
-  if (updateError) {
+  const { data: updated, error: updateError } = await updateQuery.select('id').maybeSingle();
+  if (updateError || !updated) {
     await client.storage.from(BUCKET).remove([uploaded.path]);
-    throw new Error(updateError.message || 'تعذر ربط الصورة بالمطعم.');
+    throw new Error(updateError?.message || 'ليست لديك صلاحية تحديث صورة هذا السجل.');
   }
   if (previous[column]) await client.storage.from(BUCKET).remove([previous[column]]);
   return uploaded.path;
@@ -63,8 +63,8 @@ export async function removeRestaurantAsset(client, { restaurantId, kind, menuIt
   if (!data?.[column]) return;
   let updateQuery = client.from(table).update({ [column]: null }).eq('id', id);
   if (table === 'menu_items') updateQuery = updateQuery.eq('restaurant_id', restaurantId);
-  const { error: updateError } = await updateQuery;
-  if (updateError) throw new Error(updateError.message);
+  const { data: updated, error: updateError } = await updateQuery.select('id').maybeSingle();
+  if (updateError || !updated) throw new Error(updateError?.message || 'ليست لديك صلاحية حذف صورة هذا السجل.');
   const { error: removeError } = await client.storage.from(BUCKET).remove([data[column]]);
   if (removeError) throw new Error(removeError.message);
 }
