@@ -1,6 +1,6 @@
 import { normalizeRestaurantSlug, validateRestaurantSlug } from './tenant.js';
 
-const TEMPLATES = new Set(['signature', 'minimal', 'vibrant']);
+const DEFAULT_TEMPLATE = 'signature';
 const CURRENCIES = new Set(['IQD', 'USD', 'SAR', 'AED', 'KWD', 'EUR']);
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
@@ -29,8 +29,7 @@ export async function createRestaurant(client, input) {
   const name = requireText(input.name, 'اسم المطعم', 2, 100);
   const slugCheck = validateRestaurantSlug(input.slug || name);
   if (!slugCheck.valid) throw new Error(slugCheck.reason);
-  const template = input.template || 'signature';
-  if (!TEMPLATES.has(template)) throw new Error('التصميم المختار غير صالح.');
+  const template = DEFAULT_TEMPLATE;
   const currency = String(input.currency || 'IQD').toUpperCase();
   if (!CURRENCIES.has(currency)) throw new Error('العملة المختارة غير مدعومة حالياً.');
   const brandPrimary = input.brand_primary || '#24211c';
@@ -73,12 +72,12 @@ export async function listMyRestaurants(client) {
 export async function updateRestaurant(client, restaurantId, changes) {
   requireClient(client);
   await currentUser(client);
-  const allowed = ['name','description','logo_url','cover_url','template','brand_primary','brand_accent','currency','locale','phone','whatsapp','address'];
+  const allowed = ['name','description','logo_url','cover_url','brand_primary','brand_accent','currency','locale','phone','whatsapp','address'];
   const update = {};
   for (const key of allowed) if (Object.hasOwn(changes, key)) update[key] = changes[key];
   for (const key of ['logo_url','cover_url']) if (Object.hasOwn(update,key) && !String(update[key] || '').trim()) update[key] = null;
   if (Object.hasOwn(update, 'name')) update.name = requireText(update.name, 'اسم المطعم', 2, 100);
-  if (Object.hasOwn(update, 'template') && !TEMPLATES.has(update.template)) throw new Error('التصميم المختار غير صالح.');
+
   if (Object.hasOwn(update, 'currency')) { update.currency = String(update.currency).toUpperCase(); if (!CURRENCIES.has(update.currency)) throw new Error('العملة المختارة غير مدعومة.'); const existing = await client.from('menu_items').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId); if (existing.error) throw new Error(existing.error.message); if (existing.count) throw new Error('لا يمكن تغيير عملة المطعم بعد إضافة الوجبات حتى لا تتغير قيمة الأسعار.'); }
   if (Object.hasOwn(update, 'locale')) update.locale = update.locale === 'en' ? 'en' : 'ar';
   for (const key of ['brand_primary','brand_accent']) if (Object.hasOwn(update,key) && !HEX_COLOR.test(update[key])) throw new Error('لون الهوية غير صالح.');
