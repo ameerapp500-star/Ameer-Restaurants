@@ -12,6 +12,7 @@
 - Private tenant-scoped image storage schema and upload helpers with MIME/size validation.
 - Dashboard upload controls for restaurant logos, covers and saved menu-item photos.
 - Public storefront Edge Function that returns published content and expiring signed URLs from the private media bucket.
+- Restricted platform operator console with database-backed role verification, aggregate metrics, restaurant moderation and atomic audit logging.
 - Security and architecture documentation.
 
 ## Remaining milestones
@@ -20,7 +21,7 @@
 3. Deploy the order Edge Function and configure its secrets; test price tampering, unavailable items and rate limiting.
 4. Apply the private-storage migration, deploy `public-storefront`, and verify signed-image delivery and cross-tenant isolation.
 5. Add restaurant-level order notifications and improve order workflow.
-6. Build trusted platform-operator dashboard and provisioning controls.
+6. Apply the platform-admin migration, deploy the `platform-admin` Edge Function, bootstrap the first administrator using `docs/PLATFORM_ADMIN_SECURITY.md`, and verify unauthorized access is denied.
 7. Add custom domains, subscriptions, payments and analytics.
 8. Complete comprehensive build, security review and end-to-end tests using separate restaurant accounts.
 
