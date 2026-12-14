@@ -194,3 +194,7 @@ for each row execute function private.set_updated_at();
 
 -- The private schema is not part of the client-facing API.
 revoke all on schema private from public, anon, authenticated;
+
+alter table public.restaurants
+  add constraint restaurants_slug_not_reserved
+  check (slug not in ('admin','api','auth','dashboard','login','signup','www','support','help'));
