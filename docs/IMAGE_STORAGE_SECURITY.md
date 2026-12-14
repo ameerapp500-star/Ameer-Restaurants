@@ -11,7 +11,7 @@
 - The processor validates the bearer token with Supabase Auth and loads the user's restaurant membership from the database; it does not trust user-editable JWT metadata.
 - Owners and managers may upload logos, covers and menu-item images. Editors may upload menu-item images only.
 - The processor checks that a menu item belongs to the supplied restaurant before changing its image path.
-- Storage object policies remain a second layer of protection for normal authenticated Storage access. Migration `20261215240000_align_storage_staff_permissions.sql` enforces the owner/manager/editor role split.
+- Authenticated direct Storage INSERT and UPDATE are disabled by migration `20261215240000_align_storage_staff_permissions.sql`; the service-role processor is the only upload path. Authenticated object deletion remains role-scoped (owners/managers for branding; editors may delete menu-item images). Storage reads remain tenant-scoped.
 - Database records store object paths, with database checks requiring each path to begin with its owning restaurant UUID.
 
 ## Server-side image processing
@@ -30,7 +30,7 @@
 - Legacy externally hosted image URLs remain supported as a fallback for records without a private object path.
 
 ## Activation and verification
-1. Apply `20261215020000_private_restaurant_storage.sql` after the earlier platform and order migrations, then apply `20261215240000_align_storage_staff_permissions.sql`.
+1. Apply `20261215020000_private_restaurant_storage.sql` after the earlier platform and order migrations, then apply `20261215240000_align_storage_staff_permissions.sql` to disable direct browser uploads/updates and retain scoped deletes.
 2. Deploy `process-restaurant-image` and set the three required environment variables above.
 3. Deploy `public-storefront` with `STOREFRONT_ALLOWED_ORIGIN` set to the exact frontend origin.
 4. Test with separate owner, manager, editor and unrelated accounts: branding uploads must be owner/manager-only; menu image uploads may include editors; unrelated users must be denied.
