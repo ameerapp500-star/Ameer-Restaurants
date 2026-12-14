@@ -45,7 +45,7 @@ Deno.serve(async (request: Request) => {
   if (membership.data?.role !== "owner") return reply(403, { error: "Restaurant owner access required" });
 
   const { data: domain, error: domainError } = await caller.from("restaurant_domains")
-    .select("hostname,status,verification_token").eq("restaurant_id", restaurantId).maybeSingle();
+    .select("id,hostname,status,verification_token").eq("restaurant_id", restaurantId).maybeSingle();
   if (domainError) return reply(503, { error: "Could not load domain registration" });
   if (!domain) return reply(404, { error: "Register a domain before verifying it" });
   if (domain.status === "verified") return reply(200, { status: "verified", hostname: domain.hostname });
@@ -73,7 +73,7 @@ Deno.serve(async (request: Request) => {
   });
 
   const service = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const marked = await service.rpc("mark_restaurant_domain_verified", { p_restaurant_id: restaurantId });
+  const marked = await service.rpc("mark_restaurant_domain_verified", { p_restaurant_id: restaurantId, p_domain_id: domain.id, p_hostname: domain.hostname, p_verification_token: domain.verification_token });
   if (marked.error) return reply(409, { error: marked.error.message || "Domain was verified but could not be marked in the registry" });
   const row = Array.isArray(marked.data) ? marked.data[0] : marked.data;
   if (!row) return reply(409, { error: "Domain registration changed during verification. Reload and try again." });
