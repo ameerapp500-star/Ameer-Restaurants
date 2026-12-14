@@ -11,7 +11,7 @@ This checklist records the security boundaries that must be verified before a pr
 - Order submission recalculates prices server-side, uses idempotency keys, applies rate limits, and rechecks subscription entitlement in the database transaction.
 - Subscription assignment, plan capacity checks, and order acceptance use database-side checks and restaurant-scoped advisory locks.
 - Storage role policies restrict editors to the `items/` folder and reserve branding assets for owners/managers.
-- Storefront, domain-verification, and platform-subscription Edge Functions reject oversized request bodies before JSON parsing (4 KiB for storefront/domain requests; 16 KiB for platform subscription actions).
+- Storefront and domain-verification Edge Functions reject request bodies above 4 KiB before JSON parsing. Platform admin and subscription actions reject bodies above 16 KiB.
 
 ## Release blockers / required verification
 
