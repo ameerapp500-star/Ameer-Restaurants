@@ -5,14 +5,16 @@
 - Initial tenant-aware PostgreSQL schema and RLS policies.
 - Restaurant membership roles, slug validation and ownership-protection triggers.
 - Email auth helper functions, tenant-scoped profile/menu data services and publication preflight.
-- Public storefront renderer and responsive theme stylesheet (not yet wired to app entry point).
+- Public storefront renderer and responsive theme stylesheet wired to `/r/:slug` route.
+- `/dashboard` owner workspace UI wired to authentication and tenant data services.
+- Supabase browser client initialized from environment variables; remains unconfigured until dedicated project is selected.
 - Environment variable template and security/setup notes.
 
 ## Remaining milestones
 1. Create/select a dedicated Supabase project; pin the JS client and wire client initialization.
-2. Build auth screens and connect sign-up, sign-in, recovery and session routing.
-3. Build restaurant onboarding and dashboard UI over the new tenant-safe data services.
-4. Wire the public storefront renderer into `/r/:slug` routing and connect image storage.
+2. Configure Auth redirect URLs and email confirmation; verify account flows against separate test accounts.
+3. Connect tenant-scoped image storage, upload UI and safe public image delivery.
+4. End-to-end test restaurant creation, menu management and published storefront routing.
 5. Storage bucket and tenant-safe uploads.
 6. Secure order submission with server-side price recalculation, rate limiting and staff order management.
 7. Platform operator dashboard with trusted admin provisioning.
