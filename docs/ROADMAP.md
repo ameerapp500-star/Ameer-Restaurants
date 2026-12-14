@@ -14,6 +14,7 @@
 - Public storefront Edge Function that returns published content and expiring signed URLs from the private media bucket.
 - Restricted platform operator console with database-backed role verification, aggregate metrics, restaurant moderation, recent audit history and atomic audit logging.
 - Subscription administration foundation: editable plans, controlled trials, subscription overview and event history, expiry refresh during admin overview reads, database-enforced menu/staff limits, subscription-gated publishing/storefront/orders, and a user-scoped subscription summary in each restaurant dashboard. Admins can also schedule cancellation at the end of a subscription period, and owners can see the scheduled end in their dashboard.
+- Custom-domain registry with owner-only registration, plan entitlement checks, unique hostname ownership, DNS TXT verification through a restricted Edge Function, and owner dashboard instructions. Verified ownership is not yet live hosting activation; provider routing and TLS remain pending.
 - Security and architecture documentation.
 
 ## Remaining milestones
