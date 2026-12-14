@@ -92,6 +92,16 @@ Deno.serve(async (request: Request) => {
     return reply(200, { plan: saved.data });
   }
 
+  if (body?.action === "schedule_cancellation") {
+    const subscriptionId = String(body.subscription_id || "");
+    if (!uuid.test(subscriptionId)) return reply(400, { error: "Subscription identifier is invalid" });
+    const cancelled = await db.rpc("platform_schedule_subscription_cancellation", {
+      p_subscription_id: subscriptionId, p_actor_user_id: userId
+    });
+    if (cancelled.error) return reply(409, { error: cancelled.error.message || "Could not schedule cancellation" });
+    return reply(200, { cancel_at_period_end: true, effective_at: cancelled.data });
+  }
+
   if (body?.action === "assign_trial") {
     const restaurantId = String(body.restaurant_id || "");
     const planId = String(body.plan_id || "");
