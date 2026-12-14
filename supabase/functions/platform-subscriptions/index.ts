@@ -116,22 +116,21 @@ Deno.serve(async (request: Request) => {
     if (restaurant.error || plan.error) return reply(500, { error: "Could not validate restaurant or plan" });
     if (!restaurant.data) return reply(404, { error: "Restaurant not found" });
     if (!plan.data) return reply(404, { error: "Active plan not found" });
-    const currentSubscriptions = await db.rpc("platform_list_subscription_overview");
-    if (currentSubscriptions.error) return reply(500, { error: "Could not check current subscription" });
-    const alreadyCurrent = (currentSubscriptions.data || []).some((row: any) =>
-      row.restaurant_id === restaurantId && ["trialing", "active", "past_due"].includes(row.status)
-    );
-    if (alreadyCurrent) return reply(409, { error: "Restaurant already has a current subscription" });
-    const start = new Date();
-    const end = new Date(start.getTime() + days * 86400000);
-    const assigned = await db.rpc("platform_set_restaurant_subscription", {
-      p_restaurant_id: restaurantId, p_plan_id: planId, p_status: "trialing",
-      p_period_start: start.toISOString(), p_period_end: end.toISOString(),
-      p_actor_user_id: userId, p_event_type: "created",
-      p_details: { source: "platform_admin_trial", trial_days: days }
+    const assigned = await db.rpc("platform_assign_restaurant_trial", {
+      p_restaurant_id: restaurantId,
+      p_plan_id: planId,
+      p_trial_days: days,
+      p_actor_user_id: userId
     });
     if (assigned.error) return reply(409, { error: assigned.error.message || "Could not assign trial" });
-    return reply(200, { subscription_id: assigned.data, status: "trialing", current_period_end: end.toISOString() });
+    const row = Array.isArray(assigned.data) ? assigned.data[0] : assigned.data;
+    if (!row?.subscription_id) return reply(500, { error: "Trial assignment did not return a subscription" });
+    return reply(200, {
+      subscription_id: row.subscription_id,
+      status: row.status,
+      current_period_start: row.current_period_start,
+      current_period_end: row.current_period_end
+    });
   }
 
   return reply(400, { error: "Unsupported subscription action" });
