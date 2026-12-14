@@ -18,8 +18,9 @@
 - Edge Function: `supabase/functions/process-restaurant-image/index.ts`.
 - Required environment variables: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `IMAGE_PROCESSOR_ALLOWED_ORIGIN`.
 - `IMAGE_PROCESSOR_ALLOWED_ORIGIN` must be the exact dashboard origin (scheme + hostname, no path or trailing slash). Do not use `*`.
-- Request and source byte limits are checked before decoding. JPEG, PNG and WebP dimensions are parsed from the image headers and capped at 3000 pixels per side and 2.5 megapixels before decoding, to reduce the CPU/memory risk in the hosted Edge runtime.
+- Request and source byte limits are checked before decoding. JPEG, PNG and WebP dimensions are parsed from the image headers and capped at 3000 pixels per side and 2.6 megapixels before decoding, to reduce the CPU/memory risk in the hosted Edge runtime.
 - The decoded image is checked again, resized proportionally when its longest edge exceeds 1600 pixels, and encoded as WebP with fresh output bytes. Original metadata is not copied to the output.
+- Hosted Supabase Edge Functions have a 2-second CPU budget; the low pixel cap and fast WebP effort are intended to keep this path bounded, but deployment metrics and real-device uploads must confirm it stays within budget. If the function reaches resource-limit responses, move processing to a dedicated image worker rather than increasing limits blindly.
 - A random server-generated object path is uploaded; only after upload succeeds is the restaurant/menu-item row updated. On update failure, the new object is removed. A previous object is removed only when its path matches the expected tenant and asset folder.
 - Client-side MIME/signature checks remain usability checks only. The server decoder and normalized output are the security boundary.
 
