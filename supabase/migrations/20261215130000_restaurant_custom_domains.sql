@@ -96,7 +96,7 @@ $$;
 revoke all on function public.register_my_restaurant_domain(uuid,text) from public, anon;
 grant execute on function public.register_my_restaurant_domain(uuid,text) to authenticated;
 
-create or replace function public.mark_restaurant_domain_verified(p_restaurant_id uuid)
+create or replace function public.mark_restaurant_domain_verified(p_restaurant_id uuid, p_domain_id uuid, p_hostname text, p_verification_token text)
 returns table (domain_id uuid, hostname text, status text, verified_at timestamptz)
 language plpgsql
 security definer
@@ -108,6 +108,9 @@ begin
   update public.restaurant_domains d
   set status = 'verified', verified_at = now(), updated_at = now()
   where d.restaurant_id = p_restaurant_id
+    and d.id = p_domain_id
+    and d.hostname = lower(p_hostname)
+    and d.verification_token = p_verification_token
     and d.status = 'pending_verification'
     and exists (
       select 1
@@ -121,5 +124,5 @@ begin
   returning d.id, d.hostname, d.status, d.verified_at;
 end;
 $$;
-revoke all on function public.mark_restaurant_domain_verified(uuid) from public, anon, authenticated;
-grant execute on function public.mark_restaurant_domain_verified(uuid) to service_role;
+revoke all on function public.mark_restaurant_domain_verified(uuid,uuid,text,text) from public, anon, authenticated;
+grant execute on function public.mark_restaurant_domain_verified(uuid,uuid,text,text) to service_role;
