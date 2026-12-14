@@ -1,4 +1,7 @@
 import './style.css';
+import { getPlatformClient } from './lib/supabase-client.js';
+import { mountDashboard } from './lib/dashboard-ui.js';
+import { renderRestaurantRoute } from './lib/storefront.js';
 
 const templates = [
  {id:'signature',name:'Signature',ar:'سيغنتشر',label:'فاخر وأنيق',desc:'أناقة داكنة وتفاصيل راقية للمطاعم الراقية.',cls:'signature'},
@@ -7,7 +10,7 @@ const templates = [
 ];
 const app=document.querySelector('#app');
 app.innerHTML=`
-<header class="nav"><a class="brand" href="#"><span class="brand-mark">A<span>.</span></span><span class="brand-name"><b>AMEER</b><small>RESTAURANTS</small></span></a><nav><a href="#how">كيف تعمل</a><a href="#designs">التصاميم</a><a href="#about">عن المنصة</a></nav><a class="nav-cta" href="#designs">ابدأ الآن <i>↗</i></a><button class="menu" aria-label="فتح القائمة">☰</button></header>
+<header class="nav"><a class="brand" href="#"><span class="brand-mark">A<span>.</span></span><span class="brand-name"><b>AMEER</b><small>RESTAURANTS</small></span></a><nav><a href="#how">كيف تعمل</a><a href="#designs">التصاميم</a><a href="#about">عن المنصة</a><a href="/dashboard">لوحة التحكم</a></nav><a class="nav-cta" href="#designs">ابدأ الآن <i>↗</i></a><button class="menu" aria-label="فتح القائمة">☰</button></header>
 <main>
 <section class="hero">
  <div class="hero-copy"><div class="eyebrow"><i></i> YOUR RESTAURANT. YOUR IDENTITY.</div><h1>موقع يليق<br> <em>باسم مطعمك.</em></h1><p>نصمم لك مساحة رقمية مستقلة لمطعمك. اختر الشكل الذي تحبه، ثم أضف اسمك وشعارك وصور أطباقك وأسعارك بنفسك.</p><div class="actions"><a class="gold-btn" href="#designs">اكتشف التصاميم <span>↗</span></a><a class="quiet-link" href="#how">تعرف على الطريقة <span>←</span></a></div><div class="hero-note"><span class="note-symbol">✳</span><span>منصتك لبناء موقع مطعمك<br><b>بكل تفاصيله، وبقرارك أنت.</b></span></div></div>
@@ -32,3 +35,16 @@ document.querySelector('.modal-close').addEventListener('click',()=>{document.qu
 document.querySelector('#startModal').addEventListener('click',e=>{if(e.target.id==='startModal'){e.currentTarget.classList.remove('open');e.currentTarget.setAttribute('aria-hidden','true');}});
 document.querySelector('#startForm').addEventListener('submit',e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));localStorage.setItem('ameer-restaurants-interest',JSON.stringify({...data,template:selected}));document.querySelector('#formResult').textContent='تم حفظ اختيارك التجريبي على هذا الجهاز. التسجيل والنشر الفعلي غير متاحين بعد.';});
 document.querySelector('.menu').addEventListener('click',()=>document.querySelector('.nav nav').classList.toggle('show'));
+
+
+const platformClient = getPlatformClient();
+if (window.location.pathname === '/dashboard' || window.location.pathname === '/dashboard/') {
+  await mountDashboard(platformClient, app);
+} else if (/^\\/r\\/[a-z0-9-]+\\/?$/.test(window.location.pathname)) {
+  if (!platformClient) {
+    app.innerHTML = '<main class="storefront-state" dir="rtl"><h1>الموقع غير مهيأ بعد</h1><p>سيظهر موقع المطعم بعد ربط قاعدة بيانات المنصة.</p></main>';
+  } else {
+    try { await renderRestaurantRoute({ client: platformClient, root: app }); }
+    catch (error) { console.error('Restaurant storefront failed:', error); }
+  }
+}
