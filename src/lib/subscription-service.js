@@ -34,3 +34,16 @@ export async function assignRestaurantTrial(client, restaurantId, planId, days) 
   if (data?.error) throw new Error(data.error);
   return data;
 }
+
+export async function scheduleSubscriptionCancellation(client, subscriptionId) {
+  const { data, error } = await client.functions.invoke('platform-subscriptions', {
+    method: 'POST', body: { action: 'schedule_cancellation', subscription_id: subscriptionId }
+  });
+  if (error) {
+    let message = error.message || 'تعذر جدولة إلغاء الاشتراك.';
+    try { const body = await error.context?.json?.(); if (body?.error) message = body.error; } catch {}
+    throw new Error(message);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
