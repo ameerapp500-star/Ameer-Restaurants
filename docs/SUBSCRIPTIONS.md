@@ -13,12 +13,19 @@
 - Do not activate a paid subscription because a browser says payment succeeded. A trusted payment-provider webhook must verify the transaction server-side before the Edge Function calls `platform_set_restaurant_subscription`.
 - The current migration provides the data foundation only; it does not process payments, issue invoices, renew subscriptions automatically, or enforce feature quotas in the restaurant UI.
 
-## Next implementation steps
-1. Add an Edge Function for platform-admin plan CRUD and subscription assignment; validate the caller's bearer token and database-backed platform-admin role.
-2. Add a verified payment webhook after the owner chooses a provider and commercial terms.
-3. Add server-side entitlement checks for menu item, staff, and custom-domain limits.
-4. Add a public pricing page that displays only active plans.
-5. Add subscription list and event history to the platform admin console.
-6. Test cancellation, failed payment, expiry, plan changes, and concurrent subscription updates against a dedicated Supabase project.
+## Implemented in repository
+- `supabase/functions/platform-subscriptions/index.ts` validates the bearer token, checks the database-backed platform-admin role, and exposes plan listing/creation and trial assignment.
+- `src/lib/subscription-service.js` calls the admin subscription endpoint.
+- The platform admin console includes a plan creation form, plan listing, current subscription overview, and controlled trial assignment (1–90 days).
+- Trial assignment is the only subscription status currently assignable from the admin UI. A browser request cannot mark a paid subscription as active.
+- `20261215060000_subscription_concurrency.sql` serializes changes per restaurant to avoid concurrent creation races.
+
+## Still pending
+1. Deploy the `platform-subscriptions` Edge Function and configure `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
+2. Apply all migrations in order to a dedicated Ameer Restaurants Supabase project.
+3. Add a verified payment webhook only after the owner chooses a provider and commercial terms.
+4. Add server-side entitlement checks for menu item, staff, and custom-domain limits.
+5. Add a public pricing page that displays only active plans.
+6. Add subscription event history to the platform admin console and test cancellation, failed payment, expiry, plan changes, and concurrency against the dedicated project.
 
 Apply this migration only after the dedicated Ameer Restaurants Supabase project is selected and the preceding migrations have been applied in order.
