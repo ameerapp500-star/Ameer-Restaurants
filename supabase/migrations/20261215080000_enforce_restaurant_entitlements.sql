@@ -35,6 +35,8 @@ begin
     return new;
   end if;
 
+  perform pg_advisory_xact_lock(hashtextextended(new.restaurant_id::text, 0));
+
   select p.max_menu_items into v_limit
   from private.restaurant_subscriptions s
   join public.subscription_plans p on p.id = s.plan_id
@@ -81,6 +83,8 @@ begin
      and new.role = old.role then
     return new;
   end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(new.restaurant_id::text, 0));
 
   select p.max_staff into v_limit
   from private.restaurant_subscriptions s
@@ -135,6 +139,8 @@ begin
     return new;
   end if;
 
+  perform pg_advisory_xact_lock(hashtextextended(new.id::text, 0));
+
   select p.id, p.max_menu_items
     into v_plan_id, v_limit
   from private.restaurant_subscriptions s
@@ -188,6 +194,8 @@ begin
   if new.status not in ('trialing','active') then
     return new;
   end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(new.restaurant_id::text, 0));
 
   select p.max_menu_items, p.max_staff
     into v_menu_limit, v_staff_limit
