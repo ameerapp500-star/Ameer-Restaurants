@@ -58,10 +58,10 @@ export async function mountPlatformAdmin(client, root) {
         <div class="platform-list-head"><h2>الخطط والاشتراكات</h2><small>إدارة تجارب المطاعم والخطط</small></div>
         ${subscriptionLoadError ? `<p class="platform-empty">${esc(subscriptionLoadError)}</p>` : ''}
         <div class="platform-plan-grid">
-          ${(subscriptionData?.plans || []).map(p => `<article class="platform-plan"><strong>${esc(p.name)}</strong><small>${esc(p.code)} · ${p.billing_interval === 'year' ? 'سنوي' : 'شهري'}</small><b>${Number(p.price_minor).toLocaleString('en-US')} ${esc(p.currency)}</b><small>${p.is_active ? 'مفعّلة' : 'مخفية'}</small></article>`).join('') || '<p class="platform-empty">لا توجد خطط بعد. أنشئ أول خطة من النموذج.</p>'}
+          ${(subscriptionData?.plans || []).map(p => `<article class="platform-plan"><strong>${esc(p.name)}</strong><small>${esc(p.code)} · ${p.billing_interval === 'year' ? 'سنوي' : 'شهري'}</small><b>${Number(p.price_minor).toLocaleString('en-US')} ${esc(p.currency)}</b><small>${p.is_active ? 'مفعّلة' : 'مخفية'}</small><button type="button" data-edit-plan="${p.id}">تعديل الخطة</button></article>`).join('') || '<p class="platform-empty">لا توجد خطط بعد. أنشئ أول خطة من النموذج.</p>'}
         </div>
         <form id="platformPlanForm" class="platform-plan-form">
-          <h3>إنشاء خطة جديدة</h3>
+          <h3 id="platformPlanFormTitle">إنشاء خطة جديدة</h3><input type="hidden" name="id">
           <label>اسم الخطة<input name="name" required minlength="2" maxlength="80" placeholder="الخطة الأساسية"></label>
           <label>رمز الخطة<input name="code" required pattern="[a-z0-9][a-z0-9_-]{1,39}" placeholder="basic"></label>
           <label>الوصف<input name="description" maxlength="500"></label>
@@ -72,7 +72,7 @@ export async function mountPlatformAdmin(client, root) {
           <label>أقصى عدد موظفين<input name="max_staff" type="number" min="0" step="1" placeholder="اتركه فارغاً بلا حد"></label>
           <label class="platform-check"><input name="custom_domain_enabled" type="checkbox"> دومين مخصص</label>
           <label class="platform-check"><input name="is_active" type="checkbox" checked> الخطة ظاهرة</label>
-          <button type="submit">حفظ الخطة</button>
+          <div class="platform-plan-form-actions"><button type="submit">حفظ الخطة</button><button id="platformPlanCancel" type="button" class="muted" hidden>إلغاء التعديل</button></div>
         </form>
         <form id="platformTrialForm" class="platform-plan-form">
           <h3>منح فترة تجريبية لمطعم</h3>
@@ -87,6 +87,41 @@ export async function mountPlatformAdmin(client, root) {
         ${(subscriptionData?.events || []).map(e => `<article class="platform-audit-row"><div><strong>${esc(e.restaurant_name)}</strong><small>${esc(e.event_type)} · ${esc(e.previous_status || '—')} ← ${esc(e.new_status || '—')}</small></div><small>${date(e.created_at)}</small></article>`).join('') || '<p class="platform-empty">لا توجد أحداث بعد.</p>'}
       </section>`);
     root.querySelector('#platformRefresh')?.addEventListener('click', load);
+    const planForm = root.querySelector('#platformPlanForm');
+    const resetPlanForm = () => {
+      planForm?.reset();
+      if (planForm) planForm.elements.id.value = '';
+      const heading = root.querySelector('#platformPlanFormTitle');
+      if (heading) heading.textContent = 'إنشاء خطة جديدة';
+      const submit = planForm?.querySelector('button[type="submit"]');
+      if (submit) submit.textContent = 'حفظ الخطة';
+      const cancel = root.querySelector('#platformPlanCancel');
+      if (cancel) cancel.hidden = true;
+    };
+    root.querySelectorAll('[data-edit-plan]').forEach(button => button.addEventListener('click', () => {
+      const plan = (subscriptionData?.plans || []).find(item => item.id === button.dataset.editPlan);
+      if (!plan || !planForm) return;
+      planForm.elements.id.value = plan.id;
+      planForm.elements.name.value = plan.name || '';
+      planForm.elements.code.value = plan.code || '';
+      planForm.elements.description.value = plan.description || '';
+      planForm.elements.billing_interval.value = plan.billing_interval;
+      planForm.elements.currency.value = plan.currency;
+      planForm.elements.price_minor.value = plan.price_minor;
+      planForm.elements.max_menu_items.value = plan.max_menu_items ?? '';
+      planForm.elements.max_staff.value = plan.max_staff ?? '';
+      planForm.elements.custom_domain_enabled.checked = !!plan.custom_domain_enabled;
+      planForm.elements.is_active.checked = !!plan.is_active;
+      const heading = root.querySelector('#platformPlanFormTitle');
+      if (heading) heading.textContent = 'تعديل الخطة';
+      const submit = planForm.querySelector('button[type="submit"]');
+      if (submit) submit.textContent = 'حفظ التعديلات';
+      const cancel = root.querySelector('#platformPlanCancel');
+      if (cancel) cancel.hidden = false;
+      planForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }));
+    root.querySelector('#platformPlanCancel')?.addEventListener('click', resetPlanForm);
+    resetPlanForm();
     root.querySelector('#platformPlanForm')?.addEventListener('submit', async event => {
       event.preventDefault(); if (busy) return; busy = true;
       try {
