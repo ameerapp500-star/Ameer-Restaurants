@@ -74,7 +74,7 @@ Deno.serve(async (request: Request) => {
 
   const service = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const marked = await service.rpc("mark_restaurant_domain_verified", { p_restaurant_id: restaurantId, p_domain_id: domain.id, p_hostname: domain.hostname, p_verification_token: domain.verification_token });
-  if (marked.error) return reply(409, { error: marked.error.message || "Domain was verified but could not be marked in the registry" });
+  if (marked.error) return reply(409, { error: "Domain verification could not be finalized. Reload the domain settings and try again." });
   const row = Array.isArray(marked.data) ? marked.data[0] : marked.data;
   if (!row) return reply(409, { error: "Domain registration changed during verification. Reload and try again." });
   return reply(200, {
