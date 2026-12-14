@@ -3,14 +3,16 @@
 ## Foundation in repository
 - Arabic RTL marketing page and three neutral template previews.
 - Initial tenant-aware PostgreSQL schema and RLS policies.
-- Restaurant membership roles and slug validation.
+- Restaurant membership roles, slug validation and ownership-protection triggers.
+- Email auth helper functions, tenant-scoped profile/menu data services and publication preflight.
+- Public storefront renderer and responsive theme stylesheet (not yet wired to app entry point).
 - Environment variable template and security/setup notes.
 
 ## Remaining milestones
-1. Connect a real Supabase project; configure authentication and account recovery.
-2. Restaurant onboarding: create draft tenant, select template, choose slug and identity.
-3. Restaurant dashboard: profile, logo/cover, colors, menu categories, items, prices and availability.
-4. Public storefront route: render published content by slug.
+1. Create/select a dedicated Supabase project; pin the JS client and wire client initialization.
+2. Build auth screens and connect sign-up, sign-in, recovery and session routing.
+3. Build restaurant onboarding and dashboard UI over the new tenant-safe data services.
+4. Wire the public storefront renderer into `/r/:slug` routing and connect image storage.
 5. Storage bucket and tenant-safe uploads.
 6. Secure order submission with server-side price recalculation, rate limiting and staff order management.
 7. Platform operator dashboard with trusted admin provisioning.
