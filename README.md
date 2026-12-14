@@ -30,6 +30,8 @@ A platform for independent restaurant websites. Each restaurant chooses a starti
 - Restricted `/platform-admin` console with database-backed operator roles, aggregate platform overview, restaurant suspension/restoration and atomic audit logging.
 - Environment variable template in `.env.example`.
 - Owner-only custom-domain registration with plan entitlement checks and DNS TXT ownership verification; frontend hosting routing and TLS activation remain pending.
+- Owner-only staff directory with manager/editor role changes and access removal; order status updates are restricted to owners/managers and the status column only. Staff email invitations remain pending.
+- Staff role boundaries and permissions are documented in `docs/STAFF_PERMISSIONS.md`.
 - Platform architecture, custom-domain setup and delivery roadmap in `docs/`.
 
 ## Current activation status
