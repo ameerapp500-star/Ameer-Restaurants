@@ -19,7 +19,8 @@ export async function mountDashboard(client, root) {
   let activeRestaurant = null;
   let menu = { categories: [], items: [] };
   let orders = [];
-  let subscriptionStatus = null;\n  let restaurantDomain = null;
+  let subscriptionStatus = null;
+  let restaurantDomain = null;
   let authMode = 'signin';
   const status = message => { const el=root.querySelector('#dashStatus'); if(el) el.textContent=message || ''; };
   const shell = content => { root.innerHTML = `<main class="dash-shell" dir="rtl"><header class="dash-top"><a class="dash-brand" href="/">A<span>.</span> <small>AMEER RESTAURANTS</small></a><div><a class="dash-back" href="/">الموقع الرئيسي</a>${user ? '<button id="dashLogout" class="dash-quiet">تسجيل الخروج</button>' : ''}</div></header><div id="dashStatus" class="dash-status" role="status"></div>${content}</main>`; root.querySelector('#dashLogout')?.addEventListener('click', async()=>{try{await signOut(client);user=null;await render();}catch(e){status(e.message);}}); };
