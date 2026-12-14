@@ -76,6 +76,6 @@ Deno.serve(async (request: Request) => {
     p_notes: notes,
     p_items: items,
   });
-  if (error) return response(400, { error: error.message });
+  if (error) return response(400, { error: "Could not submit this order. Check the order details and try again." });
   return response(201, { order: data });
 });
