@@ -200,6 +200,39 @@ export async function getPublicStorefront(client, slug) {
 
 const ORDER_STATUSES = new Set(['new','confirmed','preparing','ready','completed','cancelled']);
 
+export async function listRestaurantStaff(client, restaurantId) {
+  requireClient(client);
+  await currentUser(client);
+  return unwrap(await client.rpc('list_my_restaurant_staff', { p_restaurant_id: restaurantId }));
+}
+
+export async function updateRestaurantStaffRole(client, restaurantId, userId, role) {
+  requireClient(client);
+  await currentUser(client);
+  if (!['manager', 'editor'].includes(role)) throw new Error('دور الموظف غير صالح.');
+  return unwrap(await client.from('restaurant_members')
+    .update({ role })
+    .eq('restaurant_id', restaurantId)
+    .eq('user_id', userId)
+    .neq('role', 'owner')
+    .select('user_id,role')
+    .single());
+}
+
+export async function removeRestaurantStaff(client, restaurantId, userId) {
+  requireClient(client);
+  await currentUser(client);
+  const result = unwrap(await client.from('restaurant_members')
+    .delete()
+    .eq('restaurant_id', restaurantId)
+    .eq('user_id', userId)
+    .neq('role', 'owner')
+    .select('user_id')
+    .maybeSingle());
+  if (!result) throw new Error('تعذر إزالة الموظف أو أن العضوية غير موجودة.');
+  return result;
+}
+
 export async function listRestaurantOrders(client, restaurantId) {
   requireClient(client);
   await currentUser(client);
