@@ -36,7 +36,7 @@
 
 ## Additional transaction safeguards
 
-- `20261215270000_guard_plan_limit_reductions.sql` prevents an administrator from lowering a plan's menu or staff cap below the current usage of restaurants with a non-expired trial/active subscription. It serializes the capacity check with the same per-restaurant advisory lock used by menu and staff changes; the plan update is rejected rather than silently leaving current tenants above their entitlement. The same migration locks the plan row during subscription assignment, preventing a concurrent assignment from using stale limits or a newly deactivated plan.
+- `20261215270000_guard_plan_limit_reductions.sql` prevents an administrator from lowering a plan's menu or staff cap below the current usage of restaurants with a non-expired trial/active subscription. It serializes the capacity check with the same per-restaurant advisory lock used by menu and staff changes; the plan update is rejected rather than silently leaving current tenants above their entitlement. The same migration locks the plan row during subscription assignment, preventing a concurrent assignment from using stale limits or a newly deactivated plan. It also rejects creating, moving, or reactivating a trial/active subscription on an inactive plan while allowing an already-current subscription to finish its existing period.
 
 ## Still pending
 1. Deploy the `platform-subscriptions` Edge Function and configure `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
