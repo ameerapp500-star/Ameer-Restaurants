@@ -1,29 +1,25 @@
 # Delivery roadmap
 
-## Foundation in repository
+## Implemented in the repository
 - Arabic RTL marketing page and three neutral template previews.
-- Initial tenant-aware PostgreSQL schema and RLS policies.
-- Restaurant membership roles, slug validation and ownership-protection triggers.
-- Email auth helper functions, tenant-scoped profile/menu data services and publication preflight.
-- Public storefront renderer and responsive theme stylesheet wired to `/r/:slug` route.
-- `/dashboard` owner workspace UI wired to authentication and tenant data services.
-- Supabase browser client initialized from environment variables; remains unconfigured until dedicated project is selected.
-- Trusted Edge Function and SQL RPC foundation for guest orders, server-side price recalculation and rate limiting.
-- Storefront cart, quantity controls and guest checkout form wired to the trusted order endpoint.
-- Restaurant owner order inbox with item snapshots, totals and status updates.
-- Environment variable template and security/setup notes.
+- Multi-tenant PostgreSQL schema, row-level security, restaurant roles and owner-protection triggers.
+- Email sign-up, sign-in, password recovery and session helpers.
+- Supabase browser client initialized from environment variables.
+- Owner dashboard at `/dashboard`: restaurant creation, profile/brand editing, menu categories/items, publication controls and order inbox/status updates.
+- Public restaurant route at `/r/:slug` with Signature, Minimal and Vibrant themes.
+- Storefront cart, quantity controls and guest checkout form.
+- Trusted guest-order Edge Function and SQL RPCs for database-side price recalculation, item availability/tenant/currency validation, order snapshots and per-IP rate limiting.
+- Security and architecture documentation.
 
 ## Remaining milestones
-1. Create/select a dedicated Supabase project; pin the JS client and wire client initialization.
-2. Configure Auth redirect URLs and email confirmation; verify account flows against separate test accounts.
-3. Connect tenant-scoped image storage, upload UI and safe public image delivery.
-4. Deploy the secure order Edge Function and configure its secrets; test price tampering, unavailable items and rate limits.
-5. Add tenant-safe image storage and upload UI for restaurant branding and menu photos.
-6. End-to-end test restaurant creation, menu management, publication, order submission and order status updates.
-5. Storage bucket and tenant-safe uploads.
-6. Secure order submission with server-side price recalculation, rate limiting and staff order management.
-7. Platform operator dashboard with trusted admin provisioning.
-8. Custom domains, subscriptions, payments, analytics and localization.
+1. Select/create a dedicated Supabase project and apply migrations in timestamp order.
+2. Configure Auth redirects, email confirmation and frontend environment variables.
+3. Deploy the order Edge Function and configure its secrets; test price tampering, unavailable items and rate limiting.
+4. Implement tenant-safe image storage, upload UI and safe delivery of private images.
+5. Add restaurant-level order notifications and improve order workflow.
+6. Build trusted platform-operator dashboard and provisioning controls.
+7. Add custom domains, subscriptions, payments and analytics.
+8. Complete comprehensive build, security review and end-to-end tests using separate restaurant accounts.
 
 ## Release gate
-Do not call accounts, publishing, orders, payments or dashboards live until connected to a backend and tested end-to-end using separate restaurant accounts. Do not run a production build in this implementation batch; run comprehensive build and tests at the agreed verification stage.
+Do not call accounts, publishing, orders, payments or dashboards live until connected to a dedicated backend and tested end-to-end. The GitHub Actions build is manual-only; do not run the comprehensive build until the agreed verification stage.
