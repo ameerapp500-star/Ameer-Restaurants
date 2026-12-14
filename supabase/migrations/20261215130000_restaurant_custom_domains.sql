@@ -103,9 +103,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
-    raise exception 'Service role required';
-  end if;
+  -- EXECUTE is granted exclusively to service_role below.
   return query
   update public.restaurant_domains d
   set status = 'verified', verified_at = now(), updated_at = now()
