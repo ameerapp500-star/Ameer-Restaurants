@@ -1,0 +1,47 @@
+-- A role change inside the same restaurant does not increase staff count.
+-- Only a membership moving to another restaurant needs a destination-capacity check.
+create or replace function private.enforce_restaurant_staff_plan_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_limit integer;
+  v_count bigint;
+begin
+  if new.role = 'owner' then
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE' and new.restaurant_id = old.restaurant_id then
+    return new;
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(new.restaurant_id::text, 0));
+
+  select p.max_staff into v_limit
+  from private.restaurant_subscriptions s
+  join public.subscription_plans p on p.id = s.plan_id
+  where s.restaurant_id = new.restaurant_id
+    and s.status in ('trialing','active')
+    and (s.current_period_end is null or s.current_period_end > now())
+  order by s.created_at desc
+  limit 1;
+
+  if found and v_limit is not null then
+    select count(*) into v_count
+    from public.restaurant_members m
+    where m.restaurant_id = new.restaurant_id
+      and m.role <> 'owner';
+
+    if v_count >= v_limit then
+      raise exception 'وصل المطعم إلى الحد الأقصى للموظفين في خطته الحالية (%).', v_limit
+        using errcode = 'check_violation';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+revoke all on function private.enforce_restaurant_staff_plan_limit() from public, anon, authenticated;
