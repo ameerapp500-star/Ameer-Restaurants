@@ -41,7 +41,7 @@ Still pending: applying the new private-storage migration, deploying `public-sto
 1. Create or select a dedicated Supabase project for Ameer Restaurants. Do not reuse other projects.
 2. Apply migrations in `supabase/migrations` in timestamp order.
 3. Configure Auth redirects and email confirmation.
-4. Deploy `supabase/functions/submit-order` and set `ORDER_RATE_LIMIT_SALT` plus `ORDER_ALLOWED_ORIGIN`.
+4. Deploy `supabase/functions/submit-order` and `supabase/functions/public-storefront`; set `ORDER_RATE_LIMIT_SALT`, `ORDER_ALLOWED_ORIGIN` and `STOREFRONT_ALLOWED_ORIGIN`.
 5. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the frontend environment.
 6. Use only a publishable/anon key in browser code. Never expose service-role or secret keys.
 7. Review `docs/PLATFORM_ARCHITECTURE.md` before enabling tenant data.
