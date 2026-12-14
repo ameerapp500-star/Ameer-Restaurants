@@ -49,11 +49,11 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     }
     root.addEventListener('click', event => {
       const add=event.target.closest('[data-add-item]');
-      if(add){const id=add.dataset.addItem;cart.set(id,(cart.get(id)||0)+1);renderCart();add.textContent='أُضيفت ✓';window.setTimeout(()=>{if(add.isConnected)add.textContent='أضف للسلة +';},900);return;}
+      if(add){const id=add.dataset.addItem;const current=cart.get(id)||0;if(current>=50){add.textContent='الحد الأقصى 50';return;}cart.set(id,current+1);renderCart();add.textContent='أُضيفت ✓';window.setTimeout(()=>{if(add.isConnected)add.textContent='أضف للسلة +';},900);return;}
       const plus=event.target.closest('[data-cart-plus]');
       const minus=event.target.closest('[data-cart-minus]');
       const remove=event.target.closest('[data-cart-remove]');
-      if(plus){const id=plus.dataset.cartPlus;cart.set(id,(cart.get(id)||0)+1);renderCart();}
+      if(plus){const id=plus.dataset.cartPlus;const current=cart.get(id)||0;if(current<50)cart.set(id,current+1);renderCart();}
       if(minus){const id=minus.dataset.cartMinus;const next=(cart.get(id)||0)-1;if(next<1)cart.delete(id);else cart.set(id,next);renderCart();}
       if(remove){cart.delete(remove.dataset.cartRemove);renderCart();}
     });
