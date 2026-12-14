@@ -111,6 +111,15 @@ begin
   set status = 'verified', verified_at = now(), updated_at = now()
   where d.restaurant_id = p_restaurant_id
     and d.status = 'pending_verification'
+    and exists (
+      select 1
+      from private.restaurant_subscriptions s
+      join public.subscription_plans p on p.id = s.plan_id
+      where s.restaurant_id = d.restaurant_id
+        and s.status in ('trialing','active')
+        and (s.current_period_end is null or s.current_period_end > now())
+        and p.custom_domain_enabled = true
+    )
   returning d.id, d.hostname, d.status, d.verified_at;
 end;
 $$;
