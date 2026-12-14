@@ -198,3 +198,11 @@ revoke all on schema private from public, anon, authenticated;
 alter table public.restaurants
   add constraint restaurants_slug_not_reserved
   check (slug not in ('admin','api','auth','dashboard','login','signup','www','support','help'));
+
+alter table public.restaurants
+  add constraint restaurants_brand_primary_hex check (brand_primary ~ '^#[0-9A-Fa-f]{6}$'),
+  add constraint restaurants_brand_accent_hex check (brand_accent ~ '^#[0-9A-Fa-f]{6}$'),
+  add constraint restaurants_logo_http_url check (logo_url is null or logo_url ~* '^https?://'),
+  add constraint restaurants_cover_http_url check (cover_url is null or cover_url ~* '^https?://');
+alter table public.menu_items
+  add constraint menu_items_image_http_url check (image_url is null or image_url ~* '^https?://');
