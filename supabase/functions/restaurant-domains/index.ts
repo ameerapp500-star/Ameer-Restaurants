@@ -30,8 +30,16 @@ Deno.serve(async (request: Request) => {
   const { data: userData, error: userError } = await auth.auth.getUser(token);
   if (userError || !userData.user) return reply(401, { error: "Session is invalid or expired" });
 
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > 4096) return reply(413, { error: "Domain request is too large" });
   let body: any;
-  try { body = await request.json(); } catch { return reply(400, { error: "Invalid request body" }); }
+  try {
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 4096) {
+      return reply(413, { error: "Domain request is too large" });
+    }
+    body = JSON.parse(rawBody);
+  } catch { return reply(400, { error: "Invalid request body" }); }
   const restaurantId = String(body?.restaurant_id || "");
   if (!uuid.test(restaurantId)) return reply(400, { error: "Invalid restaurant ID" });
 
