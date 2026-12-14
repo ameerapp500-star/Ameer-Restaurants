@@ -8,7 +8,7 @@
 
 ## Tenant isolation
 - Storage object policies require the first path segment to be a restaurant UUID and verify membership through the database role helpers.
-- Upload/update/delete policies allow restaurant owner, manager and editor roles for objects within their restaurant folder.
+- Upload/update/delete policies allow owners and managers to manage branding and menu images; editors are limited to the `items/` folder. Migration `20261215240000_align_storage_staff_permissions.sql` enforces this role split.
 - Restaurant and menu-item records store object paths, with database checks requiring each path to begin with its owning restaurant UUID.
 - Menu item updates are additionally constrained by both item ID and restaurant ID in the client service.
 
