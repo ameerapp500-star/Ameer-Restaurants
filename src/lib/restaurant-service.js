@@ -90,6 +90,41 @@ export async function setRestaurantPublished(client, restaurantId, published) {
   return unwrap(await client.from('restaurants').update({ status: published ? 'published' : 'draft' }).eq('id', restaurantId).select('*').single());
 }
 
+export async function getRestaurantDomain(client, restaurantId) {
+  requireClient(client);
+  await currentUser(client);
+  return unwrap(await client.from('restaurant_domains')
+    .select('id,restaurant_id,hostname,status,verification_token,verified_at,created_at')
+    .eq('restaurant_id', restaurantId).maybeSingle());
+}
+
+export async function registerRestaurantDomain(client, restaurantId, hostname) {
+  requireClient(client);
+  await currentUser(client);
+  const clean = String(hostname || '').trim().toLowerCase();
+  if (clean.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(clean)) {
+    throw new Error('اكتب الدومين فقط، بدون https أو مسار أو منفذ.');
+  }
+  const rows = unwrap(await client.rpc('register_my_restaurant_domain', {
+    p_restaurant_id: restaurantId, p_hostname: clean
+  }));
+  return Array.isArray(rows) ? rows[0] : rows;
+}
+
+export async function verifyRestaurantDomain(client, restaurantId) {
+  requireClient(client);
+  const { data, error } = await client.functions.invoke('restaurant-domains', {
+    method: 'POST', body: { restaurant_id: restaurantId }
+  });
+  if (error) {
+    let message = error.message || 'تعذر التحقق من الدومين.';
+    try { const body = await error.context?.json?.(); if (body?.error) message = body.error; } catch {}
+    throw new Error(message);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
 export async function listMenu(client, restaurantId) {
   requireClient(client);
   await currentUser(client);
