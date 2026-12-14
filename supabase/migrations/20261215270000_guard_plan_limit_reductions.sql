@@ -64,3 +64,70 @@ drop trigger if exists subscription_plan_limit_reduction_guard on public.subscri
 create trigger subscription_plan_limit_reduction_guard
 before update of max_menu_items, max_staff on public.subscription_plans
 for each row execute function private.prevent_plan_limit_reduction_below_usage();
+
+
+-- Also serialize new/current plan assignments with plan edits. The explicit row
+-- lock prevents a concurrent trial assignment from using stale plan limits or
+-- a plan that was deactivated while the assignment was in flight.
+create or replace function private.validate_subscription_plan_capacity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_menu_limit integer;
+  v_staff_limit integer;
+  v_plan_active boolean;
+  v_menu_count bigint;
+  v_staff_count bigint;
+begin
+  if new.status not in ('trialing','active') then
+    return new;
+  end if;
+
+  select p.max_menu_items, p.max_staff, p.is_active
+    into v_menu_limit, v_staff_limit, v_plan_active
+  from public.subscription_plans p
+  where p.id = new.plan_id
+  for share;
+
+  if not found then
+    raise exception 'Subscription plan not found';
+  end if;
+
+  if tg_op = 'INSERT' then
+    if not v_plan_active then
+      raise exception 'A new subscription requires an active plan';
+    end if;
+  elsif new.plan_id is distinct from old.plan_id and not v_plan_active then
+    raise exception 'A subscription cannot be moved to an inactive plan';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(new.restaurant_id::text, 0));
+
+  if v_menu_limit is not null then
+    select count(*) into v_menu_count
+    from public.menu_items i
+    where i.restaurant_id = new.restaurant_id;
+    if v_menu_count > v_menu_limit then
+      raise exception 'Restaurant menu already exceeds the selected plan limit (%).', v_menu_limit
+        using errcode = 'check_violation';
+    end if;
+  end if;
+
+  if v_staff_limit is not null then
+    select count(*) into v_staff_count
+    from public.restaurant_members m
+    where m.restaurant_id = new.restaurant_id
+      and m.role <> 'owner';
+    if v_staff_count > v_staff_limit then
+      raise exception 'Restaurant staff already exceeds the selected plan limit (%).', v_staff_limit
+        using errcode = 'check_violation';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+revoke all on function private.validate_subscription_plan_capacity() from public, anon, authenticated;
