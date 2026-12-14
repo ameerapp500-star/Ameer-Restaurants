@@ -22,7 +22,10 @@ as $$
                    and s.current_period_end is not null and s.current_period_end <= now()
               then 'expired' else s.status end,
          s.current_period_end, coalesce(s.cancel_at_period_end, false),
-         p.max_menu_items, p.max_staff, coalesce(p.custom_domain_enabled, false)
+         p.max_menu_items, p.max_staff,
+         coalesce(p.custom_domain_enabled, false)
+           and s.status in ('trialing','active')
+           and (s.current_period_end is null or s.current_period_end > now())
   from public.restaurant_members m
   join public.restaurants r on r.id = m.restaurant_id
   left join lateral (
