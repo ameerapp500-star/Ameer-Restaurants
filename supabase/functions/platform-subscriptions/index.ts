@@ -60,8 +60,16 @@ Deno.serve(async (request: Request) => {
     return reply(200, { plans: plans.data || [], subscriptions: subscriptions.data || [], events: events.data || [] });
   }
 
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > 16384) return reply(413, { error: "Subscription request is too large" });
   let body: any;
-  try { body = await request.json(); } catch { return reply(400, { error: "Invalid request body" }); }
+  try {
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 16384) {
+      return reply(413, { error: "Subscription request is too large" });
+    }
+    body = JSON.parse(rawBody);
+  } catch { return reply(400, { error: "Invalid request body" }); }
   if (body?.action === "save_plan") {
     const id = body.id == null ? null : String(body.id);
     const name = String(body.name || "").trim();
