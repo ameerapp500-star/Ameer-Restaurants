@@ -4,7 +4,7 @@
 - Bucket: `restaurant-assets` (private; never enable public access).
 - Object key layout: `<restaurant-uuid>/logo/<uuid>.webp`, `<restaurant-uuid>/cover/<uuid>.webp`, or `<restaurant-uuid>/items/<menu-item-uuid>/<uuid>.webp`.
 - Accepted source formats: JPEG, PNG and WebP. Source upload limit: 5 MiB.
-- All newly uploaded images are decoded and re-encoded as WebP on the server. The output is limited to a 2048-pixel longest edge and 5 MiB.
+- All newly uploaded images are decoded and re-encoded as WebP on the server. The browser prepares a 1600-pixel longest edge image for normal uploads; the server independently caps accepted source images at 3000 pixels per side and 2.5 megapixels, then re-encodes to a 1600-pixel longest edge WebP output (maximum 5 MiB).
 - Browser code invokes the `process-restaurant-image` Edge Function. The service-role key remains exclusively in the Edge Function.
 
 ## Tenant isolation
@@ -18,8 +18,8 @@
 - Edge Function: `supabase/functions/process-restaurant-image/index.ts`.
 - Required environment variables: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `IMAGE_PROCESSOR_ALLOWED_ORIGIN`.
 - `IMAGE_PROCESSOR_ALLOWED_ORIGIN` must be the exact dashboard origin (scheme + hostname, no path or trailing slash). Do not use `*`.
-- Request and source byte limits are checked before decoding. JPEG, PNG and WebP dimensions are parsed from the image headers and capped at 6000 pixels per side and 12 megapixels before decoding.
-- The decoded image is checked again, resized proportionally when its longest edge exceeds 2048 pixels, and encoded as WebP with fresh output bytes. Original metadata is not copied to the output.
+- Request and source byte limits are checked before decoding. JPEG, PNG and WebP dimensions are parsed from the image headers and capped at 3000 pixels per side and 2.5 megapixels before decoding, to reduce the CPU/memory risk in the hosted Edge runtime.
+- The decoded image is checked again, resized proportionally when its longest edge exceeds 1600 pixels, and encoded as WebP with fresh output bytes. Original metadata is not copied to the output.
 - A random server-generated object path is uploaded; only after upload succeeds is the restaurant/menu-item row updated. On update failure, the new object is removed. A previous object is removed only when its path matches the expected tenant and asset folder.
 - Client-side MIME/signature checks remain usability checks only. The server decoder and normalized output are the security boundary.
 
