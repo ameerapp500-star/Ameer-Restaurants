@@ -4,7 +4,7 @@
 - Bucket: `restaurant-assets` (private; never enable public access).
 - Object key layout: `<restaurant-uuid>/logo/<uuid>.webp`, `<restaurant-uuid>/cover/<uuid>.webp`, or `<restaurant-uuid>/items/<menu-item-uuid>/<uuid>.webp`.
 - Accepted source formats: JPEG, PNG and WebP. Source upload limit: 5 MiB.
-- All newly uploaded images are decoded and re-encoded as WebP on the server. The browser prepares a 1600-pixel longest edge image for normal uploads; the server independently caps accepted source images at 3000 pixels per side and 2.5 megapixels, then re-encodes to a 1600-pixel longest edge WebP output (maximum 5 MiB).
+- All newly uploaded images are decoded and re-encoded as WebP on the server. The browser prepares a 1600-pixel longest edge image for normal uploads; the server independently caps accepted source images at 3000 pixels per side and 2.6 megapixels, then re-encodes to a 1600-pixel longest edge WebP output (maximum 5 MiB).
 - Browser code invokes the `process-restaurant-image` Edge Function. The service-role key remains exclusively in the Edge Function.
 
 ## Tenant isolation
