@@ -24,6 +24,8 @@ Prices use integer minor units. Currency uses ISO 4217 codes.
 - `src/lib/supabase-client.js`: browser client initialized only when both environment variables are present.
 - `supabase/functions/submit-order/index.ts` and `20261215010000_secure_order_submission.sql`: trusted guest-order endpoint, database-side price recalculation, item availability/tenant validation, atomic order snapshots and per-IP rate limiting. The endpoint is not yet called from the storefront cart.
 - `src/lib/tenant.js`: slug normalization and route parsing.
+- `supabase/migrations/20261215130000_restaurant_custom_domains.sql` and `20261215140000_owner_domain_entitlement.sql`: owner-only domain registration, plan-gated custom-domain entitlement and a private verification token registry.
+- `supabase/functions/restaurant-domains/index.ts`: verifies the owner's DNS TXT challenge using a public DNS-over-HTTPS lookup; only a service-role-only database function can mark ownership verified.
 
 The routes and client-side flows are wired, but they are not a live customer workflow until a dedicated Supabase project is configured, the migration is applied and account flows are tested end-to-end.
 
