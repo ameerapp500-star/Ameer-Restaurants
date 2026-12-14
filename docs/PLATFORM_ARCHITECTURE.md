@@ -1,0 +1,30 @@
+# Ameer Restaurants — platform foundation
+
+## Roles and tenant isolation
+- Platform operator: future trusted platform-wide administration.
+- Restaurant owner: manages their restaurant workspace.
+- Restaurant staff: access is scoped to restaurant membership and role.
+- Public visitor: reads published storefronts.
+
+Every tenant-owned record carries a restaurant_id. Row Level Security is enabled on all tenant tables. The browser is never trusted to enforce tenant boundaries. Roles are owner, manager and editor. Platform-wide admin rights must be provisioned by trusted server-side code, never user-editable profile metadata.
+
+## Data model
+- restaurants: identity, slug, template, brand, contact and publication status.
+- restaurant_members: user membership and role.
+- menu_categories and menu_items: restaurant-scoped menu content.
+- orders and order_items: order workflow and item snapshots.
+
+Prices use integer minor units. Currency uses ISO 4217 codes.
+
+## Setup required before live use
+1. Create a Supabase project.
+2. Apply the migration in supabase/migrations.
+3. Configure Auth redirects and email confirmation.
+4. Configure a private Storage bucket and tenant-scoped Storage policies before image uploads.
+5. Add only project URL and publishable/anon key to deployment variables.
+6. Never expose a service-role or secret key in browser code.
+7. Implement trusted server-side order validation and price recalculation before accepting real orders. Current public order insert policies are a schema foundation, not production checkout.
+8. Implement trusted platform-admin provisioning, custom domains, payments and subscriptions in server code.
+
+## Truthful status
+This repository contains the initial tenant-aware schema and RLS policies. It is not connected to a live Supabase project and does not yet create real accounts or publish tenant storefronts. Committing a migration does not modify a database.
