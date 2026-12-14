@@ -2,7 +2,7 @@ import { signUpWithEmail, signInWithEmail, requestPasswordReset, signOut, getCur
 import { createRestaurant, listMyRestaurants, updateRestaurant, listMenu, saveMenuCategory, saveMenuItem, setRestaurantPublished } from './restaurant-service.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money = (value, currency='IQD') => new Intl.NumberFormat('ar-IQ').format(Number(value || 0) / 100) + ' ' + currency;
+const money = (value, currency='IQD') => { const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits; return new Intl.NumberFormat('ar-IQ', { maximumFractionDigits: digits }).format(Number(value || 0) / (10 ** digits)) + ' ' + currency; };
 
 export async function mountDashboard(client, root) {
   root.innerHTML = '<main class="dash-shell" dir="rtl"><p class="dash-loading">جاري تجهيز لوحة التحكم…</p></main>';
@@ -42,7 +42,7 @@ export async function mountDashboard(client, root) {
   }
   function bindMenu(){
     root.querySelector('#dashCategoryForm')?.addEventListener('submit',async e=>{e.preventDefault();try{const d=Object.fromEntries(new FormData(e.currentTarget));await saveMenuCategory(client,activeRestaurant.id,d);menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة القسم.');}catch(err){status(err.message);}});
-    root.querySelector('#dashItemForm')?.addEventListener('submit',async e=>{e.preventDefault();try{const d=Object.fromEntries(new FormData(e.currentTarget));await saveMenuItem(client,activeRestaurant.id,{...d,price_minor:Number(d.price)*100,currency:activeRestaurant.currency});menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة الوجبة.');}catch(err){status(err.message);}});
+    root.querySelector('#dashItemForm')?.addEventListener('submit',async e=>{e.preventDefault();try{const d=Object.fromEntries(new FormData(e.currentTarget));await saveMenuItem(client,activeRestaurant.id,{...d,price_minor:Number(d.price)*(10 ** new Intl.NumberFormat('en',{style:'currency',currency:activeRestaurant.currency}).resolvedOptions().maximumFractionDigits),currency:activeRestaurant.currency});menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة الوجبة.');}catch(err){status(err.message);}});
   }
   function createForm(){
     const area=root.querySelector('.dash-work');
