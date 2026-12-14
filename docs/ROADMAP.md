@@ -41,3 +41,8 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 
 - Guest-order requests are capped at 64 KiB and accept only the expected item fields (`menu_item_id`, `quantity`) with UUID and quantity validation.
 - Restaurant image uploads validate JPEG, PNG, or WebP file signatures in the browser in addition to MIME type and the 5 MiB limit; Storage bucket MIME restrictions remain an additional server-side filter.
+
+
+## Storefront template enforcement
+
+- The storefront offers one template only: Ameer Signature. Migration `20261215220000_enforce_signature_template.sql` also normalizes legacy rows and enforces `template = 'signature'` at the database layer.
