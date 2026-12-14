@@ -106,6 +106,12 @@ Deno.serve(async (request: Request) => {
     if (restaurant.error || plan.error) return reply(500, { error: "Could not validate restaurant or plan" });
     if (!restaurant.data) return reply(404, { error: "Restaurant not found" });
     if (!plan.data) return reply(404, { error: "Active plan not found" });
+    const currentSubscriptions = await db.rpc("platform_list_subscription_overview");
+    if (currentSubscriptions.error) return reply(500, { error: "Could not check current subscription" });
+    const alreadyCurrent = (currentSubscriptions.data || []).some((row: any) =>
+      row.restaurant_id === restaurantId && ["trialing", "active", "past_due"].includes(row.status)
+    );
+    if (alreadyCurrent) return reply(409, { error: "Restaurant already has a current subscription" });
     const start = new Date();
     const end = new Date(start.getTime() + days * 86400000);
     const assigned = await db.rpc("platform_set_restaurant_subscription", {
