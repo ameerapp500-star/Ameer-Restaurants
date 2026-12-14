@@ -2,9 +2,19 @@ const BUCKET = 'restaurant-assets';
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-function validateImage(file) {
+async function validateImage(file) {
   if (!file || !IMAGE_TYPES.has(file.type)) throw new Error('اختر صورة JPG أو PNG أو WebP فقط.');
   if (file.size < 1 || file.size > MAX_IMAGE_BYTES) throw new Error('حجم الصورة يجب ألا يتجاوز 5 ميغابايت.');
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const isJpeg = file.type === 'image/jpeg' && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const isPng = file.type === 'image/png' &&
+    bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 &&
+    bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d &&
+    bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+  const isWebp = file.type === 'image/webp' &&
+    bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' &&
+    String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
+  if (!isJpeg && !isPng && !isWebp) throw new Error('محتوى الملف لا يطابق نوع الصورة المحدد.');
 }
 function extensionFor(type) {
   return ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' })[type];
@@ -18,7 +28,7 @@ export async function uploadRestaurantAsset(client, { restaurantId, kind, file, 
   if (!/^[0-9a-f-]{36}$/i.test(String(restaurantId || ''))) throw new Error('معرّف المطعم غير صالح.');
   if (!['logo', 'cover', 'menu-item'].includes(kind)) throw new Error('نوع الصورة غير صالح.');
   if (kind === 'menu-item' && !/^[0-9a-f-]{36}$/i.test(String(menuItemId || ''))) throw new Error('احفظ الوجبة أولاً ثم ارفع صورتها.');
-  validateImage(file);
+  await validateImage(file);
 
   const folder = kind === 'logo' ? 'logo' : kind === 'cover' ? 'cover' : `items/${menuItemId}`;
   const path = `${restaurantId}/${folder}/${crypto.randomUUID()}.${extensionFor(file.type)}`;
