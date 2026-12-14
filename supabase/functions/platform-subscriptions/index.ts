@@ -51,10 +51,11 @@ Deno.serve(async (request: Request) => {
   if (request.method === "GET") {
     const [plans, subscriptions] = await Promise.all([
       db.from("subscription_plans").select("*").order("sort_order").order("created_at", { ascending: false }),
-      db.rpc("platform_list_subscription_overview")
+      db.rpc("platform_list_subscription_overview"),
+      db.rpc("platform_list_subscription_events")
     ]);
-    if (plans.error || subscriptions.error) return reply(500, { error: "Could not load subscription data" });
-    return reply(200, { plans: plans.data || [], subscriptions: subscriptions.data || [] });
+    if (plans.error || subscriptions.error || events.error) return reply(500, { error: "Could not load subscription data" });
+    return reply(200, { plans: plans.data || [], subscriptions: subscriptions.data || [], events: events.data || [] });
   }
 
   let body: any;
