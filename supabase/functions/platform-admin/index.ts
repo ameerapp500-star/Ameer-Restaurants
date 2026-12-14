@@ -43,20 +43,22 @@ Deno.serve(async (request: Request) => {
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
   if (request.method === "GET") {
-    const [restaurants, total, published, suspended, drafts, orders] = await Promise.all([
+    const [restaurants, total, published, suspended, drafts, orders, audit] = await Promise.all([
       db.from("restaurants").select("id,name,slug,status,created_at,owner_user_id").order("created_at", { ascending: false }).limit(100),
       db.from("restaurants").select("id", { count: "exact", head: true }),
       db.from("restaurants").select("id", { count: "exact", head: true }).eq("status", "published"),
       db.from("restaurants").select("id", { count: "exact", head: true }).eq("status", "suspended"),
       db.from("restaurants").select("id", { count: "exact", head: true }).eq("status", "draft"),
-      db.from("orders").select("id", { count: "exact", head: true })
+      db.from("orders").select("id", { count: "exact", head: true }),
+      db.rpc("platform_admin_recent_audit")
     ]);
-    if (restaurants.error || total.error || published.error || suspended.error || drafts.error || orders.error) {
+    if (restaurants.error || total.error || published.error || suspended.error || drafts.error || orders.error || audit.error) {
       return reply(500, { error: "Could not load platform overview" });
     }
     return reply(200, {
       stats: { restaurants: total.count || 0, published: published.count || 0, suspended: suspended.count || 0, drafts: drafts.count || 0, orders: orders.count || 0 },
-      restaurants: restaurants.data || []
+      restaurants: restaurants.data || [],
+      audit: audit.data || []
     });
   }
 
