@@ -20,6 +20,9 @@ A platform for independent restaurant websites. Each restaurant chooses a starti
 - Email authentication service helpers and tenant-scoped restaurant/menu data services.
 - Public storefront renderer with responsive Signature, Minimal and Vibrant theme styling.
 - Restaurant slug normalization and reserved-route validation.
+- Email account service and environment-based Supabase client initialization.
+- Owner dashboard UI for sign-in/sign-up, restaurant creation, profile editing, menu category/item entry and publication preflight.
+- `/dashboard` and `/r/:slug` route integration with the three independent storefront themes.
 - Environment variable template in `.env.example`.
 - Platform architecture and delivery roadmap in `docs/`.
 
