@@ -143,16 +143,13 @@ export async function saveMenuItem(client, restaurantId, item) {
 }
 
 export async function getPublicStorefront(client, slug) {
-  requireClient(client);
+  if (!client?.functions?.invoke) throw new Error('اتصال خدمات الموقع غير مهيأ بعد.');
   const normalized = normalizeRestaurantSlug(slug);
   if (!normalized || normalized !== slug) throw new Error('رابط المطعم غير صالح.');
-  const restaurant = unwrap(await client.from('restaurants').select('*').eq('slug', normalized).eq('status', 'published').maybeSingle());
-  if (!restaurant) return null;
-  const [categoriesResult, itemsResult] = await Promise.all([
-    client.from('menu_categories').select('*').eq('restaurant_id', restaurant.id).eq('is_visible', true).order('sort_order'),
-    client.from('menu_items').select('*').eq('restaurant_id', restaurant.id).neq('status', 'hidden').order('sort_order')
-  ]);
-  return { restaurant, categories: unwrap(categoriesResult), items: unwrap(itemsResult) };
+  const { data, error } = await client.functions.invoke('public-storefront', { body: { slug: normalized } });
+  if (error) throw new Error(error.message || 'تعذر تحميل موقع المطعم.');
+  if (!data?.restaurant) return null;
+  return { restaurant: data.restaurant, categories: data.categories || [], items: data.items || [] };
 }
 
 const ORDER_STATUSES = new Set(['new','confirmed','preparing','ready','completed','cancelled']);
