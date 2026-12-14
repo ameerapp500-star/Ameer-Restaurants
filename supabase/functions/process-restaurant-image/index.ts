@@ -91,6 +91,30 @@ function dimensions(bytes: Uint8Array) {
   throw new Error("Only JPEG, PNG, and WebP images are accepted");
 }
 
+async function readBoundedBody(request: Request, maximum: number) {
+  const reader = request.body?.getReader();
+  if (!reader) return new Uint8Array();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maximum) {
+      await reader.cancel();
+      throw new RangeError("Request body too large");
+    }
+    chunks.push(value);
+  }
+  const result = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return result;
+}
+
 function allowedPreviousPath(path: unknown, restaurantId: string, kind: string, menuItemId: string | null) {
   if (typeof path !== "string") return false;
   if (kind === "logo") return path.startsWith(restaurantId + "/logo/");
@@ -115,15 +139,14 @@ Deno.serve(async (request: Request) => {
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > MAX_REQUEST_BYTES) return reply(413, { error: "Image request is too large" });
 
-  let rawBody: ArrayBuffer;
+  let rawBody: Uint8Array;
   try {
-    rawBody = await request.arrayBuffer();
-  } catch {
+    rawBody = await readBoundedBody(request, MAX_REQUEST_BYTES);
+  } catch (error) {
+    if (error instanceof RangeError) return reply(413, { error: "Image request is too large" });
     return reply(400, { error: "Invalid image request" });
   }
-  if (rawBody.byteLength < 1 || rawBody.byteLength > MAX_REQUEST_BYTES) {
-    return reply(413, { error: "Image request is too large" });
-  }
+  if (rawBody.byteLength < 1) return reply(400, { error: "Empty image request" });
 
   let form: FormData;
   try {
