@@ -1,12 +1,12 @@
 # Delivery roadmap
 
 ## Implemented in the repository
-- Arabic RTL marketing page and three neutral template previews.
+- Arabic RTL marketing page and one official Ameer Signature website sample.
 - Multi-tenant PostgreSQL schema, row-level security, restaurant roles and owner-protection triggers.
 - Email sign-up, sign-in, password recovery and session helpers.
 - Supabase browser client initialized from environment variables.
 - Owner dashboard at `/dashboard`: restaurant creation, profile/brand editing, menu categories/items, item editing, price and availability changes, item deletion, publication controls and order inbox/status updates.
-- Public restaurant route at `/r/:slug` with Signature, Minimal and Vibrant themes.
+- Public restaurant route at `/r/:slug` using one responsive Ameer Signature template, customized per restaurant.
 - Storefront cart, quantity controls, secure order registration, WhatsApp handoff to the restaurant and cash-on-delivery only (no online customer payment).
 - Trusted guest-order Edge Function and SQL RPCs for database-side price recalculation, item availability/tenant/currency validation, order snapshots and per-IP rate limiting.
 - Private tenant-scoped image storage schema and upload helpers with MIME/size validation.
