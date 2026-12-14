@@ -46,3 +46,8 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 ## Storefront template enforcement
 
 - The storefront offers one template only: Ameer Signature. Migration `20261215220000_enforce_signature_template.sql` also normalizes legacy rows and enforces `template = 'signature'` at the database layer.
+
+
+## Custom-domain launch gate
+
+- Custom-domain DNS ownership verification is implemented, but a verified DNS record alone does not make the domain serve the storefront. The current `STOREFRONT_ALLOWED_ORIGIN` is a single-origin setting; multi-domain storefront support remains blocked until a verified-hostname allowlist and request routing are implemented together. Do not use wildcard CORS.
