@@ -16,7 +16,7 @@
 ## Implemented in repository
 - `supabase/functions/platform-subscriptions/index.ts` validates the bearer token, checks the database-backed platform-admin role, and exposes plan listing/creation and trial assignment.
 - `src/lib/subscription-service.js` calls the admin subscription endpoint.
-- The platform admin console includes a plan creation form, plan listing, current subscription overview, and controlled trial assignment (1–90 days).
+- The platform admin console includes a plan creation form, plan listing, current subscription overview, controlled trial assignment (1–90 days), and the latest 100 subscription audit events.
 - Trial assignment is the only subscription status currently assignable from the admin UI. A browser request cannot mark a paid subscription as active.
 - `20261215060000_subscription_concurrency.sql` serializes changes per restaurant to avoid concurrent creation races.
 
@@ -26,6 +26,6 @@
 3. Add a verified payment webhook only after the owner chooses a provider and commercial terms.
 4. Add server-side entitlement checks for menu item, staff, and custom-domain limits.
 5. Add a public pricing page that displays only active plans.
-6. Add subscription event history to the platform admin console and test cancellation, failed payment, expiry, plan changes, and concurrency against the dedicated project.
+6. Test cancellation, failed payment, expiry, plan changes, and concurrency against the dedicated project.
 
 Apply this migration only after the dedicated Ameer Restaurants Supabase project is selected and the preceding migrations have been applied in order.
