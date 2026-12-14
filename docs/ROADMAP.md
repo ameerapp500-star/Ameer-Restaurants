@@ -1,7 +1,7 @@
 # Delivery roadmap
 
 ## Implemented in the repository
-- Latest database hardening: `20261215230000_fix_staff_role_limit.sql` avoids consuming a new staff slot on an in-place manager/editor role change; `20261215240000_align_storage_staff_permissions.sql` limits editors to the menu-item image folder; `20261215250000_atomic_trial_assignment.sql` serializes trial grants and expires ended periods before checking current subscriptions; `20261215260000_enforce_subscription_on_order_insert.sql` rechecks entitlement in the order transaction; `20261215270000_guard_plan_limit_reductions.sql` rejects plan-cap reductions below existing subscribed-restaurant usage and serializes subscription assignment with plan edits.
+- Latest database hardening: `20261215230000_fix_staff_role_limit.sql` avoids consuming a new staff slot on an in-place manager/editor role change; `20261215240000_align_storage_staff_permissions.sql` disables direct authenticated Storage uploads/updates and retains role-scoped deletes; `20261215250000_atomic_trial_assignment.sql` serializes trial grants and expires ended periods before checking current subscriptions; `20261215260000_enforce_subscription_on_order_insert.sql` rechecks entitlement in the order transaction; `20261215270000_guard_plan_limit_reductions.sql` rejects plan-cap reductions below existing subscribed-restaurant usage and serializes subscription assignment with plan edits.
 - Arabic RTL marketing page and one official Ameer Signature website sample, explicitly presented for in-person restaurant-owner review and change requests.
 - Multi-tenant PostgreSQL schema, row-level security, restaurant roles and owner-protection triggers.
 - Email sign-up, sign-in, password recovery and session helpers.
@@ -45,7 +45,7 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 
 - Guest-order requests are capped at 64 KiB and accept only the expected item fields (`menu_item_id`, `quantity`) with UUID and quantity validation.
 - Guest-order requests are capped at 64 KiB and accept only the expected item fields (`menu_item_id`, `quantity`) with UUID and quantity validation. Public storefront and domain-verification request bodies are capped at 4 KiB, and platform-admin/platform-subscription action bodies at 16 KiB before JSON parsing.
-- Restaurant image uploads check JPEG, PNG, or WebP signatures in the browser in addition to MIME type and the 5 MiB limit. Storage MIME/size settings constrain upload metadata and object size only; they do not decode or validate image bytes. Trusted server-side image decoding, dimension limits and re-encoding remain a release prerequisite.
+- Restaurant image uploads now pass through `process-restaurant-image`; browser resizing is only a performance convenience, while the server independently validates image headers/dimensions, decodes supported formats and stores normalized WebP. Runtime verification, including the Edge Function CPU budget and direct-upload denial, remains a release prerequisite.
 
 
 ## Storefront template enforcement
@@ -65,7 +65,7 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 
 ## Storage role alignment
 
-- Storage role alignment: owners/managers can manage restaurant logo and cover assets; editors can manage menu-item image assets only. Migration `20261215240000_align_storage_staff_permissions.sql` replaces the broader write policies.
+- Storage role alignment: authenticated direct INSERT/UPDATE is disabled so all new uploads use the server processor; owner/manager/editor upload permissions are enforced by database-backed role checks in that function. The same migration retains role-scoped direct deletes.
 
 
 ## Subscription and order transaction guards
