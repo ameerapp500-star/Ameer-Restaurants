@@ -1,12 +1,12 @@
 # Delivery roadmap
 
 ## Implemented in the repository
-- Arabic RTL marketing page and one official Ameer Signature website sample.
+- Arabic RTL marketing page and one official Ameer Signature website sample, explicitly presented for in-person restaurant-owner review and change requests.
 - Multi-tenant PostgreSQL schema, row-level security, restaurant roles and owner-protection triggers.
 - Email sign-up, sign-in, password recovery and session helpers.
 - Supabase browser client initialized from environment variables.
 - Owner dashboard at `/dashboard`: restaurant creation, profile/brand editing, menu categories/items, item editing, price and availability changes, item deletion, publication controls and order inbox with manual refresh, new-order count and status updates.
-- Public restaurant route at `/r/:slug` using one responsive Ameer Signature template, customized per restaurant.
+- Public restaurant route at `/r/:slug` using one responsive Ameer Signature template, customized per restaurant; template selection was removed from restaurant onboarding and dashboard.
 - Storefront cart, quantity controls, secure order registration, WhatsApp handoff to the restaurant and cash-on-delivery only (no online customer payment).
 - Trusted guest-order Edge Function and SQL RPCs for database-side price recalculation, item availability/tenant/currency validation, order snapshots and per-IP rate limiting.
 - Private tenant-scoped image storage schema and upload helpers with MIME/size validation.
@@ -18,17 +18,20 @@
 - Database hardening: enforce one immutable owner membership per restaurant; domain ownership verification is owner-only and plan-gated.
 - Staff permission hardening: editors can manage menus but cannot change order status; order status updates are owner/manager-only and client updates are restricted to the status column. Owner-only staff directory, role changes, access removal, seven-day single-use invitation links, confirmed-email acceptance and invitation revocation are implemented; automatic invitation email delivery remains optional future work.
 - Security and architecture documentation.
+- Public storefront hardening: backend error strings are no longer injected into HTML, and brand colors are revalidated before CSS use.
+- Restaurant order inbox has manual refresh, a new-order count, and status changes followed by a fresh server read.
+- Staff invitation hashing calls pgcrypto functions through the `extensions` schema to work with locked-down function search paths.
 
 ## Remaining milestones
 1. Select/create a dedicated Supabase project and apply migrations in timestamp order, including the private restaurant media migration.
 2. Configure Auth redirects, email confirmation and frontend environment variables.
 3. Deploy the order Edge Function and configure its secrets; test price tampering, unavailable items and rate limiting.
 4. Apply the private-storage migration, deploy `public-storefront`, and verify signed-image delivery and cross-tenant isolation.
-5. Add restaurant-level order notifications and improve order workflow. Optionally configure automatic invitation email delivery after selecting an email provider; staff invitation links can currently be copied and shared manually.
+5. Add restaurant-level order notifications after selecting a verified delivery mechanism; current order inbox uses manual refresh and does not claim real-time notifications. Optionally configure automatic invitation email delivery after selecting an email provider; staff invitation links can currently be copied and shared manually.
 6. Apply the platform-admin migration, deploy the `platform-admin` Edge Function, bootstrap the first administrator using `docs/PLATFORM_ADMIN_SECURITY.md`, and verify unauthorized access is denied.
 7. Deploy the subscription, domain-verification and storefront/order functions; apply the entitlement and domain migrations; test plan enforcement, expiry, and DNS ownership verification.
 8. Select a frontend hosting provider that supports tenant custom hostnames and managed TLS; implement hostname-to-restaurant routing, domain activation/removal, and certificate lifecycle tests. Add analytics after routing is stable. Customer order payments remain cash on delivery; do not add online checkout.
-9. Complete comprehensive build, security review and end-to-end tests using separate restaurant accounts.
+9. Complete comprehensive build, security review and end-to-end tests using separate restaurant accounts. Run migration tests against a disposable Supabase project before selecting the production project.
 
 ## Release gate
 Do not call accounts, publishing, orders, payments or dashboards live until connected to a dedicated backend and tested end-to-end. The GitHub Actions build is manual-only; do not run the comprehensive build until the agreed verification stage.
