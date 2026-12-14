@@ -192,7 +192,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const table = kind === "menu-item" ? "menu_items" : "restaurants";
-  const rowId = kind === "menu-item" ? menuItemId : restaurantId;
+  const rowId = kind === "menu-item" ? menuItemId! : restaurantId;
   const column = kind === "logo" ? "logo_path" : kind === "cover" ? "cover_path" : "image_path";
   let rowQuery = db.from(table).select(column).eq("id", rowId);
   if (kind === "menu-item") rowQuery = rowQuery.eq("restaurant_id", restaurantId);
