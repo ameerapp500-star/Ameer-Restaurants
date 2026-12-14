@@ -7,7 +7,7 @@
 - Supabase browser client initialized from environment variables.
 - Owner dashboard at `/dashboard`: restaurant creation, profile/brand editing, menu categories/items, publication controls and order inbox/status updates.
 - Public restaurant route at `/r/:slug` with Signature, Minimal and Vibrant themes.
-- Storefront cart, quantity controls and guest checkout form.
+- Storefront cart, quantity controls, secure order registration, WhatsApp handoff to the restaurant and cash-on-delivery only (no online customer payment).
 - Trusted guest-order Edge Function and SQL RPCs for database-side price recalculation, item availability/tenant/currency validation, order snapshots and per-IP rate limiting.
 - Private tenant-scoped image storage schema and upload helpers with MIME/size validation.
 - Dashboard upload controls for restaurant logos, covers and saved menu-item photos.
@@ -22,7 +22,7 @@
 4. Apply the private-storage migration, deploy `public-storefront`, and verify signed-image delivery and cross-tenant isolation.
 5. Add restaurant-level order notifications and improve order workflow.
 6. Apply the platform-admin migration, deploy the `platform-admin` Edge Function, bootstrap the first administrator using `docs/PLATFORM_ADMIN_SECURITY.md`, and verify unauthorized access is denied.
-7. Add custom domains, subscriptions, payments and analytics.
+7. Add custom domains, restaurant subscription administration and analytics. Customer order payments remain cash on delivery; do not add online checkout.
 8. Complete comprehensive build, security review and end-to-end tests using separate restaurant accounts.
 
 ## Release gate
