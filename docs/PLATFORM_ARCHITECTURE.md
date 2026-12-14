@@ -19,10 +19,12 @@ Prices use integer minor units. Currency uses ISO 4217 codes.
 ## Implemented application modules
 - `src/lib/auth-service.js`: email sign-up, sign-in, password reset, sign-out and current-user helpers. These expect an initialized Supabase client.
 - `src/lib/restaurant-service.js`: tenant-aware restaurant profile, menu CRUD, publication preflight and public storefront data access.
-- `src/lib/storefront.js` + `src/lib/storefront.css`: slug-based storefront renderer and responsive independent themes. The renderer is not yet wired into the marketing-page entry point.
+- `src/lib/storefront.js` + `src/lib/storefront.css`: slug-based storefront renderer and responsive independent themes, wired to `/r/:slug`.
+- `src/lib/dashboard-ui.js` + `src/lib/dashboard.css`: owner dashboard, account forms, restaurant creation, profile and menu editing, wired to `/dashboard`.
+- `src/lib/supabase-client.js`: browser client initialized only when both environment variables are present.
 - `src/lib/tenant.js`: slug normalization and route parsing.
 
-These modules are integration-ready building blocks, not a live customer workflow. No Supabase client is initialized in the browser yet.
+The routes and client-side flows are wired, but they are not a live customer workflow until a dedicated Supabase project is configured, the migration is applied and account flows are tested end-to-end.
 
 ## Setup required before live use
 1. Create a Supabase project.
