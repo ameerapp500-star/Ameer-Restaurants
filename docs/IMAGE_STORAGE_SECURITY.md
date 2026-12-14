@@ -19,7 +19,7 @@
 - Legacy externally hosted image URLs remain supported as a fallback.
 
 ## Activation and verification
-1. Apply `20261215020000_private_restaurant_storage.sql` after the earlier platform and order migrations.
+1. Apply `20261215020000_private_restaurant_storage.sql` after the earlier platform and order migrations, then apply `20261215240000_align_storage_staff_permissions.sql` to enforce the owner/manager/editor asset-role split.
 2. Deploy `supabase/functions/public-storefront` with the standard Supabase environment variables and set `STOREFRONT_ALLOWED_ORIGIN`.
 3. Verify upload, replacement and removal using two separate restaurant accounts.
 4. Confirm account A cannot list, read, overwrite or delete account B's objects.
