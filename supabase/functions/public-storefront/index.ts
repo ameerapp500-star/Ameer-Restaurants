@@ -1,7 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+const allowedOrigin = Deno.env.get("STOREFRONT_ALLOWED_ORIGIN") || "";
 const headers = {
-  "Access-Control-Allow-Origin": Deno.env.get("STOREFRONT_ALLOWED_ORIGIN") || "*",
+  "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
@@ -12,6 +13,9 @@ function reply(status: number, body: Record<string, unknown>) {
 }
 
 Deno.serve(async (request: Request) => {
+  if (!allowedOrigin) return reply(503, { error: "Storefront service is not configured" });
+  const requestOrigin = request.headers.get("origin");
+  if (requestOrigin !== allowedOrigin) return reply(403, { error: "Origin not allowed" });
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return reply(405, { error: "Method not allowed" });
 
