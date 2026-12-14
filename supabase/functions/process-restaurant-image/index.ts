@@ -4,7 +4,7 @@ import { Image } from "npm:imagescript@4.0.1";
 const allowedOrigin = Deno.env.get("IMAGE_PROCESSOR_ALLOWED_ORIGIN") || "";
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + 64 * 1024;
-const MAX_PIXELS = 2_500_000;
+const MAX_PIXELS = 2_600_000;
 const MAX_EDGE = 3000;
 const OUTPUT_EDGE = 1600;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
