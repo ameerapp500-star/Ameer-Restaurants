@@ -67,7 +67,7 @@ export async function updateRestaurant(client, restaurantId, changes) {
   for (const key of allowed) if (Object.hasOwn(changes, key)) update[key] = changes[key];
   if (Object.hasOwn(update, 'name')) update.name = requireText(update.name, 'اسم المطعم', 2, 100);
   if (Object.hasOwn(update, 'template') && !TEMPLATES.has(update.template)) throw new Error('التصميم المختار غير صالح.');
-  if (Object.hasOwn(update, 'currency')) { update.currency = String(update.currency).toUpperCase(); if (!CURRENCIES.has(update.currency)) throw new Error('العملة المختارة غير مدعومة.'); }
+  if (Object.hasOwn(update, 'currency')) { update.currency = String(update.currency).toUpperCase(); if (!CURRENCIES.has(update.currency)) throw new Error('العملة المختارة غير مدعومة.'); const existing = await client.from('menu_items').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId); if (existing.error) throw new Error(existing.error.message); if (existing.count) throw new Error('لا يمكن تغيير عملة المطعم بعد إضافة الوجبات حتى لا تتغير قيمة الأسعار.'); }
   if (Object.hasOwn(update, 'locale')) update.locale = update.locale === 'en' ? 'en' : 'ar';
   for (const key of ['brand_primary','brand_accent']) if (Object.hasOwn(update,key) && !HEX_COLOR.test(update[key])) throw new Error('لون الهوية غير صالح.');
   if (!Object.keys(update).length) throw new Error('ماكو تغييرات صالحة للحفظ.');
