@@ -53,6 +53,17 @@ export async function createRestaurant(client, input) {
   }).select('*').single());
 }
 
+export async function getMyRestaurantRole(client, restaurantId) {
+  requireClient(client);
+  const user = await currentUser(client);
+  const result = await client.from('restaurant_members')
+    .select('role')
+    .eq('restaurant_id', restaurantId)
+    .eq('user_id', user.id)
+    .maybeSingle();
+  return unwrap(result)?.role || null;
+}
+
 export async function listMyRestaurants(client) {
   requireClient(client);
   await currentUser(client);
