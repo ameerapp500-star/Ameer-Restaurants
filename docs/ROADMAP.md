@@ -1,9 +1,7 @@
 # Delivery roadmap
 
-## Implemented
-- Latest database hardening: `20261215230000_fix_staff_role_limit.sql` avoids consuming a new staff slot on an in-place manager/editor role change; `20261215240000_align_storage_staff_permissions.sql` limits editors to the menu-item image folder; `20261215250000_atomic_trial_assignment.sql` serializes trial grants and expires ended periods before checking current subscriptions; `20261215260000_enforce_subscription_on_order_insert.sql` rechecks entitlement in the order transaction.
-
 ## Implemented in the repository
+- Latest database hardening: `20261215230000_fix_staff_role_limit.sql` avoids consuming a new staff slot on an in-place manager/editor role change; `20261215240000_align_storage_staff_permissions.sql` limits editors to the menu-item image folder; `20261215250000_atomic_trial_assignment.sql` serializes trial grants and expires ended periods before checking current subscriptions; `20261215260000_enforce_subscription_on_order_insert.sql` rechecks entitlement in the order transaction.
 - Arabic RTL marketing page and one official Ameer Signature website sample, explicitly presented for in-person restaurant-owner review and change requests.
 - Multi-tenant PostgreSQL schema, row-level security, restaurant roles and owner-protection triggers.
 - Email sign-up, sign-in, password recovery and session helpers.
