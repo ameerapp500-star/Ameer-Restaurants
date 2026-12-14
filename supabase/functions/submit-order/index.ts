@@ -51,6 +51,10 @@ Deno.serve(async (request: Request) => {
   if (restaurantError) return response(500, { error: "Could not verify restaurant" });
   if (!restaurant) return response(404, { error: "Restaurant is not available" });
 
+  const entitlement = await supabase.rpc("restaurant_has_current_subscription", { target_restaurant: restaurant.id });
+  if (entitlement.error) return response(503, { error: "Could not verify restaurant subscription" });
+  if (entitlement.data !== true) return response(404, { error: "Restaurant is not accepting orders" });
+
   const forwarded = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const ipHash = await sha256(rateSalt + ":" + forwarded);
   const { data: allowed, error: rateError } = await supabase.rpc("consume_order_rate_limit", {
