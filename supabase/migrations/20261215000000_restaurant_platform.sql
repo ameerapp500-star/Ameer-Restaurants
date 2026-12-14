@@ -135,3 +135,62 @@ grant select on public.restaurant_members,public.orders,public.order_items to au
 grant insert,update,delete on public.menu_categories,public.menu_items to authenticated;
 grant insert,update,delete on public.restaurants,public.restaurant_members to authenticated;
 grant update on public.orders to authenticated;
+
+
+-- Bootstrap the creator's owner membership atomically with restaurant creation.
+-- SECURITY DEFINER is narrowly scoped to this trigger only; it is not an RPC endpoint.
+create or replace function private.bootstrap_restaurant_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (auth.uid() is null or auth.uid() <> new.owner_user_id) then
+    raise exception 'Restaurant owner must match the authenticated user';
+  end if;
+  insert into public.restaurant_members (restaurant_id, user_id, role)
+  values (new.id, new.owner_user_id, 'owner');
+  return new;
+end;
+$$;
+revoke all on function private.bootstrap_restaurant_owner() from public, anon, authenticated;
+drop trigger if exists restaurants_bootstrap_owner on public.restaurants;
+create trigger restaurants_bootstrap_owner after insert on public.restaurants
+for each row execute function private.bootstrap_restaurant_owner();
+
+-- Ownership cannot be reassigned through the managers' update policy.
+create or replace function private.prevent_restaurant_owner_change()
+returns trigger language plpgsql security invoker set search_path = ''
+as $$
+begin
+  if new.owner_user_id is distinct from old.owner_user_id then
+    raise exception 'Restaurant ownership cannot be changed through this operation';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.prevent_restaurant_owner_change() from public, anon, authenticated;
+drop trigger if exists restaurants_owner_immutable on public.restaurants;
+create trigger restaurants_owner_immutable before update of owner_user_id on public.restaurants
+for each row execute function private.prevent_restaurant_owner_change();
+
+-- Server-controlled timestamps.
+create or replace function private.set_updated_at()
+returns trigger language plpgsql security invoker set search_path = ''
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+revoke all on function private.set_updated_at() from public, anon, authenticated;
+drop trigger if exists restaurants_set_updated_at on public.restaurants;
+create trigger restaurants_set_updated_at before update on public.restaurants
+for each row execute function private.set_updated_at();
+drop trigger if exists menu_items_set_updated_at on public.menu_items;
+create trigger menu_items_set_updated_at before update on public.menu_items
+for each row execute function private.set_updated_at();
+
+-- The private schema is not part of the client-facing API.
+revoke all on schema private from public, anon, authenticated;
