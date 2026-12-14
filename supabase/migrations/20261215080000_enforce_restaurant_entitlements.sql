@@ -5,7 +5,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $function$
   select exists (
     select 1
     from private.restaurant_subscriptions s
@@ -13,7 +13,7 @@ as $
       and s.status in ('trialing','active')
       and (s.current_period_end is null or s.current_period_end > now())
   );
-$;
+$function$;
 revoke all on function public.restaurant_has_current_subscription(uuid) from public, anon, authenticated;
 grant execute on function public.restaurant_has_current_subscription(uuid) to service_role;
 
