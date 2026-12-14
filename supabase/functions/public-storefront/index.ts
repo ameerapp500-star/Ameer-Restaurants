@@ -33,6 +33,10 @@ Deno.serve(async (request: Request) => {
   if (restaurantError) return reply(500, { error: "Could not load restaurant" });
   if (!restaurant) return reply(200, { restaurant: null, categories: [], items: [] });
 
+  const entitlement = await db.rpc("restaurant_has_current_subscription", { target_restaurant: restaurant.id });
+  if (entitlement.error) return reply(503, { error: "Could not verify restaurant subscription" });
+  if (entitlement.data !== true) return reply(200, { restaurant: null, categories: [], items: [] });
+
   const [categoryResult, itemResult] = await Promise.all([
     db.from("menu_categories").select("id,name,description,sort_order")
       .eq("restaurant_id", restaurant.id).eq("is_visible", true).order("sort_order"),
