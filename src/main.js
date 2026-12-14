@@ -5,7 +5,7 @@ import { mountPlatformAdmin } from './lib/platform-admin-ui.js';
 import { renderRestaurantRoute } from './lib/storefront.js';
 
 const templates = [
- {id:'signature',name:'Ameer Signature',ar:'النموذج الرسمي',label:'بسيط وأنيق وعصري',desc:'نموذج واحد واضح، قابل للتخصيص حسب هوية كل مطعم.'}
+ {id:'signature',cls:'signature',name:'Ameer Signature',ar:'النموذج الرسمي',label:'بسيط وأنيق وعصري',desc:'نموذج واحد واضح، قابل للتخصيص حسب هوية كل مطعم.'}
 ];
 const app=document.querySelector('#app');
 app.innerHTML=`
