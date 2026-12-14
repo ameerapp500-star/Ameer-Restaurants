@@ -1,5 +1,5 @@
 import './platform-admin.css';
-import { getCurrentUser, signInWithEmail, signOut } from './auth-service.js';
+import { signInWithEmail, signOut } from './auth-service.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = value => new Date(value).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' });
@@ -53,7 +53,11 @@ export async function mountPlatformAdmin(client, root) {
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
     if (sessionError || !sessionData.session?.access_token) throw new Error('انتهت الجلسة. سجّل الدخول مجدداً.');
     const { data, error } = await client.functions.invoke('platform-admin', { method, body });
-    if (error) throw new Error(error.message || 'تعذر الاتصال بخدمة الإدارة.');
+    if (error) {
+      let detail = error.message || 'تعذر الاتصال بخدمة الإدارة.';
+      try { const payload = await error.context?.json?.(); if (payload?.error) detail = payload.error; } catch {}
+      throw new Error(detail);
+    }
     if (data?.error) throw new Error(data.error);
     return data;
   }
@@ -68,7 +72,13 @@ export async function mountPlatformAdmin(client, root) {
   }
   async function load() {
     frame('<section class="platform-loading">جاري تحميل لوحة الإدارة…</section>');
-    try { user = await getCurrentUser(client); if (!user) { login(); return; } overview = await invoke('GET'); dashboard(); }
+    try {
+      const { data: sessionData, error: sessionError } = await client.auth.getSession();
+      if (sessionError) throw sessionError;
+      user = sessionData.session?.user || null;
+      if (!user) { login(); return; }
+      overview = await invoke('GET'); dashboard();
+    }
     catch (error) {
       frame(`<section class="platform-denied"><h1>تعذر فتح لوحة الإدارة</h1><p>${esc(error.message)}</p><button id="platformRetry" type="button">إعادة المحاولة</button></section>`);
       root.querySelector('#platformRetry')?.addEventListener('click', load);
