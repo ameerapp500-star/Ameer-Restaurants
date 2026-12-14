@@ -171,3 +171,61 @@ for each row execute function private.require_subscription_before_publish();
 
 create index if not exists restaurant_subscriptions_entitlement_lookup_idx
   on private.restaurant_subscriptions(restaurant_id, status, current_period_end);
+
+-- A plan cannot be assigned if the restaurant already exceeds its limits.
+create or replace function private.validate_subscription_plan_capacity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_menu_limit integer;
+  v_staff_limit integer;
+  v_menu_count bigint;
+  v_staff_count bigint;
+begin
+  if new.status not in ('trialing','active') then
+    return new;
+  end if;
+
+  select p.max_menu_items, p.max_staff
+    into v_menu_limit, v_staff_limit
+  from public.subscription_plans p
+  where p.id = new.plan_id;
+
+  if not found then
+    raise exception 'Subscription plan not found';
+  end if;
+
+  if v_menu_limit is not null then
+    select count(*) into v_menu_count
+    from public.menu_items i
+    where i.restaurant_id = new.restaurant_id;
+    if v_menu_count > v_menu_limit then
+      raise exception 'Restaurant menu already exceeds the selected plan limit (%).', v_menu_limit
+        using errcode = 'check_violation';
+    end if;
+  end if;
+
+  if v_staff_limit is not null then
+    select count(*) into v_staff_count
+    from public.restaurant_members m
+    where m.restaurant_id = new.restaurant_id
+      and m.role <> 'owner';
+    if v_staff_count > v_staff_limit then
+      raise exception 'Restaurant staff already exceeds the selected plan limit (%).', v_staff_limit
+        using errcode = 'check_violation';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+revoke all on function private.validate_subscription_plan_capacity() from public, anon, authenticated;
+
+drop trigger if exists restaurant_subscription_capacity_check on private.restaurant_subscriptions;
+create trigger restaurant_subscription_capacity_check
+before insert or update of plan_id, status on private.restaurant_subscriptions
+for each row execute function private.validate_subscription_plan_capacity();
+
