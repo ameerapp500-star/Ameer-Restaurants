@@ -44,10 +44,36 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended(p_restaurant_id::text, 0));
 
+  -- Normalize any subscription whose period has ended before checking for a current one.
+  with due as (
+    select s.id, s.status
+    from private.restaurant_subscriptions s
+    where s.restaurant_id = p_restaurant_id
+      and s.status in ('trialing','active','past_due')
+      and s.current_period_end is not null
+      and s.current_period_end <= clock_timestamp()
+    for update
+  ),
+  changed as (
+    update private.restaurant_subscriptions s
+    set status = 'expired', updated_at = clock_timestamp()
+    from due d
+    where s.id = d.id
+    returning s.id, d.status as previous_status, s.status as new_status
+  )
+  insert into private.subscription_events (
+    subscription_id, actor_user_id, event_type,
+    previous_status, new_status, details
+  )
+  select id, p_actor_user_id, 'expired', previous_status, new_status,
+         jsonb_build_object('reason','period_ended','source','trial_assignment')
+  from changed;
+
   select s.id into v_current_subscription_id
   from private.restaurant_subscriptions s
   where s.restaurant_id = p_restaurant_id
     and s.status in ('trialing','active','past_due')
+    and (s.current_period_end is null or s.current_period_end > clock_timestamp())
   limit 1
   for update;
 
