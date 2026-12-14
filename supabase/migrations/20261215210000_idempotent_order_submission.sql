@@ -38,7 +38,13 @@ declare
   v_existing public.orders%rowtype;
   v_fingerprint text;
 begin
-  if p_idempotency_key is null or p_ip_hash is null or p_ip_hash !~ '^[0-9a-f]{64} is null or p_restaurant_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' then
+  if p_idempotency_key is null
+     or p_ip_hash is null
+     or p_ip_hash !~ '^[0-9a-f]{64}$' then
+    raise exception 'Invalid order idempotency or rate-limit key';
+  end if;
+  if p_restaurant_slug is null
+     or p_restaurant_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' then
     raise exception 'Invalid restaurant link';
   end if;
   if p_customer_name is null or length(trim(p_customer_name)) not between 2 and 100 then
