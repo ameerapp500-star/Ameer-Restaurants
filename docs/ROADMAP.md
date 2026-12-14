@@ -51,3 +51,8 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 ## Custom-domain launch gate
 
 - Custom-domain DNS ownership verification is implemented, but a verified DNS record alone does not make the domain serve the storefront. The current `STOREFRONT_ALLOWED_ORIGIN` is a single-origin setting; multi-domain storefront support remains blocked until a verified-hostname allowlist and request routing are implemented together. Do not use wildcard CORS.
+
+
+## Staff capacity correction
+
+- Staff plan-capacity correction: changing a staff member between `manager` and `editor` within the same restaurant does not consume an additional staff slot; the database capacity trigger now checks capacity only when a membership is added or moved into a different restaurant.
