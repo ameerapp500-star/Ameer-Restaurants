@@ -32,12 +32,16 @@ export async function uploadRestaurantAsset(client, { restaurantId, kind, file, 
   const table = kind === 'menu-item' ? 'menu_items' : 'restaurants';
   const id = kind === 'menu-item' ? menuItemId : restaurantId;
   const column = kind === 'logo' ? 'logo_path' : kind === 'cover' ? 'cover_path' : 'image_path';
-  const { data: previous, error: readError } = await client.from(table).select(column).eq('id', id).eq('restaurant_id', restaurantId).maybeSingle();
+  let readQuery = client.from(table).select(column).eq('id', id);
+  if (table === 'menu_items') readQuery = readQuery.eq('restaurant_id', restaurantId);
+  const { data: previous, error: readError } = await readQuery.maybeSingle();
   if (readError || !previous) {
     await client.storage.from(BUCKET).remove([uploaded.path]);
     throw new Error(readError?.message || 'تعذر التحقق من سجل الصورة.');
   }
-  const { error: updateError } = await client.from(table).update({ [column]: uploaded.path }).eq('id', id).eq('restaurant_id', restaurantId);
+  let updateQuery = client.from(table).update({ [column]: uploaded.path }).eq('id', id);
+  if (table === 'menu_items') updateQuery = updateQuery.eq('restaurant_id', restaurantId);
+  const { error: updateError } = await updateQuery;
   if (updateError) {
     await client.storage.from(BUCKET).remove([uploaded.path]);
     throw new Error(updateError.message || 'تعذر ربط الصورة بالمطعم.');
@@ -52,10 +56,14 @@ export async function removeRestaurantAsset(client, { restaurantId, kind, menuIt
   const id = kind === 'menu-item' ? menuItemId : restaurantId;
   const column = kind === 'logo' ? 'logo_path' : kind === 'cover' ? 'cover_path' : kind === 'menu-item' ? 'image_path' : null;
   if (!column || !id) throw new Error('بيانات الصورة غير صالحة.');
-  const { data, error } = await client.from(table).select(column).eq('id', id).eq('restaurant_id', restaurantId).maybeSingle();
+  let readQuery = client.from(table).select(column).eq('id', id);
+  if (table === 'menu_items') readQuery = readQuery.eq('restaurant_id', restaurantId);
+  const { data, error } = await readQuery.maybeSingle();
   if (error) throw new Error(error.message);
   if (!data?.[column]) return;
-  const { error: updateError } = await client.from(table).update({ [column]: null }).eq('id', id).eq('restaurant_id', restaurantId);
+  let updateQuery = client.from(table).update({ [column]: null }).eq('id', id);
+  if (table === 'menu_items') updateQuery = updateQuery.eq('restaurant_id', restaurantId);
+  const { error: updateError } = await updateQuery;
   if (updateError) throw new Error(updateError.message);
   const { error: removeError } = await client.storage.from(BUCKET).remove([data[column]]);
   if (removeError) throw new Error(removeError.message);
