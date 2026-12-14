@@ -72,7 +72,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         const details=Object.fromEntries(new FormData(form));
         const orderItems=[...cart.entries()].map(([id,quantity])=>({menu_item_id:id,quantity}));
         const order=await submitGuestOrder(client,{restaurantSlug:slug,...details,items:orderItems});
-        const lines=Array.isArray(order.items)&&order.items.length?order.items.map(item=>`• ${item.name} × ${item.quantity} — ${money(item.line_total_minor,order.currency || restaurant.currency)}`).join('\\n'):orderItems.map(({menu_item_id,quantity})=>`• ${itemMap.get(menu_item_id)?.name || 'وجبة'} × ${quantity}`).join('\\n');
+        const lines=Array.isArray(order.items)&&order.items.length?order.items.map(item=>`• ${item.name} × ${item.quantity} — ${money(item.line_total_minor,order.currency || restaurant.currency)}`).join('\n'):orderItems.map(({menu_item_id,quantity})=>`• ${itemMap.get(menu_item_id)?.name || 'وجبة'} × ${quantity}`).join('\n');
         const total=money(order.total_minor ?? cartTotal(),order.currency || restaurant.currency);
         const message=[
           `طلب جديد من موقع ${restaurant.name}`,
