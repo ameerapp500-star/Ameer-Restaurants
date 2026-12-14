@@ -42,3 +42,15 @@
 .dash-invite-link input{font-size:11px;direction:ltr;text-align:left}
 .dash-staff h4{margin:18px 0 8px;color:#e7d4b5;font-size:13px}
 @media(max-width:650px){.dash-staff-invite,.dash-invite-link{grid-template-columns:1fr}.dash-staff-invite button,.dash-invite-link button{width:100%}}
+
+.dash-menu-list article.dash-menu-item{display:grid;grid-template-columns:minmax(0,1fr) 180px;align-items:start;gap:14px;padding:16px 0}
+.dash-menu-edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dash-menu-edit input,.dash-menu-edit textarea,.dash-menu-edit select{width:100%;min-width:0;background:#11110f;border:1px solid #51483d;padding:9px;color:#f4eee5;border-radius:7px;font:inherit;font-size:12px}
+.dash-menu-edit textarea{grid-column:1/-1;min-height:56px;resize:vertical}
+.dash-menu-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.dash-menu-actions button{font-size:11px}
+.dash-menu-actions .dash-danger{border:1px solid #754b43;background:transparent;color:#e6a69a;padding:9px 12px;border-radius:8px}
+.dash-menu-image{display:grid;gap:8px;font-size:11px;color:#aaa196}
+.dash-menu-image strong{color:#d6b57d;font-size:12px}
+.dash-menu-image input{max-width:100%;font-size:11px}
+@media(max-width:650px){.dash-menu-list article.dash-menu-item{grid-template-columns:1fr}.dash-menu-edit{grid-template-columns:1fr}.dash-menu-edit textarea,.dash-menu-actions{grid-column:auto}}
