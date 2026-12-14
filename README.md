@@ -63,6 +63,8 @@ Never commit credentials, API keys, access tokens or customer secrets to this pu
 
 
 ## Recent hardening
+- Database hardening: changing a staff member between manager/editor does not consume another staff slot; editors are restricted to menu-item image storage while owners/managers can manage branding assets too.
+- Subscription/order transaction guards: trial assignment uses an atomic service-role-only RPC, and order insertion rechecks current subscription entitlement under the per-restaurant advisory lock.
 - Storefront rendering uses a generic error message instead of injecting backend error text into HTML.
 - Restaurant theme colors are validated again at render time before being used as CSS variables.
 - Staff invitation token generation and hashing explicitly qualify pgcrypto functions in the `extensions` schema.
