@@ -1,0 +1,231 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { Image } from "npm:imagescript@4.0.1";
+
+const allowedOrigin = Deno.env.get("IMAGE_PROCESSOR_ALLOWED_ORIGIN") || "";
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + 64 * 1024;
+const MAX_PIXELS = 12_000_000;
+const MAX_EDGE = 6000;
+const OUTPUT_EDGE = 2048;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": allowedOrigin,
+  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json; charset=utf-8",
+  "Vary": "Origin",
+  "Cache-Control": "no-store",
+};
+
+function reply(status: number, body: Record<string, unknown>) {
+  return new Response(JSON.stringify(body), { status, headers: corsHeaders });
+}
+
+function dimensions(bytes: Uint8Array) {
+  const ascii = (start: number, length: number) =>
+    String.fromCharCode(...bytes.subarray(start, start + length));
+
+  if (bytes.length >= 24 &&
+      bytes[0] === 0x89 && ascii(1, 3) === "PNG" &&
+      ascii(12, 4) === "IHDR") {
+    return {
+      type: "image/png",
+      width: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(16),
+      height: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(20),
+    };
+  }
+
+  if (bytes.length >= 30 && ascii(0, 4) === "RIFF" && ascii(8, 4) === "WEBP") {
+    const chunk = ascii(12, 4);
+    if (chunk === "VP8X") {
+      const width = 1 + bytes[24] + (bytes[25] << 8) + (bytes[26] << 16);
+      const height = 1 + bytes[27] + (bytes[28] << 8) + (bytes[29] << 16);
+      return { type: "image/webp", width, height };
+    }
+    if (chunk === "VP8 " && bytes.length >= 30 &&
+        bytes[23] === 0x9d && bytes[24] === 0x01 && bytes[25] === 0x2a) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      return {
+        type: "image/webp",
+        width: view.getUint16(26, true) & 0x3fff,
+        height: view.getUint16(28, true) & 0x3fff,
+      };
+    }
+    if (chunk === "VP8L" && bytes.length >= 25 && bytes[20] === 0x2f) {
+      const b1 = bytes[21], b2 = bytes[22], b3 = bytes[23], b4 = bytes[24];
+      return {
+        type: "image/webp",
+        width: 1 + (((b2 & 0x3f) << 8) | b1),
+        height: 1 + (((b4 & 0x0f) << 10) | (b3 << 2) | ((b2 & 0xc0) >> 6)),
+      };
+    }
+    throw new Error("Unsupported WebP encoding");
+  }
+
+  if (bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+    let offset = 2;
+    while (offset + 4 <= bytes.length) {
+      if (bytes[offset] !== 0xff) { offset++; continue; }
+      while (offset < bytes.length && bytes[offset] === 0xff) offset++;
+      const marker = bytes[offset++];
+      if (marker === 0xd9 || marker === 0xda) break;
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (offset + 2 > bytes.length) break;
+      const length = (bytes[offset] << 8) | bytes[offset + 1];
+      if (length < 2 || offset + length > bytes.length) break;
+      const isStartOfFrame = [0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker);
+      if (isStartOfFrame) {
+        if (length < 7) break;
+        return {
+          type: "image/jpeg",
+          height: (bytes[offset + 3] << 8) | bytes[offset + 4],
+          width: (bytes[offset + 5] << 8) | bytes[offset + 6],
+        };
+      }
+      offset += length;
+    }
+    throw new Error("Invalid or unsupported JPEG image");
+  }
+
+  throw new Error("Only JPEG, PNG, and WebP images are accepted");
+}
+
+function allowedPreviousPath(path: unknown, restaurantId: string, kind: string, menuItemId: string | null) {
+  if (typeof path !== "string") return false;
+  if (kind === "logo") return path.startsWith(restaurantId + "/logo/");
+  if (kind === "cover") return path.startsWith(restaurantId + "/cover/");
+  return !!menuItemId && path.startsWith(restaurantId + "/items/" + menuItemId + "/");
+}
+
+Deno.serve(async (request: Request) => {
+  if (!allowedOrigin) return reply(503, { error: "Image processing service is not configured" });
+  if (request.headers.get("origin") !== allowedOrigin) return reply(403, { error: "Origin not allowed" });
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (request.method !== "POST") return reply(405, { error: "Method not allowed" });
+
+  const authorization = request.headers.get("authorization") || "";
+  const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!tokenMatch) return reply(401, { error: "Authentication required" });
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey) return reply(503, { error: "Image processing service is not configured" });
+
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > MAX_REQUEST_BYTES) return reply(413, { error: "Image request is too large" });
+
+  let rawBody: ArrayBuffer;
+  try {
+    rawBody = await request.arrayBuffer();
+  } catch {
+    return reply(400, { error: "Invalid image request" });
+  }
+  if (rawBody.byteLength < 1 || rawBody.byteLength > MAX_REQUEST_BYTES) {
+    return reply(413, { error: "Image request is too large" });
+  }
+
+  let form: FormData;
+  try {
+    form = await new Response(rawBody, {
+      headers: { "Content-Type": request.headers.get("content-type") || "" },
+    }).formData();
+  } catch {
+    return reply(400, { error: "Invalid image form" });
+  }
+
+  const restaurantId = String(form.get("restaurant_id") || "");
+  const kind = String(form.get("kind") || "");
+  const menuItemIdValue = String(form.get("menu_item_id") || "");
+  const menuItemId = menuItemIdValue || null;
+  const file = form.get("file");
+  if (!UUID.test(restaurantId) || !["logo", "cover", "menu-item"].includes(kind)) {
+    return reply(400, { error: "Invalid image target" });
+  }
+  if (kind === "menu-item" ? !menuItemId || !UUID.test(menuItemId) : !!menuItemId) {
+    return reply(400, { error: "Invalid menu item target" });
+  }
+  if (!(file instanceof File) || file.size < 1 || file.size > MAX_UPLOAD_BYTES) {
+    return reply(413, { error: "Image must be between 1 byte and 5 MiB" });
+  }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    return reply(415, { error: "Only JPEG, PNG, and WebP images are accepted" });
+  }
+
+  const db = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: authData, error: authError } = await db.auth.getUser(tokenMatch[1]);
+  if (authError || !authData.user) return reply(401, { error: "Session is invalid or expired" });
+
+  const { data: membership, error: membershipError } = await db.from("restaurant_members")
+    .select("role").eq("restaurant_id", restaurantId).eq("user_id", authData.user.id).maybeSingle();
+  if (membershipError) return reply(500, { error: "Could not verify restaurant access" });
+  const allowedRoles = kind === "menu-item" ? ["owner", "manager", "editor"] : ["owner", "manager"];
+  if (!membership || !allowedRoles.includes(membership.role)) {
+    return reply(403, { error: "You cannot upload this restaurant image" });
+  }
+
+  const table = kind === "menu-item" ? "menu_items" : "restaurants";
+  const rowId = kind === "menu-item" ? menuItemId : restaurantId;
+  const column = kind === "logo" ? "logo_path" : kind === "cover" ? "cover_path" : "image_path";
+  let rowQuery = db.from(table).select(column).eq("id", rowId);
+  if (kind === "menu-item") rowQuery = rowQuery.eq("restaurant_id", restaurantId);
+  const { data: row, error: rowError } = await rowQuery.maybeSingle();
+  if (rowError) return reply(500, { error: "Could not verify image target" });
+  if (!row) return reply(404, { error: "Image target was not found" });
+
+  let imageBytes: Uint8Array;
+  try {
+    imageBytes = new Uint8Array(await file.arrayBuffer());
+    const header = dimensions(imageBytes);
+    if (header.type !== file.type) return reply(415, { error: "Image content does not match its declared type" });
+    if (!Number.isInteger(header.width) || !Number.isInteger(header.height) ||
+        header.width < 1 || header.height < 1 ||
+        header.width > MAX_EDGE || header.height > MAX_EDGE ||
+        header.width * header.height > MAX_PIXELS) {
+      return reply(413, { error: "Image dimensions exceed the allowed limit" });
+    }
+
+    const image = await Image.decode(imageBytes);
+    if (image.width < 1 || image.height < 1 ||
+        image.width > MAX_EDGE || image.height > MAX_EDGE ||
+        image.width * image.height > MAX_PIXELS) {
+      return reply(413, { error: "Decoded image dimensions exceed the allowed limit" });
+    }
+    const scale = Math.min(1, OUTPUT_EDGE / image.width, OUTPUT_EDGE / image.height);
+    if (scale < 1) {
+      image.resize({
+        width: Math.max(1, Math.round(image.width * scale)),
+        height: Math.max(1, Math.round(image.height * scale)),
+      });
+    }
+    const normalized = await image.encodeWebP({ quality: 82, effort: 2, threads: 1 });
+    if (normalized.byteLength < 1 || normalized.byteLength > MAX_UPLOAD_BYTES) {
+      return reply(413, { error: "Processed image exceeds the allowed size" });
+    }
+
+    const folder = kind === "logo" ? "logo" : kind === "cover" ? "cover" : `items/${menuItemId}`;
+    const path = `${restaurantId}/${folder}/${crypto.randomUUID()}.webp`;
+    const { error: uploadError } = await db.storage.from("restaurant-assets").upload(path, normalized, {
+      contentType: "image/webp", cacheControl: "3600", upsert: false,
+    });
+    if (uploadError) return reply(500, { error: "Could not save processed image" });
+
+    let updateQuery = db.from(table).update({ [column]: path }).eq("id", rowId);
+    if (kind === "menu-item") updateQuery = updateQuery.eq("restaurant_id", restaurantId);
+    const { data: updated, error: updateError } = await updateQuery.select("id").maybeSingle();
+    if (updateError || !updated) {
+      await db.storage.from("restaurant-assets").remove([path]);
+      return reply(500, { error: "Could not update image record" });
+    }
+
+    const previousPath = row[column];
+    if (allowedPreviousPath(previousPath, restaurantId, kind, menuItemId)) {
+      await db.storage.from("restaurant-assets").remove([previousPath]);
+    }
+    return reply(200, { path, content_type: "image/webp", width: image.width, height: image.height });
+  } catch {
+    return reply(415, { error: "Image could not be decoded or processed" });
+  }
+});
