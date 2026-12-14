@@ -61,12 +61,12 @@ begin
   ) then
     raise exception 'This email already has access to the restaurant';
   end if;
-  v_token := encode(gen_random_bytes(32), 'hex');
+  v_token := encode(extensions.gen_random_bytes(32), 'hex');
 
   insert into private.restaurant_staff_invitations as inv
     (restaurant_id,email,role,token_hash,invited_by,expires_at,accepted_at,accepted_user_id,revoked_at,created_at)
   values
-    (p_restaurant_id,v_email,p_role,encode(digest(v_token,'sha256'),'hex'),auth.uid(),now()+interval '7 days',null,null,null,now())
+    (p_restaurant_id,v_email,p_role,encode(extensions.digest(v_token,'sha256'),'hex'),auth.uid(),now()+interval '7 days',null,null,null,now())
   on conflict (restaurant_id, (lower(email)))
     where accepted_at is null and revoked_at is null
   do update set
@@ -172,14 +172,14 @@ begin
 
   select i.restaurant_id, i.email into v_restaurant_id, v_invited_email
   from private.restaurant_staff_invitations i
-  where i.token_hash = encode(digest(p_invite_token,'sha256'),'hex');
+  where i.token_hash = encode(extensions.digest(p_invite_token,'sha256'),'hex');
   if not found then raise exception 'Invitation link is invalid or already used'; end if;
 
   perform pg_advisory_xact_lock(hashtextextended(v_restaurant_id::text || ':' || v_invited_email, 0));
 
   select i.* into v_inv
   from private.restaurant_staff_invitations i
-  where i.token_hash = encode(digest(p_invite_token,'sha256'),'hex')
+  where i.token_hash = encode(extensions.digest(p_invite_token,'sha256'),'hex')
   for update;
   if not found then raise exception 'Invitation link is invalid or already used'; end if;
   if v_inv.revoked_at is not null or v_inv.accepted_at is not null then
