@@ -42,7 +42,7 @@ Still pending: selecting a dedicated Supabase project, applying all migrations i
 1. Create or select a dedicated Supabase project for Ameer Restaurants. Do not reuse other projects.
 2. Apply migrations in `supabase/migrations` in timestamp order.
 3. Configure Auth redirects and email confirmation.
-4. Deploy `supabase/functions/submit-order`, `supabase/functions/public-storefront` and `supabase/functions/platform-admin`; set `ORDER_RATE_LIMIT_SALT`, `ORDER_ALLOWED_ORIGIN`, `STOREFRONT_ALLOWED_ORIGIN` and `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
+4. Deploy `supabase/functions/submit-order`, `supabase/functions/public-storefront`, `supabase/functions/platform-admin`, `supabase/functions/platform-subscriptions` and `supabase/functions/restaurant-domains`; set `ORDER_RATE_LIMIT_SALT`, `ORDER_ALLOWED_ORIGIN`, `STOREFRONT_ALLOWED_ORIGIN`, `PLATFORM_ADMIN_ALLOWED_ORIGIN` and `RESTAURANT_DOMAINS_ALLOWED_ORIGIN`.
 5. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the frontend environment.
 6. Use only a publishable/anon key in browser code. Never expose service-role or secret keys.
 7. Review `docs/PLATFORM_ARCHITECTURE.md` and `docs/PLATFORM_ADMIN_SECURITY.md` before enabling tenant data or provisioning the first platform administrator.
