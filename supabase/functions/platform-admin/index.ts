@@ -69,26 +69,16 @@ Deno.serve(async (request: Request) => {
   }
   if (action !== "suspend" && action !== "restore") return reply(400, { error: "Unsupported action" });
 
-  const { data: restaurant, error: loadError } = await db.from("restaurants")
-    .select("id,status").eq("id", restaurantId).maybeSingle();
-  if (loadError) return reply(500, { error: "Could not load restaurant" });
-  if (!restaurant) return reply(404, { error: "Restaurant not found" });
-  if (action === "suspend" && restaurant.status === "suspended") return reply(200, { ok: true, unchanged: true });
-  if (action === "restore" && restaurant.status !== "suspended") return reply(409, { error: "Only suspended restaurants can be restored" });
-
-  const nextStatus = action === "suspend" ? "suspended" : "draft";
-  const { data: updated, error: updateError } = await db.from("restaurants")
-    .update({ status: nextStatus }).eq("id", restaurantId).eq("status", restaurant.status)
-    .select("id,status").maybeSingle();
-  if (updateError || !updated) return reply(409, { error: "Restaurant status changed; refresh and try again" });
-
-  const { error: auditError } = await db.schema("private").from("platform_admin_audit").insert({
-    actor_user_id: userId,
-    action: action === "suspend" ? "restaurant_suspended" : "restaurant_restored",
-    restaurant_id: restaurantId,
-    previous_status: restaurant.status,
-    new_status: nextStatus
+  const { data: result, error: actionError } = await db.rpc("platform_admin_set_restaurant_status", {
+    p_restaurant_id: restaurantId,
+    p_action: action,
+    p_actor_user_id: userId
   });
-  if (auditError) return reply(500, { error: "Status changed but audit logging failed; contact support" });
-  return reply(200, { ok: true, restaurant: updated });
+  if (actionError) {
+    const message = actionError.message || "Could not update restaurant status";
+    if (message.includes("not found")) return reply(404, { error: "Restaurant not found" });
+    if (message.includes("Only suspended")) return reply(409, { error: message });
+    return reply(400, { error: message });
+  }
+  return reply(200, result || { ok: true });
 });
