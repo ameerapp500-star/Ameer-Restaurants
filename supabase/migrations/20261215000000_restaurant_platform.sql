@@ -223,3 +223,58 @@ drop trigger if exists restaurant_owner_membership_protected on public.restauran
 create trigger restaurant_owner_membership_protected
 before update or delete on public.restaurant_members
 for each row execute function private.protect_owner_membership();
+
+-- Policy helper functions must bypass RLS only for the narrow membership lookup.
+-- This avoids recursive policy evaluation while exposing no membership data.
+create or replace function public.is_restaurant_member(target_restaurant uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.restaurant_members rm
+    where rm.restaurant_id = target_restaurant
+      and rm.user_id = (select auth.uid())
+  );
+$$;
+
+create or replace function public.has_restaurant_role(
+  target_restaurant uuid,
+  allowed_roles public.restaurant_member_role[]
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.restaurant_members rm
+    where rm.restaurant_id = target_restaurant
+      and rm.user_id = (select auth.uid())
+      and rm.role = any(allowed_roles)
+  );
+$$;
+
+revoke all on function public.is_restaurant_member(uuid) from public;
+revoke all on function public.has_restaurant_role(uuid, public.restaurant_member_role[]) from public;
+grant execute on function public.is_restaurant_member(uuid) to anon, authenticated;
+grant execute on function public.has_restaurant_role(uuid, public.restaurant_member_role[]) to authenticated;
+
+-- Return OLD for deletes and NEW for updates without ambiguous record CASE typing.
+create or replace function private.protect_owner_membership()
+returns trigger language plpgsql security invoker set search_path = ''
+as $$
+begin
+  if old.role = 'owner' then
+    raise exception 'The owner membership cannot be removed or downgraded';
+  end if;
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.protect_owner_membership() from public, anon, authenticated;
