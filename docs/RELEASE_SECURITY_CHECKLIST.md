@@ -1,0 +1,48 @@
+# Release security checklist
+
+This checklist records the security boundaries that must be verified before a production launch. A source-code review is not a substitute for database, browser, and deployed-function tests.
+
+## Verified in the current source review
+
+- Restaurant dashboard reads are scoped to the authenticated owner or restaurant members by migration `20261215280000_restrict_restaurant_reads_to_members.sql`.
+- Public storefront reads are routed through `public-storefront`; anonymous direct reads from restaurant/profile/menu tables are revoked.
+- Invitation tokens are stored as SHA-256 digests in the database, removed from the dashboard URL immediately after capture, and the document declares a `no-referrer` policy.
+- Staff membership writes are routed through owner-checked RPCs; invitation acceptance is the controlled insertion path.
+- Order submission recalculates prices server-side, uses idempotency keys, applies rate limits, and rechecks subscription entitlement in the database transaction.
+- Subscription assignment, plan capacity checks, and order acceptance use database-side checks and restaurant-scoped advisory locks.
+- Storage role policies restrict editors to the `items/` folder and reserve branding assets for owners/managers.
+
+## Release blockers / required verification
+
+### Image uploads
+
+- Browser-side file signatures, MIME checks, and size checks are usability checks only; they can be bypassed by a modified client.
+- Storage bucket MIME and size settings do not decode image bytes.
+- Before production, add a trusted server-side image pipeline that decodes the image, enforces pixel/dimension limits, rejects malformed or decompression-bomb inputs, re-encodes to a known safe format, and stores only the processed output.
+- Test with malformed files, truncated files, MIME/signature mismatches, oversized dimensions, and valid JPEG/PNG/WebP samples.
+
+### Custom domains
+
+- Current domain verification proves DNS TXT control, but does not itself configure hosting routing or TLS.
+- Edge Function CORS currently accepts a single configured origin. Do not enable customer custom-domain storefronts until a verified-host allowlist is designed and implemented for storefront routing and CORS.
+- The allowlist must require `status = 'verified'`, reject unverified/removed hosts, and prevent a hostname from being associated with multiple restaurants.
+- Verify domain removal/replacement, DNS changes, TLS provisioning, and cross-tenant hostname isolation before launch.
+
+### Database and authorization
+
+- Apply migrations only to a disposable Supabase project first.
+- Test RLS using separate owner, manager, editor, unrelated authenticated user, anonymous user, and service-role contexts.
+- Verify invitation acceptance after authenticated INSERT/UPDATE/DELETE on `restaurant_members` has been revoked.
+- Verify owner immutability, role changes, storage object policies, order visibility, and subscription expiry/cancellation under concurrent requests.
+- Confirm all SECURITY DEFINER functions use an empty or tightly controlled `search_path`, have explicit EXECUTE grants, and validate the authenticated actor where applicable.
+
+### Edge Functions and browser
+
+- Test CORS preflight and actual requests from the configured origin, a disallowed origin, and a non-browser client. Origin checks are not authentication; authorization and server-side validation must remain authoritative.
+- Test missing environment variables and malformed request bodies; services must fail closed.
+- Perform browser tests for storefront rendering, dashboard roles, invitations, order-to-WhatsApp flow, and admin actions.
+- Review hosting response headers (CSP, HSTS, frame protections, content-type sniffing, referrer policy) at the deployed origin; HTML meta tags do not replace all HTTP response headers.
+
+## Release gate
+
+Do not describe the platform as production-ready until the migration suite, authorization matrix, image pipeline, custom-domain routing decision, deployed Edge Function tests, and end-to-end browser tests have passed. Build/CI success alone is insufficient.
