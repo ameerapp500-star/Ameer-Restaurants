@@ -24,7 +24,10 @@ begin
   if p_ip_hash !~ '^[0-9a-f]{64}$' then
     return false;
   end if;
-  delete from private.order_rate_limits where window_bucket < now() - interval '1 day';
+  -- Prune only this restaurant's expired buckets; avoid a global delete on every checkout.
+  delete from private.order_rate_limits
+  where restaurant_id = p_restaurant_id
+    and window_bucket < now() - interval '1 day';
   v_bucket := to_timestamp(floor(extract(epoch from now()) / 600) * 600);
   insert into private.order_rate_limits (restaurant_id, ip_hash, window_bucket, request_count)
   values (p_restaurant_id, p_ip_hash, v_bucket, 1)
