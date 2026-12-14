@@ -23,7 +23,7 @@ A platform for independent restaurant websites. Each restaurant chooses a starti
 - Email account service and environment-based Supabase client initialization.
 - Owner dashboard UI for sign-in/sign-up, restaurant creation, profile editing, menu category/item entry, publication controls and order inbox/status management.
 - `/dashboard` and `/r/:slug` route integration with the three independent storefront themes.
-- Storefront cart, quantity controls and guest checkout form connected to a trusted Edge Function client helper.
+- Storefront cart and guest checkout that securely records the order, then opens WhatsApp with the order summary; customers pay cash on delivery only.
 - Trusted order Edge Function foundation with database-side price recalculation, restaurant/item/currency validation, atomic order snapshots and rate limiting; deployment and end-to-end tests remain pending.
 - Private tenant-scoped image storage migration, MIME/size validation, dashboard upload controls for restaurant logos/covers and menu item photos.
 - Public storefront Edge Function that returns only published restaurant content and short-lived signed URLs for private images.
@@ -36,7 +36,7 @@ The dashboard, authentication helpers, restaurant/menu services, `/dashboard` an
 
 Guest orders are processed by a trusted Edge Function and SQL functions that recalculate prices from the database, verify item availability and restaurant ownership, snapshot order details, and apply rate limiting. Public browser-side order inserts remain disabled. The owner dashboard includes an order inbox and status controls, but these depend on the database and order function being activated.
 
-Still pending: applying the migrations, deploying `public-storefront`, `submit-order` and `platform-admin`, bootstrapping the first platform administrator, dedicated Supabase project setup, Edge Function secrets, payments/subscriptions, and full end-to-end verification. The admin UI and server-side authorization code are committed but are not active until configured. Image upload and signed-delivery code is committed but is not active until the backend setup is completed. Committing source code does not deploy or activate backend services.
+Still pending: applying the migrations, deploying `public-storefront`, `submit-order` and `platform-admin`, bootstrapping the first platform administrator, dedicated Supabase project setup, Edge Function secrets, restaurant subscription administration, and full end-to-end verification. Customer food orders use WhatsApp handoff and cash on delivery only; online customer payments are not part of the ordering flow. The admin UI and server-side authorization code are committed but are not active until configured. Image upload and signed-delivery code is committed but is not active until the backend setup is completed. Committing source code does not deploy or activate backend services.
 
 ## Setup
 1. Create or select a dedicated Supabase project for Ameer Restaurants. Do not reuse other projects.
