@@ -44,6 +44,12 @@ export async function mountPlatformAdmin(client, root) {
         <span class="platform-status ${esc(r.status)}">${r.status==='published'?'منشور':r.status==='suspended'?'موقوف':'مسودة'}</span>
         <div class="platform-actions">${r.status==='suspended' ? `<button data-restore="${r.id}" type="button">إعادة كمسودة</button>` : `<button data-suspend="${r.id}" type="button" ${r.status==='draft'?'class="muted"':''}>إيقاف الموقع</button>`}</div>
       </article>`).join('') : '<p class="platform-empty">لا توجد مطاعم بعد.</p>'}
+      </section>
+      <section class="platform-list platform-audit"><div class="platform-list-head"><h2>سجل العمليات الإدارية</h2><small>آخر 30 عملية</small></div>
+      ${overview.audit?.length ? overview.audit.map(item => `<article class="platform-audit-row">
+        <div><strong>${item.action === 'restaurant_suspended' ? 'إيقاف مطعم' : 'إرجاع مطعم كمسودة'}</strong><a href="/r/${encodeURIComponent(item.restaurant_slug)}" target="_blank" rel="noopener">${esc(item.restaurant_name)}</a></div>
+        <small>${esc(item.previous_status)} ← ${esc(item.new_status)} · المدير ${esc(item.actor_user_id.slice(0,8))} · ${date(item.created_at)}</small>
+      </article>`).join('') : '<p class="platform-empty">لا توجد عمليات إدارية مسجلة بعد.</p>'}
       </section>`);
     root.querySelector('#platformRefresh')?.addEventListener('click', load);
     root.querySelectorAll('[data-suspend]').forEach(button => button.addEventListener('click', () => changeStatus(button.dataset.suspend, 'suspend')));
