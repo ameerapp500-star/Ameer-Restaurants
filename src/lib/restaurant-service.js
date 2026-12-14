@@ -65,6 +65,7 @@ export async function updateRestaurant(client, restaurantId, changes) {
   const allowed = ['name','description','logo_url','cover_url','template','brand_primary','brand_accent','currency','locale','phone','whatsapp','address'];
   const update = {};
   for (const key of allowed) if (Object.hasOwn(changes, key)) update[key] = changes[key];
+  for (const key of ['logo_url','cover_url']) if (Object.hasOwn(update,key) && !String(update[key] || '').trim()) update[key] = null;
   if (Object.hasOwn(update, 'name')) update.name = requireText(update.name, 'اسم المطعم', 2, 100);
   if (Object.hasOwn(update, 'template') && !TEMPLATES.has(update.template)) throw new Error('التصميم المختار غير صالح.');
   if (Object.hasOwn(update, 'currency')) { update.currency = String(update.currency).toUpperCase(); if (!CURRENCIES.has(update.currency)) throw new Error('العملة المختارة غير مدعومة.'); const existing = await client.from('menu_items').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId); if (existing.error) throw new Error(existing.error.message); if (existing.count) throw new Error('لا يمكن تغيير عملة المطعم بعد إضافة الوجبات حتى لا تتغير قيمة الأسعار.'); }
