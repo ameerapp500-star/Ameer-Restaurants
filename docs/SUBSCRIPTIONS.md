@@ -29,6 +29,11 @@
 - Platform administrators can edit existing plans in the dashboard; the restaurant dashboard displays the current plan/status and period end for each selected restaurant.
 - `public-storefront` and `submit-order` verify that the restaurant still has a current subscription, so an expired plan stops public browsing and new orders.
 
+## Additional transaction safeguards
+
+- `20261215250000_atomic_trial_assignment.sql` adds a dedicated service-role-only trial RPC. It locks per restaurant, marks already-ended periods expired with an audit event, and refuses to overwrite any still-current trial, active, or past-due subscription. The Edge Function no longer relies on the 500-row overview response to decide whether a trial can be assigned.
+- `20261215260000_enforce_subscription_on_order_insert.sql` adds a database trigger that rechecks current subscription entitlement inside the order transaction, using the same per-restaurant advisory lock as subscription changes. This supplements the Edge Function precheck.
+
 ## Still pending
 1. Deploy the `platform-subscriptions` Edge Function and configure `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
 2. Apply all migrations in order to a dedicated Ameer Restaurants Supabase project.
