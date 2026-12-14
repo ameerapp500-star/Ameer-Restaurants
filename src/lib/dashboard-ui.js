@@ -60,7 +60,8 @@ export async function mountDashboard(client, root) {
       const button = form.querySelector('button[type="submit"]');
       button.disabled = true;
       try {
-        restaurantDomain = await registerRestaurantDomain(client, activeRestaurant.id, new FormData(form).get('hostname'));
+        await registerRestaurantDomain(client, activeRestaurant.id, new FormData(form).get('hostname'));
+        restaurantDomain = await getRestaurantDomain(client, activeRestaurant.id);
         status('تم تسجيل الدومين. أضف سجل TXT الظاهر أدناه حتى نتحقق من الملكية.');
         root.querySelector('#dashEditorContent').innerHTML = domainView();
         bindDomainControls();
