@@ -16,6 +16,31 @@ async function validateImage(file) {
   if (!isJpeg && !isPng && !isWebp) throw new Error('محتوى الملف لا يطابق نوع الصورة المحدد.');
 }
 
+async function prepareImageForUpload(file) {
+  if (typeof createImageBitmap !== 'function') return file;
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / bitmap.width, 1600 / bitmap.height);
+    if (scale === 1 && file.type === 'image/webp') return file;
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d', { alpha: true });
+    if (!context) return file;
+    context.drawImage(bitmap, 0, 0, width, height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.82));
+    if (!blob) return file;
+    return new File([blob], 'restaurant-image.webp', { type: 'image/webp', lastModified: Date.now() });
+  } catch {
+    return file;
+  } finally {
+    bitmap?.close?.();
+  }
+}
+
 export async function uploadRestaurantAsset(client, { restaurantId, kind, file, menuItemId = null }) {
   if (!client?.functions?.invoke) throw new Error('خدمة معالجة الصور غير مهيأة بعد.');
   if (!/^[0-9a-f-]{36}$/i.test(String(restaurantId || ''))) throw new Error('معرّف المطعم غير صالح.');
@@ -24,12 +49,14 @@ export async function uploadRestaurantAsset(client, { restaurantId, kind, file, 
     throw new Error('احفظ الوجبة أولاً ثم ارفع صورتها.');
   }
   await validateImage(file);
+  const preparedFile = await prepareImageForUpload(file);
+  if (preparedFile.size > MAX_IMAGE_BYTES) throw new Error('الصورة بعد تجهيزها أكبر من 5 ميغابايت.');
 
   const form = new FormData();
   form.append('restaurant_id', restaurantId);
   form.append('kind', kind);
   if (menuItemId) form.append('menu_item_id', menuItemId);
-  form.append('file', file, file.name || 'restaurant-image');
+  form.append('file', preparedFile, preparedFile.name || 'restaurant-image.webp');
 
   const { data, error } = await client.functions.invoke('process-restaurant-image', { body: form });
   if (error) throw new Error(error.message || 'تعذرت معالجة الصورة على الخادم.');
