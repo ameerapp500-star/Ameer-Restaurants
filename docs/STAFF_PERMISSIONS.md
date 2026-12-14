@@ -23,7 +23,7 @@
 - Membership listing, role changes and removal are exposed through owner-only RPCs that verify the authenticated owner in the database. Direct INSERT/UPDATE/DELETE grants on `restaurant_members` are revoked from browser users; invitation acceptance is the controlled insertion path. The original owner cannot be changed or removed.
 - Owners can create a seven-day, single-use invitation link for a specific email and role, copy it, and send it manually by email or WhatsApp. The database stores only a SHA-256 token digest; acceptance requires a signed-in account with a confirmed email matching the invitation. Owners can revoke pending invitations. The platform does not send the invitation email automatically. The dashboard removes the token from the address bar immediately after capturing it, and the app sets a `no-referrer` policy so invitation URLs are not sent as referrer data to loaded resources.
 - The original owner identity is immutable and a restaurant cannot have a second owner membership.
-- Storage policies mirror the role matrix: owners and managers can manage restaurant branding assets and menu-item images; editors can upload, replace and remove menu-item images only.
+- New image uploads and replacements go only through the authenticated `process-restaurant-image` Edge Function: owners/managers may upload branding and menu images; editors may upload menu images only. Authenticated direct Storage INSERT/UPDATE is disabled. Direct object deletion remains scoped: owners/managers can delete branding/menu assets; editors can delete menu-item assets only.
 
 ## Pending work
 
