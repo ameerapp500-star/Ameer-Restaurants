@@ -18,6 +18,7 @@ set search_path = ''
 as $$
 declare
   v_subscription_id uuid;
+  v_current_subscription_id uuid;
   v_start timestamptz;
   v_end timestamptz;
 begin
@@ -43,13 +44,14 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended(p_restaurant_id::text, 0));
 
-  if exists (
-    select 1
-    from private.restaurant_subscriptions s
-    where s.restaurant_id = p_restaurant_id
-      and s.status in ('trialing','active','past_due')
-    for update
-  ) then
+  select s.id into v_current_subscription_id
+  from private.restaurant_subscriptions s
+  where s.restaurant_id = p_restaurant_id
+    and s.status in ('trialing','active','past_due')
+  limit 1
+  for update;
+
+  if v_current_subscription_id is not null then
     raise exception 'Restaurant already has a current subscription';
   end if;
 
