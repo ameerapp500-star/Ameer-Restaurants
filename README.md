@@ -16,13 +16,15 @@ A platform for independent restaurant websites. Each restaurant chooses a starti
 ## Repository foundation
 - Responsive Arabic RTL marketing page and three neutral template previews.
 - Initial multi-tenant PostgreSQL schema in `supabase/migrations`.
-- Restaurant owner/member roles and row-level security policies.
+- Restaurant owner/member roles, row-level security, automatic owner bootstrap and ownership protections.
+- Email authentication service helpers and tenant-scoped restaurant/menu data services.
+- Public storefront renderer with responsive Signature, Minimal and Vibrant theme styling.
 - Restaurant slug normalization and reserved-route validation.
 - Environment variable template in `.env.example`.
 - Platform architecture and delivery roadmap in `docs/`.
 
 ## Not live yet
-This repository is not connected to a dedicated Supabase project. Real authentication, tenant onboarding, restaurant dashboard, image storage, public storefront publishing, secure order processing, platform-admin tools, payments and subscriptions still require implementation and end-to-end verification.
+This repository is not connected to a dedicated Supabase project. The authentication and data-service modules plus the public storefront renderer are now present as integration-ready code, but they are not wired into the marketing-page entry point and are not live. A dedicated Supabase project, pinned client dependency, auth screens, onboarding/dashboard UI, tenant-scoped image storage, server-side order processing, platform-admin tools, payments and subscriptions still require implementation and end-to-end verification.
 
 The order tables are present, but public order writes are intentionally disabled until trusted server-side price validation and abuse protection are implemented. Do not use the initial schema as a production checkout.
 
