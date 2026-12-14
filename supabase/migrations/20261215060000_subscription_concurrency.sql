@@ -57,9 +57,9 @@ begin
     returning id into v_id;
   else
     update private.restaurant_subscriptions
-    set plan_id = p_plan_id, status = p_status,
+    set plan_id = p_plan_id, status = p_status, starts_at = p_period_start,
         current_period_start = p_period_start, current_period_end = p_period_end,
-        updated_at = now()
+        cancel_at_period_end = false, updated_at = now()
     where id = v_id;
   end if;
 
