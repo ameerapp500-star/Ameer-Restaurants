@@ -23,7 +23,8 @@ A platform for independent restaurant websites. Each restaurant chooses a starti
 - Email account service and environment-based Supabase client initialization.
 - Owner dashboard UI for sign-in/sign-up, restaurant creation, profile editing, menu category/item entry and publication preflight.
 - `/dashboard` and `/r/:slug` route integration with the three independent storefront themes.
-- Trusted order Edge Function foundation with database-side price validation and rate limiting; frontend invocation helper is ready, but cart/checkout UI and deployment are still pending.
+- Storefront cart, quantity controls and guest checkout form connected to a trusted Edge Function client helper.
+- Trusted order Edge Function foundation with database-side price recalculation, restaurant/item/currency validation, atomic order snapshots and rate limiting; deployment and end-to-end tests remain pending.
 - Environment variable template in `.env.example`.
 - Platform architecture and delivery roadmap in `docs/`.
 
