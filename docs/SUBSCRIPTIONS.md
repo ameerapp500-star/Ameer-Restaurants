@@ -21,6 +21,8 @@
 - `20261215060000_subscription_concurrency.sql` serializes changes per restaurant to avoid concurrent creation races.
 - `20261215080000_enforce_restaurant_entitlements.sql` enforces menu and staff limits in database triggers, checks existing usage before assigning a plan, requires an active/trial subscription before publishing, and provides a service-role-only subscription validity check.
 - `20261215100000_owner_subscription_status.sql` exposes only the signed-in user's restaurant subscription summary through an authenticated RPC; restaurant dashboards never query the private subscription tables directly.
+- `20261215110000_subscription_cancellation.sql` adds an admin-only operation to schedule cancellation at the end of the current period. Access remains until the period expires; the action is audited and does not mark a subscription paid or cancel it immediately.
+- The platform subscription dashboard exposes this scheduled-cancellation action only for current subscriptions.
 - Platform administrators can edit existing plans in the dashboard; the restaurant dashboard displays the current plan/status and period end for each selected restaurant.
 - `public-storefront` and `submit-order` verify that the restaurant still has a current subscription, so an expired plan stops public browsing and new orders.
 
