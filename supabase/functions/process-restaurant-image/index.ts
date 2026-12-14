@@ -117,9 +117,11 @@ async function readBoundedBody(request: Request, maximum: number) {
 
 function allowedPreviousPath(path: unknown, restaurantId: string, kind: string, menuItemId: string | null) {
   if (typeof path !== "string") return false;
-  if (kind === "logo") return path.startsWith(restaurantId + "/logo/");
-  if (kind === "cover") return path.startsWith(restaurantId + "/cover/");
-  return !!menuItemId && path.startsWith(restaurantId + "/items/" + menuItemId + "/");
+  const objectId = "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
+  const file = objectId + "\\.(?:jpg|jpeg|png|webp)";
+  if (kind === "logo") return new RegExp("^" + restaurantId + "/logo/" + file + "$", "i").test(path);
+  if (kind === "cover") return new RegExp("^" + restaurantId + "/cover/" + file + "$", "i").test(path);
+  return !!menuItemId && new RegExp("^" + restaurantId + "/items/" + menuItemId + "/" + file + "$", "i").test(path);
 }
 
 Deno.serve(async (request: Request) => {
