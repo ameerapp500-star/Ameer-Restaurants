@@ -12,6 +12,14 @@
 - Restaurant and menu-item records store object paths, with database checks requiring each path to begin with its owning restaurant UUID.
 - Menu item updates are additionally constrained by both item ID and restaurant ID in the client service.
 
+## Upload validation boundary
+
+- The browser currently checks the declared MIME type, file size and a short file-signature prefix before upload. These checks improve user feedback but are client-side and can be bypassed by a modified client.
+- The Storage bucket's allowed MIME types and size limit are additional controls over upload metadata and object size; they do not decode the file or prove that its bytes are a safe, valid image.
+- There is currently no server-side image decoder/re-encoder or malware/content scanner in this repository. Do not describe the existing upload path as server-side content validation.
+- Before treating arbitrary customer uploads as production-hardened, add a trusted server-side image-processing path that decodes supported formats, enforces pixel/dimension limits, re-encodes to a known-safe format, and stores only the normalized output. Keep service-role credentials exclusively on the server.
+- Until that work is implemented and tested, treat the browser signature check as a convenience check, not a security boundary.
+
 ## Public delivery
 - The `public-storefront` Edge Function reads only published restaurants, visible categories and non-hidden items.
 - It signs only object paths beginning with the selected restaurant UUID.
