@@ -1,4 +1,7 @@
+create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
+-- Earlier migrations may have installed pgcrypto in public; normalize its location.
+alter extension pgcrypto set schema extensions;
 
 -- Private, single-use staff invitations. The raw token is returned once to the owner;
 -- only its SHA-256 digest is stored.
