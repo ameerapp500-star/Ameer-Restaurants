@@ -34,3 +34,11 @@
 .dash-staff-row .dash-danger{border:1px solid #754b43;background:transparent;color:#e6a69a;padding:9px 12px;border-radius:8px}
 .dash-staff-row button:disabled{opacity:.55;cursor:wait}
 @media(max-width:560px){.dash-staff{padding:15px}.dash-staff-row{align-items:stretch}.dash-staff-identity{flex-basis:100%}.dash-staff-row select,.dash-staff-row button{flex:1}}
+
+.dash-staff-invite{display:grid;grid-template-columns:minmax(0,1fr) 170px auto;align-items:end;gap:10px;padding:16px 0 20px;border-bottom:1px solid #514532}
+.dash-staff-invite label,.dash-invite-link label{display:grid;gap:7px;color:#c9c0b4;font-size:12px}
+.dash-staff-invite input,.dash-staff-invite select,.dash-invite-link input{min-width:0;width:100%;background:#11110f;border:1px solid #51483d;padding:10px;color:#f4eee5;font:inherit;border-radius:7px}
+.dash-invite-link{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;padding:14px 0;border-bottom:1px solid #514532}
+.dash-invite-link input{font-size:11px;direction:ltr;text-align:left}
+.dash-staff h4{margin:18px 0 8px;color:#e7d4b5;font-size:13px}
+@media(max-width:650px){.dash-staff-invite,.dash-invite-link{grid-template-columns:1fr}.dash-staff-invite button,.dash-invite-link button{width:100%}}
