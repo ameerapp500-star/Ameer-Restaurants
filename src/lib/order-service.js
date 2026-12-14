@@ -4,14 +4,18 @@ export async function submitGuestOrder(client, {
   restaurantSlug,
   customerName,
   customerPhone,
+  customer_name,
+  customer_phone,
   deliveryAddress = '',
+  delivery_address,
   notes = '',
   items
 }) {
   if (!client?.functions?.invoke) throw new Error('خدمة الطلبات غير مهيأة.');
   const slug = String(restaurantSlug || '').trim().toLowerCase();
-  const name = String(customerName || '').trim();
-  const phone = String(customerPhone || '').trim();
+  const name = String(customerName || customer_name || '').trim();
+  const phone = String(customerPhone || customer_phone || '').trim();
+  const address = String(deliveryAddress || delivery_address || '').trim();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error('رابط المطعم غير صالح.');
   if (name.length < 2 || name.length > 100) throw new Error('اكتب اسماً صحيحاً.');
   if (phone.length < 5 || phone.length > 30) throw new Error('اكتب رقم هاتف صحيحاً.');
@@ -31,7 +35,7 @@ export async function submitGuestOrder(client, {
       restaurant_slug: slug,
       customer_name: name,
       customer_phone: phone,
-      delivery_address: String(deliveryAddress || '').trim().slice(0,500),
+      delivery_address: address.slice(0,500),
       notes: String(notes || '').trim().slice(0,1000),
       items: normalizedItems
     }
