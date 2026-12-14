@@ -120,6 +120,9 @@ export async function saveMenuItem(client, restaurantId, item) {
   await currentUser(client);
   const price = Number(item.price_minor);
   if (!Number.isSafeInteger(price) || price < 0) throw new Error('السعر يجب أن يكون رقماً صحيحاً غير سالب.');
+  const restaurant = unwrap(await client.from('restaurants').select('currency').eq('id', restaurantId).single());
+  const selectedCurrency = String(item.currency || restaurant.currency).toUpperCase();
+  if (selectedCurrency !== restaurant.currency) throw new Error('عملة الوجبة يجب أن تطابق عملة المطعم.');
   const payload = {
     restaurant_id: restaurantId,
     category_id: requireText(item.category_id, 'القسم', 1, 80),
@@ -127,7 +130,7 @@ export async function saveMenuItem(client, restaurantId, item) {
     description: String(item.description || '').trim().slice(0, 1000),
     image_url: item.image_url || null,
     price_minor: price,
-    currency: String(item.currency || 'IQD').toUpperCase(),
+    currency: selectedCurrency,
     status: ['available','sold_out','hidden'].includes(item.status) ? item.status : 'available',
     sort_order: Number.isInteger(item.sort_order) ? item.sort_order : 0
   };
