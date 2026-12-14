@@ -127,6 +127,7 @@ export async function mountPlatformAdmin(client, root) {
       try {
         const form = event.currentTarget; const raw = Object.fromEntries(new FormData(form));
         await saveSubscriptionPlan(client, {
+          ...(raw.id ? { id: raw.id } : {}),
           name: raw.name, code: raw.code, description: raw.description || '',
           billing_interval: raw.billing_interval, currency: raw.currency,
           price_minor: Number(raw.price_minor),
