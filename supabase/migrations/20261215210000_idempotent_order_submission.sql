@@ -305,7 +305,8 @@ $$; then
     'subtotal_minor', v_subtotal::bigint,
     'total_minor', v_subtotal::bigint,
     'items', v_order_items,
-    'status', 'new'
+    'status', 'new',
+    'idempotent_replay', false
   );
 end;
 $$;
