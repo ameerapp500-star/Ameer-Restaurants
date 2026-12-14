@@ -13,6 +13,7 @@
 - Dashboard upload controls for restaurant logos, covers and saved menu-item photos.
 - Public storefront Edge Function that returns published content and expiring signed URLs from the private media bucket.
 - Restricted platform operator console with database-backed role verification, aggregate metrics, restaurant moderation, recent audit history and atomic audit logging.
+- Subscription administration foundation: editable plans, controlled trials, subscription overview and event history, automatic expiry routine, database-enforced menu/staff limits, subscription-gated publishing/storefront/orders, and a user-scoped subscription summary in each restaurant dashboard.
 - Security and architecture documentation.
 
 ## Remaining milestones
