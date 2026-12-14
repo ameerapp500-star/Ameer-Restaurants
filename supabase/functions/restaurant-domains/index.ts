@@ -24,7 +24,7 @@ Deno.serve(async (request: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !anonKey || !serviceKey) return reply(503, { error: "Domain verification service is not configured" });
 
-  const token = request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return reply(401, { error: "Authentication required" });
   const auth = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: userData, error: userError } = await auth.auth.getUser(token);
@@ -64,7 +64,7 @@ Deno.serve(async (request: Request) => {
   }
   const found = (dns?.Answer || []).some((answer: any) => {
     if (Number(answer.type) !== 16 || typeof answer.data !== "string") return false;
-    const value = answer.data.replace(/"/g, "").replace(/\\s+/g, "");
+    const value = answer.data.replace(/"/g, "").replace(/\s+/g, "");
     return value === domain.verification_token;
   });
   if (!found) return reply(409, {
