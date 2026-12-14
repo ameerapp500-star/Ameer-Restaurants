@@ -6,6 +6,7 @@ create table if not exists private.order_rate_limits (
   request_count integer not null default 0 check (request_count between 0 and 5),
   primary key (restaurant_id, ip_hash, window_bucket)
 );
+create index if not exists order_rate_limits_window_idx on private.order_rate_limits(window_bucket);
 
 create or replace function public.consume_order_rate_limit(
   p_restaurant_id uuid,
@@ -23,6 +24,7 @@ begin
   if p_ip_hash !~ '^[0-9a-f]{64}$' then
     return false;
   end if;
+  delete from private.order_rate_limits where window_bucket < now() - interval '1 day';
   v_bucket := to_timestamp(floor(extract(epoch from now()) / 600) * 600);
   insert into private.order_rate_limits (restaurant_id, ip_hash, window_bucket, request_count)
   values (p_restaurant_id, p_ip_hash, v_bucket, 1)
@@ -90,7 +92,8 @@ begin
 
   select * into v_restaurant
   from public.restaurants
-  where slug = p_restaurant_slug and status = 'published';
+  where slug = p_restaurant_slug and status = 'published'
+  for share;
   if not found then
     raise exception 'Restaurant is not available';
   end if;
@@ -111,7 +114,8 @@ begin
     where id = (v_item->>'menu_item_id')::uuid
       and restaurant_id = v_restaurant.id
       and status = 'available'
-      and currency = v_restaurant.currency;
+      and currency = v_restaurant.currency
+    for share;
     if not found then
       raise exception 'An item is unavailable or does not belong to this restaurant';
     end if;
