@@ -1,3 +1,22 @@
+-- Server-only check used by public storefront and order endpoints.
+create or replace function public.restaurant_has_current_subscription(target_restaurant uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1
+    from private.restaurant_subscriptions s
+    where s.restaurant_id = target_restaurant
+      and s.status in ('trialing','active')
+      and (s.current_period_end is null or s.current_period_end > now())
+  );
+$;
+revoke all on function public.restaurant_has_current_subscription(uuid) from public, anon, authenticated;
+grant execute on function public.restaurant_has_current_subscription(uuid) to service_role;
+
 -- Enforce restaurant plan limits in the database, not only in browser UI.
 -- Restaurants may prepare a draft menu before a trial/plan is assigned, but
 -- publishing requires a current trialing or active subscription.
