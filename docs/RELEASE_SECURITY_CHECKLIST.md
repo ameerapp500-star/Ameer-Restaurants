@@ -19,6 +19,7 @@ This checklist records the security boundaries that must be verified before a pr
 
 - A server-side processor now authenticates the caller, checks the current restaurant role, validates JPEG/PNG/WebP dimensions before decoding, enforces byte/pixel/edge limits, and re-encodes accepted images as WebP.
 - Configure `IMAGE_PROCESSOR_ALLOWED_ORIGIN` to the exact dashboard origin and deploy `process-restaurant-image` before enabling uploads. Never expose the service-role key to the browser.
+- Hosted Edge Functions have a 2-second CPU budget; verify real upload metrics and watch for resource-limit (`546`) responses. If processing exceeds the budget, move the image transform to a dedicated worker.
 - Runtime tests remain required for malformed/truncated files, MIME/signature mismatches, animated inputs, oversized dimensions, valid samples, role separation, failed database updates, and object cleanup. Verify direct authenticated Storage INSERT/UPDATE attempts fail while the Edge Function can store normalized output.
 
 ### Custom domains
