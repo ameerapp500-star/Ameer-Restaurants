@@ -49,7 +49,9 @@ Deno.serve(async (request: Request) => {
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   if (request.method === "GET") {
-    const [plans, subscriptions] = await Promise.all([
+    const expiry = await db.rpc("platform_expire_ended_subscriptions");
+    if (expiry.error) return reply(500, { error: "Could not refresh expired subscriptions" });
+    const [plans, subscriptions, events] = await Promise.all([
       db.from("subscription_plans").select("*").order("sort_order").order("created_at", { ascending: false }),
       db.rpc("platform_list_subscription_overview"),
       db.rpc("platform_list_subscription_events")
