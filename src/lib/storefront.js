@@ -32,6 +32,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
 
     const itemMap = new Map(items.map(item => [item.id, item]));
     const cart = new Map();
+    let pendingOrderKey = null;
     const cartModal = root.querySelector('#storeCartModal');
     const cartLines = root.querySelector('#storeCartLines');
     function cartTotal() {
@@ -50,17 +51,18 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     }
     root.addEventListener('click', event => {
       const add=event.target.closest('[data-add-item]');
-      if(add){const id=add.dataset.addItem;const current=cart.get(id)||0;if(current>=50){add.textContent='الحد الأقصى 50';return;}cart.set(id,current+1);renderCart();add.textContent='أُضيفت ✓';window.setTimeout(()=>{if(add.isConnected)add.textContent='أضف للسلة +';},900);return;}
+      if(add){pendingOrderKey=null;const id=add.dataset.addItem;const current=cart.get(id)||0;if(current>=50){add.textContent='الحد الأقصى 50';return;}cart.set(id,current+1);renderCart();add.textContent='أُضيفت ✓';window.setTimeout(()=>{if(add.isConnected)add.textContent='أضف للسلة +';},900);return;}
       const plus=event.target.closest('[data-cart-plus]');
       const minus=event.target.closest('[data-cart-minus]');
       const remove=event.target.closest('[data-cart-remove]');
-      if(plus){const id=plus.dataset.cartPlus;const current=cart.get(id)||0;if(current<50)cart.set(id,current+1);renderCart();}
-      if(minus){const id=minus.dataset.cartMinus;const next=(cart.get(id)||0)-1;if(next<1)cart.delete(id);else cart.set(id,next);renderCart();}
-      if(remove){cart.delete(remove.dataset.cartRemove);renderCart();}
+      if(plus){pendingOrderKey=null;const id=plus.dataset.cartPlus;const current=cart.get(id)||0;if(current<50)cart.set(id,current+1);renderCart();}
+      if(minus){pendingOrderKey=null;const id=minus.dataset.cartMinus;const next=(cart.get(id)||0)-1;if(next<1)cart.delete(id);else cart.set(id,next);renderCart();}
+      if(remove){pendingOrderKey=null;cart.delete(remove.dataset.cartRemove);renderCart();}
     });
     root.querySelector('#storeOpenCart').addEventListener('click',()=>{cartModal.hidden=false;});
     root.querySelector('#storeCloseCart').addEventListener('click',()=>{cartModal.hidden=true;});
     cartModal.addEventListener('click',event=>{if(event.target===cartModal)cartModal.hidden=true;});
+    root.querySelector('#storeCheckout').addEventListener('input',()=>{pendingOrderKey=null;});
     root.querySelector('#storeCheckout').addEventListener('submit',async event=>{
       event.preventDefault();
       const form=event.currentTarget;
@@ -71,7 +73,9 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       try{
         const details=Object.fromEntries(new FormData(form));
         const orderItems=[...cart.entries()].map(([id,quantity])=>({menu_item_id:id,quantity}));
-        const order=await submitGuestOrder(client,{restaurantSlug:slug,...details,items:orderItems});
+        pendingOrderKey ||= crypto.randomUUID();
+        const order=await submitGuestOrder(client,{restaurantSlug:slug,...details,items:orderItems,idempotencyKey:pendingOrderKey});
+        pendingOrderKey=null;
         const lines=Array.isArray(order.items)&&order.items.length?order.items.map(item=>`• ${item.name} × ${item.quantity} — ${money(item.line_total_minor,order.currency || restaurant.currency)}`).join('\n'):orderItems.map(({menu_item_id,quantity})=>`• ${itemMap.get(menu_item_id)?.name || 'وجبة'} × ${quantity}`).join('\n');
         const total=money(order.total_minor ?? cartTotal(),order.currency || restaurant.currency);
         const message=[
