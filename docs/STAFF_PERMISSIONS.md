@@ -21,11 +21,11 @@
 - Authenticated clients receive column-level UPDATE permission for orders.status only. They cannot use the normal client API to edit customer details, order totals, delivery fees, or timestamps.
 - Editors can read order information but cannot update an order.
 - Membership listing, role changes and removal are exposed through an owner-only dashboard screen and owner-scoped RPC/RLS policies. The original owner cannot be changed or removed.
-- New staff invitations by email are not implemented yet; the current screen manages accounts that already have restaurant membership.
+- Owners can create a seven-day, single-use invitation link for a specific email and role, copy it, and send it manually by email or WhatsApp. The database stores only a SHA-256 token digest; acceptance requires a signed-in account with a confirmed email matching the invitation. Owners can revoke pending invitations. The platform does not send the invitation email automatically.
 - The original owner identity is immutable and a restaurant cannot have a second owner membership.
 
 ## Pending work
 
-- Add secure owner-triggered invitations by email, with expiring invitation records and acceptance checks.
+- Add optional automatic invitation email delivery after selecting and configuring an email provider; current invitation links are shared manually.
 - Add secure owner-triggered invitations by email, with expiring invitation records and acceptance checks.
 - Test role isolation using separate owner, manager, editor and unrelated accounts against a live Supabase project.
