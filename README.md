@@ -18,7 +18,7 @@ A platform for independent restaurant websites. Every restaurant starts from one
 - Initial multi-tenant PostgreSQL schema in `supabase/migrations`.
 - Restaurant owner/member roles, row-level security, automatic owner bootstrap and ownership protections.
 - Email authentication service helpers and tenant-scoped restaurant/menu data services.
-- Public storefront renderer with responsive Signature, Minimal and Vibrant theme styling.
+- Public storefront renderer with the single responsive Ameer Signature template.
 - Restaurant slug normalization and reserved-route validation.
 - Email account service and environment-based Supabase client initialization.
 - Owner dashboard UI for sign-in/sign-up, restaurant creation, profile editing, menu category/item entry, item editing, price/availability changes, item deletion, publication controls and order inbox/status management.
