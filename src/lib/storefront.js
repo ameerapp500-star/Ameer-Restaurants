@@ -1,6 +1,7 @@
 import './storefront.css';
 import { getRestaurantSlugFromPath } from './tenant.js';
 import { getPublicStorefront } from './restaurant-service.js';
+import { submitGuestOrder } from './order-service.js';
 
 export async function renderRestaurantRoute({ client, root = document.querySelector('#app'), pathname = window.location.pathname }) {
   const slug = getRestaurantSlugFromPath(pathname);
@@ -15,13 +16,66 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     }
     const { restaurant, categories, items } = data;
     const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-    const money = (value, currency) => { const locale = restaurant.locale === 'en' ? 'en' : 'ar-IQ'; const formatter = new Intl.NumberFormat(locale, { style: 'currency', currency }); const digits = formatter.resolvedOptions().maximumFractionDigits; return formatter.format(Number(value || 0) / (10 ** digits)); };
+    const money = (value, currency) => {
+      const locale = restaurant.locale === 'en' ? 'en' : 'ar-IQ';
+      const formatter = new Intl.NumberFormat(locale, { style: 'currency', currency });
+      const digits = formatter.resolvedOptions().maximumFractionDigits;
+      return formatter.format(Number(value || 0) / (10 ** digits));
+    };
     const categorySections = categories.map(category => {
       const categoryItems = items.filter(item => item.category_id === category.id);
       if (!categoryItems.length) return '';
-      return `<section class="store-category"><h2>${safe(category.name)}</h2><p>${safe(category.description)}</p><div class="store-items">${categoryItems.map(item => `<article class="store-item">${item.image_url ? `<img loading="lazy" src="${safe(item.image_url)}" alt="${safe(item.name)}">` : ''}<div><h3>${safe(item.name)}</h3><p>${safe(item.description)}</p><strong>${money(item.price_minor, item.currency)}</strong>${item.status === 'sold_out' ? '<small>نفدت الكمية</small>' : ''}</div></article>`).join('')}</div></section>`;
+      return `<section class="store-category"><h2>${safe(category.name)}</h2><p>${safe(category.description)}</p><div class="store-items">${categoryItems.map(item => `<article class="store-item">${item.image_url ? `<img loading="lazy" src="${safe(item.image_url)}" alt="${safe(item.name)}">` : ''}<div class="store-item-info"><h3>${safe(item.name)}</h3><p>${safe(item.description)}</p><strong>${money(item.price_minor, item.currency)}</strong>${item.status === 'sold_out' ? '<small>نفدت الكمية</small>' : `<button class="store-add" type="button" data-add-item="${safe(item.id)}">أضف للسلة +</button>`}</div></article>`).join('')}</div></section>`;
     }).join('');
-    root.innerHTML = `<main class="restaurant-site theme-${safe(restaurant.template)}" dir="${restaurant.locale === 'en' ? 'ltr' : 'rtl'}" style="--restaurant-primary:${safe(restaurant.brand_primary)};--restaurant-accent:${safe(restaurant.brand_accent)}"><header class="restaurant-header">${restaurant.logo_url ? `<img src="${safe(restaurant.logo_url)}" alt="">` : ''}<div><h1>${safe(restaurant.name)}</h1><p>${safe(restaurant.description)}</p></div></header>${restaurant.cover_url ? `<img class="restaurant-cover" src="${safe(restaurant.cover_url)}" alt="">` : ''}<nav class="restaurant-nav"><a href="#menu">القائمة</a>${restaurant.phone ? `<a href="tel:${safe(restaurant.phone)}">اتصل بنا</a>` : ''}${restaurant.whatsapp ? `<a href="https://wa.me/${safe(restaurant.whatsapp.replace(/\\D/g,''))}" target="_blank" rel="noopener">واتساب</a>` : ''}</nav><div id="menu" class="restaurant-menu">${categorySections || '<p>قائمة الطعام قيد التجهيز.</p>'}</div><footer>Powered by Ameer Restaurants</footer></main>`;
+    root.innerHTML = `<main class="restaurant-site theme-${safe(restaurant.template)}" dir="${restaurant.locale === 'en' ? 'ltr' : 'rtl'}" style="--restaurant-primary:${safe(restaurant.brand_primary)};--restaurant-accent:${safe(restaurant.brand_accent)}"><header class="restaurant-header">${restaurant.logo_url ? `<img src="${safe(restaurant.logo_url)}" alt="">` : ''}<div><h1>${safe(restaurant.name)}</h1><p>${safe(restaurant.description)}</p></div></header>${restaurant.cover_url ? `<img class="restaurant-cover" src="${safe(restaurant.cover_url)}" alt="">` : ''}<nav class="restaurant-nav"><a href="#menu">القائمة</a>${restaurant.phone ? `<a href="tel:${safe(restaurant.phone)}">اتصل بنا</a>` : ''}${restaurant.whatsapp ? `<a href="https://wa.me/${safe(restaurant.whatsapp.replace(/\\D/g,''))}" target="_blank" rel="noopener">واتساب</a>` : ''}</nav><div id="menu" class="restaurant-menu">${categorySections || '<p>قائمة الطعام قيد التجهيز.</p>'}</div><footer>Powered by Ameer Restaurants</footer><div class="store-cart-bar"><span>سلتك: <b id="storeCartCount">0</b> وجبة · <strong id="storeCartTotal">${money(0,restaurant.currency)}</strong></span><button id="storeOpenCart" type="button">عرض السلة وإكمال الطلب</button></div><section class="store-cart-modal" id="storeCartModal" hidden><div class="store-cart-card"><button type="button" id="storeCloseCart" class="store-cart-close" aria-label="إغلاق">×</button><h2>سلة الطلب</h2><div id="storeCartLines"></div><div class="store-cart-total">المجموع: <strong id="storeModalTotal"></strong></div><form id="storeCheckout"><label>الاسم<input name="customer_name" required minlength="2" maxlength="100"></label><label>رقم الهاتف<input name="customer_phone" required minlength="5" maxlength="30" type="tel"></label><label>عنوان التوصيل<textarea name="delivery_address" maxlength="500"></textarea></label><label>ملاحظات<textarea name="notes" maxlength="1000"></textarea></label><button class="store-checkout-submit" type="submit">تأكيد وإرسال الطلب</button><p id="storeCheckoutResult" role="status"></p></form><small>يُعاد احتساب الأسعار والتوفر من قاعدة بيانات المطعم عند إرسال الطلب.</small></div></section></main>`;
+
+    const itemMap = new Map(items.map(item => [item.id, item]));
+    const cart = new Map();
+    const cartModal = root.querySelector('#storeCartModal');
+    const cartLines = root.querySelector('#storeCartLines');
+    function cartTotal() {
+      return [...cart.entries()].reduce((sum,[id,qty]) => sum + Number(itemMap.get(id)?.price_minor || 0) * qty, 0);
+    }
+    function renderCart() {
+      const count = [...cart.values()].reduce((sum,qty)=>sum+qty,0);
+      root.querySelector('#storeCartCount').textContent = String(count);
+      root.querySelector('#storeCartTotal').textContent = money(cartTotal(),restaurant.currency);
+      root.querySelector('#storeModalTotal').textContent = money(cartTotal(),restaurant.currency);
+      cartLines.innerHTML = [...cart.entries()].map(([id,qty]) => {
+        const item=itemMap.get(id);
+        return `<article class="store-cart-line"><span><b>${safe(item.name)}</b><small>${money(item.price_minor,item.currency)} × ${qty}</small></span><div><button type="button" data-cart-minus="${safe(id)}">−</button><b>${qty}</b><button type="button" data-cart-plus="${safe(id)}">+</button><button type="button" data-cart-remove="${safe(id)}" aria-label="حذف">×</button></div></article>`;
+      }).join('') || '<p>السلة فارغة حالياً.</p>';
+      root.querySelector('#storeOpenCart').disabled = count === 0;
+    }
+    root.addEventListener('click', event => {
+      const add=event.target.closest('[data-add-item]');
+      if(add){const id=add.dataset.addItem;cart.set(id,(cart.get(id)||0)+1);renderCart();add.textContent='أُضيفت ✓';window.setTimeout(()=>{if(add.isConnected)add.textContent='أضف للسلة +';},900);return;}
+      const plus=event.target.closest('[data-cart-plus]');
+      const minus=event.target.closest('[data-cart-minus]');
+      const remove=event.target.closest('[data-cart-remove]');
+      if(plus){const id=plus.dataset.cartPlus;cart.set(id,(cart.get(id)||0)+1);renderCart();}
+      if(minus){const id=minus.dataset.cartMinus;const next=(cart.get(id)||0)-1;if(next<1)cart.delete(id);else cart.set(id,next);renderCart();}
+      if(remove){cart.delete(remove.dataset.cartRemove);renderCart();}
+    });
+    root.querySelector('#storeOpenCart').addEventListener('click',()=>{cartModal.hidden=false;});
+    root.querySelector('#storeCloseCart').addEventListener('click',()=>{cartModal.hidden=true;});
+    cartModal.addEventListener('click',event=>{if(event.target===cartModal)cartModal.hidden=true;});
+    root.querySelector('#storeCheckout').addEventListener('submit',async event=>{
+      event.preventDefault();
+      const form=event.currentTarget;
+      const button=form.querySelector('button[type=submit]');
+      const result=root.querySelector('#storeCheckoutResult');
+      if(!cart.size){result.textContent='أضف وجبة واحدة على الأقل.';return;}
+      button.disabled=true;result.textContent='جارٍ إرسال طلبك…';
+      try{
+        const details=Object.fromEntries(new FormData(form));
+        const order=await submitGuestOrder(client,{restaurantSlug:slug,...details,items:[...cart.entries()].map(([menu_item_id,quantity])=>({menu_item_id,quantity}))});
+        cart.clear();renderCart();form.reset();
+        result.textContent=`تم استلام طلبك بنجاح. رقم الطلب: ${order.order_id}`;
+      }catch(error){result.textContent=error.message||'تعذر إرسال الطلب. حاول مرة أخرى.';}
+      finally{button.disabled=false;}
+    });
+    renderCart();
     return true;
   } catch (error) {
     root.innerHTML = `<main dir="rtl" class="storefront-state"><h1>تعذر تحميل الموقع</h1><p>${String(error.message || 'حدث خطأ غير متوقع.')}</p></main>`;
