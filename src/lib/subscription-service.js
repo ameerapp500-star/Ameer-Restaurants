@@ -6,7 +6,7 @@ export async function loadSubscriptionAdmin(client) {
     throw new Error(message);
   }
   if (data?.error) throw new Error(data.error);
-  return { plans: data?.plans || [], subscriptions: data?.subscriptions || [] };
+  return { plans: data?.plans || [], subscriptions: data?.subscriptions || [], events: data?.events || [] };
 }
 
 export async function saveSubscriptionPlan(client, plan) {
