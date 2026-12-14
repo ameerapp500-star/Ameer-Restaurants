@@ -44,7 +44,7 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 ## Additional hardening
 
 - Guest-order requests are capped at 64 KiB and accept only the expected item fields (`menu_item_id`, `quantity`) with UUID and quantity validation.
-- Guest-order requests are capped at 64 KiB and accept only the expected item fields (`menu_item_id`, `quantity`) with UUID and quantity validation. Public storefront and domain-verification request bodies are capped at 4 KiB, and platform-subscription action bodies at 16 KiB before JSON parsing.
+- Guest-order requests are capped at 64 KiB and accept only the expected item fields (`menu_item_id`, `quantity`) with UUID and quantity validation. Public storefront and domain-verification request bodies are capped at 4 KiB, and platform-admin/platform-subscription action bodies at 16 KiB before JSON parsing.
 - Restaurant image uploads check JPEG, PNG, or WebP signatures in the browser in addition to MIME type and the 5 MiB limit. Storage MIME/size settings constrain upload metadata and object size only; they do not decode or validate image bytes. Trusted server-side image decoding, dimension limits and re-encoding remain a release prerequisite.
 
 
