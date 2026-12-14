@@ -1,5 +1,6 @@
 -- Ameer Restaurants: multi-tenant foundation.
 create extension if not exists pgcrypto;
+create schema if not exists private;
 create type public.restaurant_member_role as enum ('owner','manager','editor');
 create type public.restaurant_status as enum ('draft','published','suspended');
 create type public.menu_item_status as enum ('available','sold_out','hidden');
@@ -99,7 +100,7 @@ create policy "owners delete draft restaurants" on public.restaurants for delete
 using (owner_user_id=(select auth.uid()) and status='draft');
 
 create policy "members view own memberships" on public.restaurant_members for select to authenticated
-using (user_id=(select auth.uid()) or public.has_restaurant_role(restaurant_id,array['owner','manager']::public.restaurant_member_role[]));
+using (user_id=(select auth.uid()));
 create policy "owners manage memberships" on public.restaurant_members for all to authenticated
 using (public.has_restaurant_role(restaurant_id,array['owner']::public.restaurant_member_role[]))
 with check (public.has_restaurant_role(restaurant_id,array['owner']::public.restaurant_member_role[]));
@@ -116,22 +117,20 @@ create policy "restaurant editors manage menu items" on public.menu_items for al
 using (public.has_restaurant_role(restaurant_id,array['owner','manager','editor']::public.restaurant_member_role[]))
 with check (public.has_restaurant_role(restaurant_id,array['owner','manager','editor']::public.restaurant_member_role[]));
 
-create policy "customers create orders for published restaurants" on public.orders for insert to anon,authenticated
-with check (status='new' and exists(select 1 from public.restaurants r where r.id=restaurant_id and r.status='published')
-and (customer_user_id is null or customer_user_id=(select auth.uid())));
+-- Public order creation is deliberately disabled until a trusted server endpoint
+-- recalculates prices, validates item availability and applies rate limits.
 create policy "customers and staff view orders" on public.orders for select to authenticated
 using (customer_user_id=(select auth.uid()) or public.has_restaurant_role(restaurant_id,array['owner','manager','editor']::public.restaurant_member_role[]));
 create policy "restaurant staff update orders" on public.orders for update to authenticated
 using (public.has_restaurant_role(restaurant_id,array['owner','manager','editor']::public.restaurant_member_role[]))
 with check (public.has_restaurant_role(restaurant_id,array['owner','manager','editor']::public.restaurant_member_role[]));
-create policy "order items can be added to new orders" on public.order_items for insert to anon,authenticated
-with check (exists(select 1 from public.orders o join public.restaurants r on r.id=o.restaurant_id where o.id=order_id and o.status='new' and r.status='published'));
+-- Public order-item insertion is deliberately disabled with public order creation.
 create policy "customers and staff view order items" on public.order_items for select to authenticated
 using (exists(select 1 from public.orders o where o.id=order_id and (o.customer_user_id=(select auth.uid()) or public.has_restaurant_role(o.restaurant_id,array['owner','manager','editor']::public.restaurant_member_role[]))));
 
 grant usage on schema public to anon,authenticated;
 grant select on public.restaurants,public.menu_categories,public.menu_items to anon,authenticated;
-grant insert on public.orders,public.order_items to anon,authenticated;
+-- Orders and order_items are not writable from the public client yet.
 grant select on public.restaurant_members,public.orders,public.order_items to authenticated;
 grant insert,update,delete on public.menu_categories,public.menu_items to authenticated;
 grant insert,update,delete on public.restaurants,public.restaurant_members to authenticated;
