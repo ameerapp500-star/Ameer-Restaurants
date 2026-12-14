@@ -27,6 +27,7 @@ A platform for independent restaurant websites. Each restaurant chooses a starti
 - Trusted order Edge Function foundation with database-side price recalculation, restaurant/item/currency validation, atomic order snapshots and rate limiting; deployment and end-to-end tests remain pending.
 - Private tenant-scoped image storage migration, MIME/size validation, dashboard upload controls for restaurant logos/covers and menu item photos.
 - Public storefront Edge Function that returns only published restaurant content and short-lived signed URLs for private images.
+- Restricted `/platform-admin` console with database-backed operator roles, aggregate platform overview, restaurant suspension/restoration and atomic audit logging.
 - Environment variable template in `.env.example`.
 - Platform architecture and delivery roadmap in `docs/`.
 
@@ -35,16 +36,16 @@ The dashboard, authentication helpers, restaurant/menu services, `/dashboard` an
 
 Guest orders are processed by a trusted Edge Function and SQL functions that recalculate prices from the database, verify item availability and restaurant ownership, snapshot order details, and apply rate limiting. Public browser-side order inserts remain disabled. The owner dashboard includes an order inbox and status controls, but these depend on the database and order function being activated.
 
-Still pending: applying the new private-storage migration, deploying `public-storefront` and `submit-order`, dedicated Supabase project setup, Edge Function secrets, platform-wide admin tools, payments/subscriptions, and full end-to-end verification. Image upload and signed-delivery code is committed but is not active until the backend setup is completed. Committing source code does not deploy or activate backend services.
+Still pending: applying the migrations, deploying `public-storefront`, `submit-order` and `platform-admin`, bootstrapping the first platform administrator, dedicated Supabase project setup, Edge Function secrets, payments/subscriptions, and full end-to-end verification. The admin UI and server-side authorization code are committed but are not active until configured. Image upload and signed-delivery code is committed but is not active until the backend setup is completed. Committing source code does not deploy or activate backend services.
 
 ## Setup
 1. Create or select a dedicated Supabase project for Ameer Restaurants. Do not reuse other projects.
 2. Apply migrations in `supabase/migrations` in timestamp order.
 3. Configure Auth redirects and email confirmation.
-4. Deploy `supabase/functions/submit-order` and `supabase/functions/public-storefront`; set `ORDER_RATE_LIMIT_SALT`, `ORDER_ALLOWED_ORIGIN` and `STOREFRONT_ALLOWED_ORIGIN`.
+4. Deploy `supabase/functions/submit-order`, `supabase/functions/public-storefront` and `supabase/functions/platform-admin`; set `ORDER_RATE_LIMIT_SALT`, `ORDER_ALLOWED_ORIGIN`, `STOREFRONT_ALLOWED_ORIGIN` and `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
 5. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the frontend environment.
 6. Use only a publishable/anon key in browser code. Never expose service-role or secret keys.
-7. Review `docs/PLATFORM_ARCHITECTURE.md` before enabling tenant data.
+7. Review `docs/PLATFORM_ARCHITECTURE.md` and `docs/PLATFORM_ADMIN_SECURITY.md` before enabling tenant data or provisioning the first platform administrator.
 
 ## Development
 ```bash
