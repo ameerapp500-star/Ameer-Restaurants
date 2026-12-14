@@ -65,6 +65,8 @@ export async function mountPlatformAdmin(client, root) {
           <label>اسم الخطة<input name="name" required minlength="2" maxlength="80" placeholder="الخطة الأساسية"></label>
           <label>رمز الخطة<input name="code" required pattern="[a-z0-9][a-z0-9_-]{1,39}" placeholder="basic"></label>
           <label>الوصف<input name="description" maxlength="500"></label>
+          <label>مزايا الخطة، افصل بينها بفاصلة<input name="features" maxlength="1200" placeholder="دعم فني، دومين مخصص"></label>
+          <label>ترتيب العرض<input name="sort_order" type="number" step="1" value="0"></label>
           <label>الفترة<select name="billing_interval"><option value="month">شهري</option><option value="year">سنوي</option></select></label>
           <label>العملة<select name="currency"><option>IQD</option><option>USD</option><option>SAR</option><option>AED</option><option>KWD</option><option>EUR</option></select></label>
           <label>السعر بوحدة العملة الصغرى<input name="price_minor" type="number" min="0" step="1" required value="0"></label>
@@ -105,6 +107,8 @@ export async function mountPlatformAdmin(client, root) {
       planForm.elements.name.value = plan.name || '';
       planForm.elements.code.value = plan.code || '';
       planForm.elements.description.value = plan.description || '';
+      planForm.elements.features.value = (plan.features || []).join(', ');
+      planForm.elements.sort_order.value = plan.sort_order ?? 0;
       planForm.elements.billing_interval.value = plan.billing_interval;
       planForm.elements.currency.value = plan.currency;
       planForm.elements.price_minor.value = plan.price_minor;
@@ -134,7 +138,8 @@ export async function mountPlatformAdmin(client, root) {
           max_menu_items: raw.max_menu_items === '' ? null : Number(raw.max_menu_items),
           max_staff: raw.max_staff === '' ? null : Number(raw.max_staff),
           custom_domain_enabled: form.elements.custom_domain_enabled.checked,
-          is_active: form.elements.is_active.checked, sort_order: 0, features: []
+          is_active: form.elements.is_active.checked, sort_order: Number(raw.sort_order || 0),
+          features: String(raw.features || '').split(',').map(item => item.trim()).filter(Boolean)
         });
         message('تم حفظ الخطة.'); await load();
       } catch (error) { message(error.message); } finally { busy = false; }
