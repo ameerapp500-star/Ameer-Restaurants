@@ -1,3 +1,4 @@
+import './platform-admin.css';
 import { getCurrentUser, signInWithEmail, signOut } from './auth-service.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
