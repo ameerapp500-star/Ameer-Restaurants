@@ -22,7 +22,7 @@
 4. Apply the private-storage migration, deploy `public-storefront`, and verify signed-image delivery and cross-tenant isolation.
 5. Add restaurant-level order notifications and improve order workflow.
 6. Apply the platform-admin migration, deploy the `platform-admin` Edge Function, bootstrap the first administrator using `docs/PLATFORM_ADMIN_SECURITY.md`, and verify unauthorized access is denied.
-7. Add custom domains, restaurant subscription administration and analytics. Customer order payments remain cash on delivery; do not add online checkout.
+7. Finish subscription event history and server-side entitlements, deploy the subscription admin function, add custom domains and analytics. Customer order payments remain cash on delivery; do not add online checkout.
 8. Complete comprehensive build, security review and end-to-end tests using separate restaurant accounts.
 
 ## Release gate
