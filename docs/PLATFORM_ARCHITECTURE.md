@@ -4,6 +4,7 @@
 - Platform operator: future trusted platform-wide administration.
 - Restaurant owner: manages their restaurant workspace.
 - Restaurant staff: access is scoped to restaurant membership and role.
+- A partial unique index and database trigger enforce exactly one owner membership, matching the immutable `restaurants.owner_user_id`.
 - Public visitor: reads published storefronts.
 
 Every tenant-owned record carries a restaurant_id. Row Level Security is enabled on all tenant tables. The browser is never trusted to enforce tenant boundaries. Roles are owner, manager and editor. Platform-wide admin rights must be provisioned by trusted server-side code, never user-editable profile metadata.
