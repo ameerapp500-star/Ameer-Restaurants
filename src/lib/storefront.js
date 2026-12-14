@@ -1,3 +1,4 @@
+import './storefront.css';
 import { getRestaurantSlugFromPath } from './tenant.js';
 import { getPublicStorefront } from './restaurant-service.js';
 
