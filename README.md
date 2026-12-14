@@ -1,6 +1,6 @@
 # AMEER RESTAURANTS — أمير للمطاعم
 
-A platform for independent restaurant websites. Every restaurant starts from one official, elegant and responsive website template. Its name, logo, colors, menu, images and prices are customized to the owner's requests.
+A platform for independent restaurant websites. Every restaurant starts from one official, elegant and responsive website template, presented as a reviewable sample for restaurant owners. Its name, logo, colors, menu, images and prices are customized to the owner's requests.
 
 ## Brand
 - Brand: AMEER RESTAURANTS / أمير للمطاعم
@@ -60,3 +60,10 @@ npm run build
 The GitHub Actions build is now manual-only. It will not run automatically on every push. Run it only at the agreed comprehensive verification stage.
 
 Never commit credentials, API keys, access tokens or customer secrets to this public repository.
+
+
+## Recent hardening
+- Storefront rendering uses a generic error message instead of injecting backend error text into HTML.
+- Restaurant theme colors are validated again at render time before being used as CSS variables.
+- Staff invitation token generation and hashing explicitly qualify pgcrypto functions in the `extensions` schema.
+- The public homepage presents the single sample as an owner-review demo; it no longer stores prospective customer emails locally as if a signup had occurred.
