@@ -24,7 +24,7 @@
 2. Configure Auth redirects, email confirmation and frontend environment variables.
 3. Deploy the order Edge Function and configure its secrets; test price tampering, unavailable items and rate limiting.
 4. Apply the private-storage migration, deploy `public-storefront`, and verify signed-image delivery and cross-tenant isolation.
-5. Add restaurant-level order notifications and improve order workflow.
+5. Add secure staff email invitations with expiring tokens and acceptance checks; then add restaurant-level order notifications and improve order workflow.
 6. Apply the platform-admin migration, deploy the `platform-admin` Edge Function, bootstrap the first administrator using `docs/PLATFORM_ADMIN_SECURITY.md`, and verify unauthorized access is denied.
 7. Deploy the subscription, domain-verification and storefront/order functions; apply the entitlement and domain migrations; test plan enforcement, expiry, and DNS ownership verification.
 8. Select a frontend hosting provider that supports tenant custom hostnames and managed TLS; implement hostname-to-restaurant routing, domain activation/removal, and certificate lifecycle tests. Add analytics after routing is stable. Customer order payments remain cash on delivery; do not add online checkout.
