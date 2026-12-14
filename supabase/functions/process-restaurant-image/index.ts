@@ -237,15 +237,21 @@ Deno.serve(async (request: Request) => {
     });
     if (uploadError) return reply(500, { error: "Could not save processed image" });
 
+    // Compare-and-swap the image pointer so concurrent uploads cannot overwrite
+    // a newer upload based on a stale read or delete another request's active file.
+    const previousPath = row[column];
     let updateQuery = db.from(table).update({ [column]: path }).eq("id", rowId);
     if (kind === "menu-item") updateQuery = updateQuery.eq("restaurant_id", restaurantId);
+    updateQuery = previousPath === null
+      ? updateQuery.is(column, null)
+      : updateQuery.eq(column, previousPath);
     const { data: updated, error: updateError } = await updateQuery.select("id").maybeSingle();
     if (updateError || !updated) {
       await db.storage.from("restaurant-assets").remove([path]);
-      return reply(500, { error: "Could not update image record" });
+      if (updateError) return reply(500, { error: "Could not update image record" });
+      return reply(409, { error: "Image was changed by another request. Please retry." });
     }
 
-    const previousPath = row[column];
     if (allowedPreviousPath(previousPath, restaurantId, kind, menuItemId)) {
       await db.storage.from("restaurant-assets").remove([previousPath]);
     }
