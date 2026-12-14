@@ -16,10 +16,18 @@ Every tenant-owned record carries a restaurant_id. Row Level Security is enabled
 
 Prices use integer minor units. Currency uses ISO 4217 codes.
 
+## Implemented application modules
+- `src/lib/auth-service.js`: email sign-up, sign-in, password reset, sign-out and current-user helpers. These expect an initialized Supabase client.
+- `src/lib/restaurant-service.js`: tenant-aware restaurant profile, menu CRUD, publication preflight and public storefront data access.
+- `src/lib/storefront.js` + `src/lib/storefront.css`: slug-based storefront renderer and responsive independent themes. The renderer is not yet wired into the marketing-page entry point.
+- `src/lib/tenant.js`: slug normalization and route parsing.
+
+These modules are integration-ready building blocks, not a live customer workflow. No Supabase client is initialized in the browser yet.
+
 ## Setup required before live use
 1. Create a Supabase project.
 2. Apply the migration in supabase/migrations.
-3. Configure Auth redirects and email confirmation.
+3. Pin and install the Supabase JavaScript client, initialize it from `VITE_SUPABASE_URL` and the publishable/anon key, then wire the auth and storefront modules into application routes. Configure Auth redirects and email confirmation.
 4. Configure a private Storage bucket and tenant-scoped Storage policies before image uploads.
 5. Add only project URL and publishable/anon key to deployment variables.
 6. Never expose a service-role or secret key in browser code.
