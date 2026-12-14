@@ -206,3 +206,20 @@ alter table public.restaurants
   add constraint restaurants_cover_http_url check (cover_url is null or cover_url ~* '^https?://');
 alter table public.menu_items
   add constraint menu_items_image_http_url check (image_url is null or image_url ~* '^https?://');
+
+-- A restaurant must always retain its original owner membership.
+create or replace function private.protect_owner_membership()
+returns trigger language plpgsql security invoker set search_path = ''
+as $$
+begin
+  if old.role = 'owner' then
+    raise exception 'The owner membership cannot be removed or downgraded';
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end;
+$$;
+revoke all on function private.protect_owner_membership() from public, anon, authenticated;
+drop trigger if exists restaurant_owner_membership_protected on public.restaurant_members;
+create trigger restaurant_owner_membership_protected
+before update or delete on public.restaurant_members
+for each row execute function private.protect_owner_membership();
