@@ -17,10 +17,9 @@ This checklist records the security boundaries that must be verified before a pr
 
 ### Image uploads
 
-- Browser-side file signatures, MIME checks, and size checks are usability checks only; they can be bypassed by a modified client.
-- Storage bucket MIME and size settings do not decode image bytes.
-- Before production, add a trusted server-side image pipeline that decodes the image, enforces pixel/dimension limits, rejects malformed or decompression-bomb inputs, re-encodes to a known safe format, and stores only the processed output.
-- Test with malformed files, truncated files, MIME/signature mismatches, oversized dimensions, and valid JPEG/PNG/WebP samples.
+- A server-side processor now authenticates the caller, checks the current restaurant role, validates JPEG/PNG/WebP dimensions before decoding, enforces byte/pixel/edge limits, and re-encodes accepted images as WebP.
+- Configure `IMAGE_PROCESSOR_ALLOWED_ORIGIN` to the exact dashboard origin and deploy `process-restaurant-image` before enabling uploads. Never expose the service-role key to the browser.
+- Runtime tests remain required for malformed/truncated files, MIME/signature mismatches, animated inputs, oversized dimensions, valid samples, role separation, failed database updates, and object cleanup.
 
 ### Custom domains
 
@@ -40,7 +39,7 @@ This checklist records the security boundaries that must be verified before a pr
 ### Edge Functions and browser
 
 - Test CORS preflight and actual requests from the configured origin, a disallowed origin, and a non-browser client. Origin checks are not authentication; authorization and server-side validation must remain authoritative.
-- Test missing environment variables and malformed request bodies; services must fail closed.
+- Test missing environment variables and malformed request bodies; services must fail closed. Confirm `IMAGE_PROCESSOR_ALLOWED_ORIGIN` is set correctly and the image processor rejects unauthorized roles and oversized/malformed image data.
 - Perform browser tests for storefront rendering, dashboard roles, invitations, order-to-WhatsApp flow, and admin actions.
 - Review hosting response headers (CSP, HSTS, frame protections, content-type sniffing, referrer policy) at the deployed origin; HTML meta tags do not replace all HTTP response headers.
 
