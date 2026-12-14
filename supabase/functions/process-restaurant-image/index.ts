@@ -36,9 +36,9 @@ function dimensions(bytes: Uint8Array) {
     };
   }
 
-  if (bytes.length >= 30 && ascii(0, 4) === "RIFF" && ascii(8, 4) === "WEBP") {
+  if (bytes.length >= 20 && ascii(0, 4) === "RIFF" && ascii(8, 4) === "WEBP") {
     const chunk = ascii(12, 4);
-    if (chunk === "VP8X") {
+    if (chunk === "VP8X" && bytes.length >= 30) {
       const width = 1 + bytes[24] + (bytes[25] << 8) + (bytes[26] << 16);
       const height = 1 + bytes[27] + (bytes[28] << 8) + (bytes[29] << 16);
       return { type: "image/webp", width, height };
