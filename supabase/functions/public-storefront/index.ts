@@ -28,7 +28,7 @@ Deno.serve(async (request: Request) => {
 
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: restaurant, error: restaurantError } = await db.from("restaurants")
-    .select("id,slug,name,description,logo_path,cover_path,template,brand_primary,brand_accent,currency,locale,phone,whatsapp,address")
+    .select("id,slug,name,description,logo_url,cover_url,logo_path,cover_path,template,brand_primary,brand_accent,currency,locale,phone,whatsapp,address")
     .eq("slug", slug).eq("status", "published").maybeSingle();
   if (restaurantError) return reply(500, { error: "Could not load restaurant" });
   if (!restaurant) return reply(404, { restaurant: null });
@@ -36,7 +36,7 @@ Deno.serve(async (request: Request) => {
   const [categoryResult, itemResult] = await Promise.all([
     db.from("menu_categories").select("id,name,description,sort_order")
       .eq("restaurant_id", restaurant.id).eq("is_visible", true).order("sort_order"),
-    db.from("menu_items").select("id,category_id,name,description,image_path,price_minor,currency,status,sort_order")
+    db.from("menu_items").select("id,category_id,name,description,image_url,image_path,price_minor,currency,status,sort_order")
       .eq("restaurant_id", restaurant.id).neq("status", "hidden").order("sort_order")
   ]);
   if (categoryResult.error || itemResult.error) return reply(500, { error: "Could not load restaurant menu" });
@@ -55,13 +55,13 @@ Deno.serve(async (request: Request) => {
 
   const publicRestaurant = {
     ...restaurant,
-    logo_url: restaurant.logo_path ? imageUrls.get(restaurant.logo_path) || null : null,
-    cover_url: restaurant.cover_path ? imageUrls.get(restaurant.cover_path) || null : null
+    logo_url: restaurant.logo_path ? imageUrls.get(restaurant.logo_path) || null : restaurant.logo_url || null,
+    cover_url: restaurant.cover_path ? imageUrls.get(restaurant.cover_path) || null : restaurant.cover_url || null
   };
   delete (publicRestaurant as any).logo_path;
   delete (publicRestaurant as any).cover_path;
   const publicItems = items.map((item: any) => {
-    const result = { ...item, image_url: item.image_path ? imageUrls.get(item.image_path) || null : null };
+    const result = { ...item, image_url: item.image_path ? imageUrls.get(item.image_path) || null : item.image_url || null };
     delete (result as any).image_path;
     return result;
   });
