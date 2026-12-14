@@ -188,6 +188,17 @@ export async function saveMenuItem(client, restaurantId, item) {
   return unwrap(await query.select('*').single());
 }
 
+export async function deleteMenuItem(client, restaurantId, itemId) {
+  requireClient(client);
+  await currentUser(client);
+  return unwrap(await client.from('menu_items')
+    .delete()
+    .eq('restaurant_id', restaurantId)
+    .eq('id', itemId)
+    .select('id')
+    .single());
+}
+
 export async function getPublicStorefront(client, slug) {
   if (!client?.functions?.invoke) throw new Error('اتصال خدمات الموقع غير مهيأ بعد.');
   const normalized = normalizeRestaurantSlug(slug);
