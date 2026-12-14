@@ -12,7 +12,7 @@ create table if not exists public.restaurant_domains (
   check (
     hostname = lower(hostname)
     and length(hostname) between 4 and 253
-    and hostname ~ '^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$'
+    and hostname ~ '^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
   ),
   check ((status = 'verified') = (verified_at is not null))
 );
@@ -55,7 +55,7 @@ begin
 
   v_hostname := lower(trim(p_hostname));
   if v_hostname is null or length(v_hostname) > 253
-     or v_hostname !~ '^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$'
+     or v_hostname !~ '^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
      or v_hostname in ('localhost','example.com','example.net','example.org') then
     raise exception 'Enter a valid domain name without https, path, port, or wildcard';
   end if;
