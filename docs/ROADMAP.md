@@ -9,13 +9,16 @@
 - Public restaurant route at `/r/:slug` with Signature, Minimal and Vibrant themes.
 - Storefront cart, quantity controls and guest checkout form.
 - Trusted guest-order Edge Function and SQL RPCs for database-side price recalculation, item availability/tenant/currency validation, order snapshots and per-IP rate limiting.
+- Private tenant-scoped image storage schema and upload helpers with MIME/size validation.
+- Dashboard upload controls for restaurant logos, covers and saved menu-item photos.
+- Public storefront Edge Function that returns published content and expiring signed URLs from the private media bucket.
 - Security and architecture documentation.
 
 ## Remaining milestones
-1. Select/create a dedicated Supabase project and apply migrations in timestamp order.
+1. Select/create a dedicated Supabase project and apply migrations in timestamp order, including the private restaurant media migration.
 2. Configure Auth redirects, email confirmation and frontend environment variables.
 3. Deploy the order Edge Function and configure its secrets; test price tampering, unavailable items and rate limiting.
-4. Implement tenant-safe image storage, upload UI and safe delivery of private images.
+4. Apply the private-storage migration, deploy `public-storefront`, and verify signed-image delivery and cross-tenant isolation.
 5. Add restaurant-level order notifications and improve order workflow.
 6. Build trusted platform-operator dashboard and provisioning controls.
 7. Add custom domains, subscriptions, payments and analytics.
