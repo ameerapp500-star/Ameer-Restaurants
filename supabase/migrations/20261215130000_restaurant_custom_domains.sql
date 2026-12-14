@@ -74,7 +74,7 @@ begin
     raise exception 'Your current subscription plan does not include a custom domain';
   end if;
 
-  v_token := encode(gen_random_bytes(24), 'hex');
+  v_token := encode(extensions.gen_random_bytes(24), 'hex');
   insert into public.restaurant_domains as rd
     (restaurant_id, hostname, status, verification_token, verified_at, updated_at)
   values
