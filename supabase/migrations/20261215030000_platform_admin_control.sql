@@ -32,3 +32,55 @@ as $$
 $$;
 revoke all on function public.is_current_platform_admin() from public, anon;
 grant execute on function public.is_current_platform_admin() to authenticated;
+
+-- Atomically moderate a restaurant and write the immutable audit record.
+create or replace function public.platform_admin_set_restaurant_status(
+  p_restaurant_id uuid,
+  p_action text,
+  p_actor_user_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_status public.restaurant_status;
+  v_next public.restaurant_status;
+begin
+  if p_action not in ('suspend','restore') then
+    raise exception 'Unsupported platform action';
+  end if;
+  if not exists (select 1 from private.platform_admins pa where pa.user_id = p_actor_user_id) then
+    raise exception 'Platform administrator access required';
+  end if;
+  select r.status into v_status
+  from public.restaurants r
+  where r.id = p_restaurant_id
+  for update;
+  if not found then
+    raise exception 'Restaurant not found';
+  end if;
+  if p_action = 'suspend' then
+    if v_status = 'suspended' then
+      return jsonb_build_object('ok', true, 'unchanged', true, 'status', v_status);
+    end if;
+    v_next := 'suspended';
+  else
+    if v_status <> 'suspended' then
+      raise exception 'Only suspended restaurants can be restored';
+    end if;
+    v_next := 'draft';
+  end if;
+  update public.restaurants set status = v_next where id = p_restaurant_id;
+  insert into private.platform_admin_audit(actor_user_id, action, restaurant_id, previous_status, new_status)
+  values (
+    p_actor_user_id,
+    case when p_action = 'suspend' then 'restaurant_suspended' else 'restaurant_restored' end,
+    p_restaurant_id, v_status, v_next
+  );
+  return jsonb_build_object('ok', true, 'status', v_next);
+end;
+$$;
+revoke all on function public.platform_admin_set_restaurant_status(uuid,text,uuid) from public, anon, authenticated;
+grant execute on function public.platform_admin_set_restaurant_status(uuid,text,uuid) to service_role;
