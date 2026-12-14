@@ -24,8 +24,9 @@
 4. Apply the private-storage migration, deploy `public-storefront`, and verify signed-image delivery and cross-tenant isolation.
 5. Add restaurant-level order notifications and improve order workflow.
 6. Apply the platform-admin migration, deploy the `platform-admin` Edge Function, bootstrap the first administrator using `docs/PLATFORM_ADMIN_SECURITY.md`, and verify unauthorized access is denied.
-7. Deploy the subscription and storefront/order functions, apply the entitlement migrations, test plan enforcement and expiry, then add custom domains and analytics. Customer order payments remain cash on delivery; do not add online checkout.
-8. Complete comprehensive build, security review and end-to-end tests using separate restaurant accounts.
+7. Deploy the subscription, domain-verification and storefront/order functions; apply the entitlement and domain migrations; test plan enforcement, expiry, and DNS ownership verification.
+8. Select a frontend hosting provider that supports tenant custom hostnames and managed TLS; implement hostname-to-restaurant routing, domain activation/removal, and certificate lifecycle tests. Add analytics after routing is stable. Customer order payments remain cash on delivery; do not add online checkout.
+9. Complete comprehensive build, security review and end-to-end tests using separate restaurant accounts.
 
 ## Release gate
 Do not call accounts, publishing, orders, payments or dashboards live until connected to a dedicated backend and tested end-to-end. The GitHub Actions build is manual-only; do not run the comprehensive build until the agreed verification stage.
