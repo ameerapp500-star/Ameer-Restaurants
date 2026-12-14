@@ -12,7 +12,7 @@
 - Private tenant-scoped image storage schema and upload helpers with MIME/size validation.
 - Dashboard upload controls for restaurant logos, covers and saved menu-item photos.
 - Public storefront Edge Function that returns published content and expiring signed URLs from the private media bucket.
-- Restricted platform operator console with database-backed role verification, aggregate metrics, restaurant moderation and atomic audit logging.
+- Restricted platform operator console with database-backed role verification, aggregate metrics, restaurant moderation, recent audit history and atomic audit logging.
 - Security and architecture documentation.
 
 ## Remaining milestones
