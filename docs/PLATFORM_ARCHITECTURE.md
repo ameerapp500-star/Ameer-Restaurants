@@ -1,7 +1,7 @@
 # Ameer Restaurants — platform foundation
 
 ## Roles and tenant isolation
-- Platform operator: future trusted platform-wide administration.
+- Platform operator: trusted platform-wide administration through the restricted operator console; the first operator still requires trusted provisioning.
 - Restaurant owner: manages their restaurant workspace.
 - Restaurant staff: access is scoped to restaurant membership and role.
 - A partial unique index and database trigger enforce exactly one owner membership, matching the immutable `restaurants.owner_user_id`.
@@ -34,14 +34,16 @@ Prices use integer minor units. Currency uses ISO 4217 codes.
 The routes and client-side flows are wired, including the cart-to-order Edge Function handoff. They are not a live customer workflow until a dedicated Supabase project is configured, all migrations are applied, Edge Functions are deployed, and account, checkout and role flows are tested end-to-end.
 
 ## Setup required before live use
-1. Create a Supabase project.
-2. Apply the migration in supabase/migrations.
-3. Install the declared frontend dependencies, configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, and configure Auth redirects and email confirmation. The auth, dashboard, storefront and checkout routes are already wired in the source.
-4. Configure a private Storage bucket and tenant-scoped Storage policies before image uploads.
-5. Add only project URL and publishable/anon key to deployment variables.
-6. Never expose a service-role or secret key in browser code.
-7. Apply every migration in timestamp order before enabling live traffic. Deploy `submit-order` and `public-storefront`; set `ORDER_RATE_LIMIT_SALT`, `ORDER_ALLOWED_ORIGIN` and `STOREFRONT_ALLOWED_ORIGIN`. The Edge Function uses the service-role secret server-side only; never expose it to the browser.
-8. Deploy `platform-admin`, `platform-subscriptions` and `restaurant-domains`; configure their exact allowed-origin variables; provision the first platform administrator through a trusted server-side process. Custom-domain DNS ownership verification exists, but frontend hostname routing and TLS activation remain pending. Payment processing for restaurant subscriptions remains future work and requires an explicitly selected provider.
+1. Create or select a dedicated Supabase project for Ameer Restaurants; do not reuse another app's project.
+2. Apply every SQL migration in `supabase/migrations` in timestamp order, including the latest staff, storage, trial-assignment and order-entitlement guards.
+3. Configure Auth redirects and email confirmation. Set frontend `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; only a publishable/anon key belongs in browser variables.
+4. Configure the private `restaurant-assets` Storage bucket and apply its tenant-scoped policies before enabling image uploads.
+5. Deploy `public-storefront` and `submit-order`; set `STOREFRONT_ALLOWED_ORIGIN`, `ORDER_ALLOWED_ORIGIN` and a strong random `ORDER_RATE_LIMIT_SALT`.
+6. Deploy `platform-admin`, `platform-subscriptions` and `restaurant-domains`; set `PLATFORM_ADMIN_ALLOWED_ORIGIN` and `RESTAURANT_DOMAINS_ALLOWED_ORIGIN` to the exact dashboard origin.
+7. Provision the first platform administrator through a trusted server-side process, then test owner, manager, editor and unrelated-user access with separate accounts.
+8. Run end-to-end checks for signup, email confirmation, restaurant creation, menu editing, image upload, subscription limits, trial assignment, publication, guest checkout, WhatsApp handoff and order status changes.
+9. Keep custom-domain hosting inactive until verified-hostname routing and managed TLS are implemented and tested. Subscription payment processing also remains future work until a provider is explicitly selected.
 
+Never expose a service-role or secret key to browser code. Do not treat committed migrations or Edge Function source as deployed services.
 ## Truthful status
 The repository now contains the tenant-aware schema, integrated owner dashboard/storefront routes and a trusted order-processing foundation. It is not connected to a live Supabase project; committing migrations or Edge Function code does not deploy or activate them.
