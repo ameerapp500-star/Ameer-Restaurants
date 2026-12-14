@@ -1,7 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+const allowedOrigin = Deno.env.get("ORDER_ALLOWED_ORIGIN") || "";
 const corsHeaders = {
-  "Access-Control-Allow-Origin": Deno.env.get("ORDER_ALLOWED_ORIGIN") || "*",
+  "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
@@ -18,6 +19,9 @@ async function sha256(value: string) {
 }
 
 Deno.serve(async (request: Request) => {
+  if (!allowedOrigin) return response(503, { error: "Order service is not configured" });
+  const requestOrigin = request.headers.get("origin");
+  if (requestOrigin !== allowedOrigin) return response(403, { error: "Origin not allowed" });
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return response(405, { error: "Method not allowed" });
 
