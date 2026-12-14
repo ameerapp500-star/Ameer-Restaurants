@@ -78,13 +78,13 @@ export async function setRestaurantPublished(client, restaurantId, published) {
   requireClient(client);
   await currentUser(client);
   if (published) {
-    const [categoryResult, itemResult] = await Promise.all([
-      client.from('menu_categories').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId).eq('is_visible', true),
-      client.from('menu_items').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId).eq('status', 'available')
-    ]);
+    const categoryResult = await client.from('menu_categories').select('id').eq('restaurant_id', restaurantId).eq('is_visible', true);
     if (categoryResult.error) throw new Error(categoryResult.error.message);
+    const visibleCategoryIds = (categoryResult.data || []).map(row => row.id);
+    if (!visibleCategoryIds.length) throw new Error('أضف قسماً ظاهراً ووجبة متاحة واحدة على الأقل قبل نشر الموقع.');
+    const itemResult = await client.from('menu_items').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId).eq('status', 'available').in('category_id', visibleCategoryIds);
     if (itemResult.error) throw new Error(itemResult.error.message);
-    if (!categoryResult.count || !itemResult.count) throw new Error('أضف قسماً ظاهراً ووجبة متاحة واحدة على الأقل قبل نشر الموقع.');
+    if (!itemResult.count) throw new Error('أضف وجبة متاحة ضمن قسم ظاهر قبل نشر الموقع.');
   }
   return unwrap(await client.from('restaurants').update({ status: published ? 'published' : 'draft' }).eq('id', restaurantId).select('*').single());
 }
