@@ -35,3 +35,9 @@
 
 ## Release gate
 Do not call accounts, publishing, orders, payments or dashboards live until connected to a dedicated backend and tested end-to-end. The GitHub Actions build is manual-only; do not run the comprehensive build until the agreed verification stage.
+
+
+## Additional hardening
+
+- Guest-order requests are capped at 64 KiB and accept only the expected item fields (`menu_item_id`, `quantity`) with UUID and quantity validation.
+- Restaurant image uploads validate JPEG, PNG, or WebP file signatures in the browser in addition to MIME type and the 5 MiB limit; Storage bucket MIME restrictions remain an additional server-side filter.
