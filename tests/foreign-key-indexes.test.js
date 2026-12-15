@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(new URL('../supabase/migrations/20261216140000_index_uncovered_foreign_keys.sql', import.meta.url), 'utf8');
+const normalized = migration.toLowerCase().replace(/\s+/g, ' ');
 
 const indexes = [
   ['private.platform_admin_audit', 'actor_user_id'],
@@ -22,11 +23,8 @@ const indexes = [
 
 test('all 13 foreign keys flagged by the database linter receive covering indexes', () => {
   for (const [table, column] of indexes) {
-    const escapedTable = table.replace('.', '\\.');
-    const escapedColumn = column.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
-    assert.match(
-      migration,
-      new RegExp('create index if not exists [a-z0-9_]+\\s+on ' + escapedTable + '\\s*\\(' + escapedColumn + '\\)', 'i'),
+    assert.ok(
+      normalized.includes(`on ${table}(${column})`),
       `Missing index for ${table}(${column})`
     );
   }
@@ -34,5 +32,5 @@ test('all 13 foreign keys flagged by the database linter receive covering indexe
 
 test('foreign-key index migration is additive and safe to rerun', () => {
   assert.equal((migration.match(/create index if not exists/gi) || []).length, 13);
-  assert.doesNotMatch(migration, /\\b(drop|delete|truncate|alter\\s+table)\\b/i);
+  assert.doesNotMatch(migration, /\b(drop|delete|truncate|alter\s+table)\b/i);
 });
