@@ -278,5 +278,11 @@ export async function mountDashboard(client, root) {
   async function loadSubscriptionStatus(){subscriptionStatus=null;if(!activeRestaurant)return;const {data,error}=await client.rpc('my_restaurant_subscription_status');if(error)throw error;subscriptionStatus=(data||[]).find(row=>row.restaurant_id===activeRestaurant.id)||null;}
   async function selectRestaurant(id){try{activeRestaurant=restaurants.find(r=>r.id===id)||null;activeRole=null;staffInviteLink='';if(activeRestaurant){activeRole=await getMyRestaurantRole(client,activeRestaurant.id);if(!['owner','manager','editor'].includes(activeRole))throw new Error('حسابك لا يملك عضوية فعّالة في هذا المطعم.');menu=await listMenu(client,activeRestaurant.id);await loadSubscriptionStatus();}workspace();}catch(error){status(error.message);}}
   async function render(){let renderNotice='';try{user=await getCurrentUser(client);if(!user){authView();return;}if(passwordRecoveryRequested){passwordRecoveryView();return;}await loadRestaurants();if(pendingStaffInviteToken){const accepted=await acceptRestaurantStaffInvitation(client,pendingStaffInviteToken);pendingStaffInviteToken=null;await loadRestaurants();activeRestaurant=restaurants.find(r=>r.id===accepted.restaurant_id)||null;renderNotice='تم قبول الدعوة وإضافة حسابك إلى المطعم.';}if(activeRestaurant){activeRole=await getMyRestaurantRole(client,activeRestaurant.id);if(!['owner','manager','editor'].includes(activeRole))throw new Error('حسابك لا يملك عضوية فعّالة في هذا المطعم.');menu=await listMenu(client,activeRestaurant.id);await loadSubscriptionStatus();}workspace();if(renderNotice)status(renderNotice);}catch(e){shell('<section class="dash-empty"><h2>تعذر تحميل لوحة التحكم</h2><p>'+esc(e.message)+'</p><button id="dashRetry" class="dash-primary">إعادة المحاولة</button></section>');root.querySelector('#dashRetry')?.addEventListener('click',render);}}
+  client.auth.onAuthStateChange((event, session) => {
+    if (event !== 'PASSWORD_RECOVERY') return;
+    user = session?.user || null;
+    passwordRecoveryRequested = true;
+    passwordRecoveryView();
+  });
   await render();
 }
