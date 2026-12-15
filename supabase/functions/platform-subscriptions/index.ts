@@ -79,13 +79,21 @@ Deno.serve(async (request: Request) => {
   if (request.method === "GET") {
     const expiry = await db.rpc("platform_expire_ended_subscriptions");
     if (expiry.error) return reply(500, { error: "Could not refresh expired subscriptions" });
-    const [plans, subscriptions, events] = await Promise.all([
+    const [plans, subscriptions, events, payments] = await Promise.all([
       db.from("subscription_plans").select("*").order("sort_order").order("created_at", { ascending: false }),
       db.rpc("platform_list_subscription_overview"),
-      db.rpc("platform_list_subscription_events")
+      db.rpc("platform_list_subscription_events"),
+      db.rpc("platform_list_subscription_payments")
     ]);
-    if (plans.error || subscriptions.error || events.error) return reply(500, { error: "Could not load subscription data" });
-    return reply(200, { plans: plans.data || [], subscriptions: subscriptions.data || [], events: events.data || [] });
+    if (plans.error || subscriptions.error || events.error || payments.error) {
+      return reply(500, { error: "Could not load subscription data" });
+    }
+    return reply(200, {
+      plans: plans.data || [],
+      subscriptions: subscriptions.data || [],
+      events: events.data || [],
+      payments: payments.data || []
+    });
   }
 
   const declaredLength = Number(request.headers.get("content-length") || 0);
@@ -192,6 +200,48 @@ Deno.serve(async (request: Request) => {
       current_period_start: row.current_period_start,
       current_period_end: row.current_period_end
     });
+  }
+
+  if (body.action === "record_payment") {
+    const allowedKeys = new Set([
+      "action", "subscription_id", "amount_minor", "currency",
+      "payment_method", "reference", "notes"
+    ]);
+    if (Object.keys(body).some(key => !allowedKeys.has(key)) ||
+        typeof body.subscription_id !== "string" ||
+        !uuid.test(body.subscription_id) ||
+        !Number.isSafeInteger(body.amount_minor) ||
+        body.amount_minor <= 0 ||
+        typeof body.currency !== "string" ||
+        !currencies.has(body.currency) ||
+        typeof body.payment_method !== "string" ||
+        !["cash", "bank_transfer", "zaincash", "other"].includes(body.payment_method) ||
+        (body.reference !== undefined && body.reference !== null && typeof body.reference !== "string") ||
+        (body.notes !== undefined && body.notes !== null && typeof body.notes !== "string")) {
+      return reply(400, { error: "Payment fields must use their expected data types." });
+    }
+    const reference = (body.reference || "").trim();
+    const notes = (body.notes || "").trim();
+    if (reference.length > 120 || notes.length > 500) {
+      return reply(400, { error: "Payment reference or notes are too long." });
+    }
+    const recorded = await db.rpc("platform_record_subscription_payment", {
+      p_subscription_id: body.subscription_id,
+      p_amount_minor: body.amount_minor,
+      p_currency: body.currency,
+      p_payment_method: body.payment_method,
+      p_reference: reference || null,
+      p_notes: notes || null,
+      p_actor_user_id: userId
+    });
+    if (recorded.error) {
+      return reply(409, { error: recorded.error.message || "Could not record subscription payment" });
+    }
+    const row = Array.isArray(recorded.data) ? recorded.data[0] : recorded.data;
+    if (!row?.payment_id) {
+      return reply(500, { error: "Payment was not confirmed by the subscription service" });
+    }
+    return reply(200, { payment: row });
   }
 
   return reply(400, { error: "Unsupported subscription action" });
