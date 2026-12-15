@@ -163,3 +163,50 @@ test('rejects unsafe external menu image URLs before saving a menu item', async 
   }), /HTTPS/);
   assert.equal(writes, 0);
 });
+
+test('rejects non-text category names before database writes', async () => {
+  const client = categoryClient();
+  await assert.rejects(
+    saveMenuCategory(client, 'restaurant-1', { name: 123 }),
+    /يجب إدخال نص صحيح/
+  );
+  assert.equal(client.calls.length, 0);
+});
+
+test('rejects non-text restaurant profile fields before database writes', async () => {
+  const { updateRestaurant } = await import('../src/lib/restaurant-service.js');
+  for (const changes of [
+    { name: 123 },
+    { description: { unexpected: true } },
+    { phone: 964770123456 },
+    { logo_url: { href: 'https://example.com/logo.webp' } }
+  ]) {
+    const client = profileClient();
+    await assert.rejects(updateRestaurant(client, 'restaurant-1', changes));
+    assert.equal(client.calls.length, 0);
+  }
+});
+
+test('rejects string menu prices and non-text currency before database writes', async () => {
+  const { saveMenuItem } = await import('../src/lib/restaurant-service.js');
+  let writes = 0;
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
+    from() {
+      return {
+        select() { return this; },
+        eq() { return this; },
+        async single() { return { data: { currency: 'IQD' }, error: null }; },
+        insert() { writes++; return this; },
+        update() { writes++; return this; }
+      };
+    }
+  };
+  await assert.rejects(saveMenuItem(client, 'restaurant-1', {
+    category_id: 'category-1', name: 'وجبة اختبار', price_minor: '1200', currency: 'IQD'
+  }), /رقم وليس كنص/);
+  await assert.rejects(saveMenuItem(client, 'restaurant-1', {
+    category_id: 'category-1', name: 'وجبة اختبار', price_minor: 1200, currency: { code: 'IQD' }
+  }), /عملة الوجبة يجب أن تكون نصاً/);
+  assert.equal(writes, 0);
+});
