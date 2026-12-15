@@ -35,10 +35,14 @@ begin
   ) then
     raise exception 'Restaurant not found';
   end if;
-  if not exists (
-    select 1 from public.subscription_plans p
-    where p.id = p_plan_id and p.is_active = true
-  ) then
+  -- Lock the plan row before the restaurant advisory lock. Plan-limit edits
+  -- take the plan row lock first and then lock affected restaurants; keeping
+  -- the same order here prevents a plan-edit/trial-assignment deadlock.
+  perform 1
+  from public.subscription_plans p
+  where p.id = p_plan_id and p.is_active = true
+  for share;
+  if not found then
     raise exception 'Active subscription plan not found';
   end if;
 
