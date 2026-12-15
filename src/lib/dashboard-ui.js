@@ -346,7 +346,7 @@ export async function mountDashboard(client, root) {
         status('تم حفظ إعدادات القسم.');
       }catch(error){status('تعذر حفظ القسم: '+error.message);button.disabled=false;}
     }));
-    root.querySelector('#dashItemForm')?.addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;const button=form.querySelector('button[type="submit"]');const d=Object.fromEntries(new FormData(form));const imageFile=d.image_file;delete d.image_file;button.disabled=true;try{const created=await saveMenuItem(client,activeRestaurant.id,{...d,price_minor:toMinorUnits(d.price,activeRestaurant.currency),image_url:d.image_url,currency:activeRestaurant.currency});if(imageFile?.size){try{await uploadRestaurantAsset(client,{restaurantId:activeRestaurant.id,kind:'menu-item',menuItemId:created.id,file:imageFile});}catch(imageError){menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة الوجبة، لكن تعذر رفع صورتها: '+imageError.message);return;}}menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة الوجبة بنجاح.');}catch(err){status('تعذر إضافة الوجبة: '+err.message);button.disabled=false;}});
+    root.querySelector('#dashItemForm')?.addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;const button=form.querySelector('button[type="submit"]');const d=Object.fromEntries(new FormData(form));const imageFile=d.image_file;delete d.image_file;const {price: enteredPrice,...itemFields}=d;button.disabled=true;try{const created=await saveMenuItem(client,activeRestaurant.id,{...itemFields,price_minor:toMinorUnits(enteredPrice,activeRestaurant.currency),image_url:itemFields.image_url,currency:activeRestaurant.currency});if(imageFile?.size){try{await uploadRestaurantAsset(client,{restaurantId:activeRestaurant.id,kind:'menu-item',menuItemId:created.id,file:imageFile});}catch(imageError){menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة الوجبة، لكن تعذر رفع صورتها: '+imageError.message);return;}}menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة الوجبة بنجاح.');}catch(err){status('تعذر إضافة الوجبة: '+err.message);button.disabled=false;}});
     root.querySelectorAll('[data-category-delete]').forEach(button=>button.addEventListener('click',async()=>{
       if(button.disabled || !confirm('حذف هذا القسم الفارغ؟ لا يمكن التراجع عن الحذف.')) return;
       button.disabled=true;
@@ -361,11 +361,12 @@ export async function mountDashboard(client, root) {
     root.querySelectorAll('[data-item-form]').forEach(form=>form.addEventListener('submit',async e=>{
       e.preventDefault();
       const data=Object.fromEntries(new FormData(form));
+      const {price: enteredPrice,...itemFields}=data;
       const itemId=form.dataset.itemForm;
       const existing=menu.items.find(item=>item.id===itemId);
       try{
         const digits=currencyDigits(activeRestaurant.currency);
-        await saveMenuItem(client,activeRestaurant.id,{...data,id:itemId,price_minor:toMinorUnits(data.price,activeRestaurant.currency),image_url:existing?.image_url||null,currency:activeRestaurant.currency});
+        await saveMenuItem(client,activeRestaurant.id,{...itemFields,id:itemId,price_minor:toMinorUnits(enteredPrice,activeRestaurant.currency),image_url:existing?.image_url||null,currency:activeRestaurant.currency});
         menu=await listMenu(client,activeRestaurant.id);
         root.querySelector('#dashEditorContent').innerHTML=menuView();
         bindMenu();
