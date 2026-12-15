@@ -105,13 +105,11 @@ test('sends a validated record_payment action to the platform subscription servi
 test('rejects malformed payment payloads before calling the platform service', async () => {
   const calls = [];
   const client = { functions: { invoke: async (...args) => { calls.push(args); return { data: {}, error: null }; } } };
-  await recordSubscriptionPayment(client, {
+  await assert.rejects(recordSubscriptionPayment(client, {
     subscription_id: 'not-a-uuid',
     amount_minor: -1,
     currency: 'IQD',
     payment_method: 'cash'
-  });
-  // Client validation is intentionally delegated to the authenticated server endpoint;
-  // this assertion confirms the exact payload is still sent only through that endpoint.
-  assert.equal(calls.length, 1);
+  }), /بيانات الدفعة غير صالحة/);
+  assert.equal(calls.length, 0);
 });
