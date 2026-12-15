@@ -3,7 +3,7 @@
 ## Scope
 
 This is a source review of the repository at commit
-`6a77abf11cf2b2f81c02b5cd3b23790bdd3c68a6`. It is not a penetration test,
+`66115e1cc26971c120820ff26a67a44d6788db21`. It is not a penetration test,
 a live Supabase assessment, or proof that migrations have been applied.
 
 Reviewed areas include the multi-tenant schema and RLS policies, subscription
@@ -40,6 +40,18 @@ Functions.
   Origin checks are a browser boundary, not a substitute for server-side validation.
 - Sensitive SQL functions reviewed use a fixed empty search_path and explicit
   execution grants where appropriate.
+- Platform-admin Edge Functions verify the bearer token with Auth, check the caller's
+  own platform-admin membership through the anon-key client, and only then create
+  a separate service-role client. The privileged status RPC accepts an actor UUID,
+  so its safety depends on remaining service-role-only and on every caller deriving
+  that UUID from the verified token rather than request data.
+- Staff invitation acceptance re-reads and locks the invitation after acquiring
+  a restaurant/email advisory lock, checks expiry, revocation, single-use state,
+  and confirmed account email, then inserts membership and marks the invitation
+  accepted in one database transaction.
+- Storage writes are removed from direct browser access in later migrations;
+  image writes are routed through the image processor. The processor checks tenant
+  membership and uses compare-and-swap when updating the active image path.
 
 ## Important release blockers / checks still required
 
@@ -79,7 +91,7 @@ strict UUID checks and malformed cart-entry rejection), and authentication flows
 
 ## Current status
 
-- Source review: performed for the areas listed above at the repository HEAD recorded in Scope.
+- Source review: performed for the areas listed above at the repository HEAD recorded in Scope, including a follow-up review of platform-admin, staff-invitation, Storage, and Edge Function authorization paths.
 - Owner APK workflow: HTTPS-origin input validation added; workflow not run.
 - Unit tests: three test files added and wired to `npm test`; not executed.
 - Guest-order client helper now rejects null, primitive, and array cart entries
