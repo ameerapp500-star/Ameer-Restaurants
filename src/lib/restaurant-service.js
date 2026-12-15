@@ -221,6 +221,20 @@ export async function getPublicStorefront(client, slug) {
 }
 
 const ORDER_STATUSES = new Set(['new','confirmed','preparing','ready','completed','cancelled']);
+const ORDER_STATUS_TRANSITIONS = {
+  new: new Set(['confirmed', 'cancelled']),
+  confirmed: new Set(['preparing', 'cancelled']),
+  preparing: new Set(['ready', 'cancelled']),
+  ready: new Set(['completed', 'cancelled']),
+  completed: new Set(),
+  cancelled: new Set()
+};
+
+export function isValidOrderStatusTransition(previousStatus, nextStatus) {
+  return ORDER_STATUSES.has(previousStatus) &&
+    ORDER_STATUSES.has(nextStatus) &&
+    ORDER_STATUS_TRANSITIONS[previousStatus].has(nextStatus);
+}
 
 export async function listRestaurantStaff(client, restaurantId) {
   requireClient(client);
@@ -288,9 +302,16 @@ export async function listRestaurantOrders(client, restaurantId) {
   return unwrap(await client.from('orders').select('*, order_items(*)').eq('restaurant_id', restaurantId).order('created_at', { ascending: false }).limit(100));
 }
 
-export async function updateRestaurantOrderStatus(client, restaurantId, orderId, status) {
+export async function updateRestaurantOrderStatus(client, restaurantId, orderId, status, previousStatus) {
   requireClient(client);
   await currentUser(client);
-  if (!ORDER_STATUSES.has(status)) throw new Error('حالة الطلب غير صالحة.');
-  return unwrap(await client.from('orders').update({ status }).eq('restaurant_id', restaurantId).eq('id', orderId).select('*').single());
+  if (!isValidOrderStatusTransition(previousStatus, status)) {
+    throw new Error('انتقال حالة الطلب غير مسموح. حدّث الطلب أولاً ثم جرّب مرة ثانية.');
+  }
+  return unwrap(await client.from('orders').update({ status })
+    .eq('restaurant_id', restaurantId)
+    .eq('id', orderId)
+    .eq('status', previousStatus)
+    .select('*')
+    .single());
 }
