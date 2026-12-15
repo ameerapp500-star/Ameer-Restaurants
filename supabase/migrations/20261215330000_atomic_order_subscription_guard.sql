@@ -12,6 +12,10 @@ as $$
 declare
   v_subscription_id uuid;
 begin
+  -- Use the same per-restaurant lock order as subscription assignment,
+  -- expiry processing, and capacity enforcement before taking the row lock.
+  perform pg_advisory_xact_lock(hashtextextended(new.restaurant_id::text, 0));
+
   select s.id
     into v_subscription_id
   from private.restaurant_subscriptions s
