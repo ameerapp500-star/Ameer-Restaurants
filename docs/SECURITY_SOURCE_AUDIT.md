@@ -3,7 +3,7 @@
 ## Scope
 
 This is a source review of the repository at commit
-`a48e6ef45c909bfbb181a024d946032035a7dd5c`. It is not a penetration test,
+`d2b2c6b0219f730bef987e05d27e70018434955a`. It is not a penetration test,
 a live Supabase assessment, or proof that migrations have been applied.
 
 Reviewed areas include the multi-tenant schema and RLS policies, subscription
@@ -31,8 +31,11 @@ Functions.
   the caller token and tenant membership, bounds request size and dimensions,
   decodes and re-encodes image data, and updates the active path with a
   compare-and-swap check.
-- Platform administration endpoints validate the bearer token and call the
-  platform-admin membership check before using the service role.
+- Platform administration and subscription endpoints validate the bearer token
+  and platform-admin membership before using the service role.
+- Public storefront and guest-order endpoints require an exact configured Origin;
+  guest-order input is bounded and validated before server-side price calculation.
+  Origin checks are a browser boundary, not a substitute for server-side validation.
 - Sensitive SQL functions reviewed use a fixed empty search_path and explicit
   execution grants where appropriate.
 
@@ -79,6 +82,7 @@ strict UUID checks and malformed cart-entry rejection), and authentication flows
 - Unit tests: three test files added and wired to `npm test`; not executed.
 - Guest-order client helper now rejects null, primitive, and array cart entries
   with the normal validation error instead of throwing a property-access error.
+- The audit scope now points to the source commit actually reviewed in this pass.
 - Repository documentation: updated to include the atomic order-entitlement
   concurrency regression gate.
 - Live Supabase project for Ameer Restaurants: not identified in the connected
