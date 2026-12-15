@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { submitGuestOrder } from '../src/lib/order-service.js';
+
+const uuid = '123e4567-e89b-42d3-a456-426614174000';
+
+function mockClient() {
+  const calls = [];
+  return {
+    calls,
+    functions: {
+      invoke: async (name, options) => {
+        calls.push({ name, options });
+        return { data: { order: { order_id: uuid, total_minor: 500 } }, error: null };
+      }
+    }
+  };
+}
+
+test('submits only item identifiers and quantities, never client prices', async () => {
+  const client = mockClient();
+  await submitGuestOrder(client, {
+    restaurantSlug: 'my-restaurant',
+    customerName: 'Customer',
+    customerPhone: '07700000000',
+    deliveryAddress: 'Baghdad',
+    notes: 'No onions',
+    idempotencyKey: uuid,
+    items: [{ menu_item_id: uuid, quantity: 2, price_minor: 1, price: 0 }]
+  });
+  assert.equal(client.calls.length, 1);
+  assert.equal(client.calls[0].name, 'submit-order');
+  assert.deepEqual(client.calls[0].options.body.items, [{ menu_item_id: uuid, quantity: 2 }]);
+  assert.equal('price_minor' in client.calls[0].options.body.items[0], false);
+});
+
+test('rejects duplicate item identifiers before contacting the server', async () => {
+  const client = mockClient();
+  await assert.rejects(
+    submitGuestOrder(client, {
+      restaurantSlug: 'my-restaurant',
+      customerName: 'Customer',
+      customerPhone: '07700000000',
+      idempotencyKey: uuid,
+      items: [{ menu_item_id: uuid, quantity: 1 }, { menu_item_id: uuid, quantity: 2 }]
+    }),
+    /اجمع الكمية/
+  );
+  assert.equal(client.calls.length, 0);
+});
+
+test('rejects invalid quantities and idempotency keys', async () => {
+  const client = mockClient();
+  await assert.rejects(
+    submitGuestOrder(client, {
+      restaurantSlug: 'my-restaurant',
+      customerName: 'Customer',
+      customerPhone: '07700000000',
+      idempotencyKey: 'not-a-uuid',
+      items: [{ menu_item_id: uuid, quantity: 1 }]
+    }),
+    /معرّف الطلب/
+  );
+  await assert.rejects(
+    submitGuestOrder(client, {
+      restaurantSlug: 'my-restaurant',
+      customerName: 'Customer',
+      customerPhone: '07700000000',
+      idempotencyKey: uuid,
+      items: [{ menu_item_id: uuid, quantity: 51 }]
+    }),
+    /الكميات/
+  );
+  assert.equal(client.calls.length, 0);
+});
+
+test('requires a confirmed order identifier in the server response', async () => {
+  const client = { functions: { invoke: async () => ({ data: { order: {} }, error: null }) } };
+  await assert.rejects(
+    submitGuestOrder(client, {
+      restaurantSlug: 'my-restaurant',
+      customerName: 'Customer',
+      customerPhone: '07700000000',
+      idempotencyKey: uuid,
+      items: [{ menu_item_id: uuid, quantity: 1 }]
+    }),
+    /تأكيد الطلب/
+  );
+});
