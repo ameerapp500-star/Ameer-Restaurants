@@ -10,8 +10,35 @@ export async function loadSubscriptionAdmin(client) {
 }
 
 export async function saveSubscriptionPlan(client, plan) {
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
+    throw new Error('بيانات الخطة غير صالحة.');
+  }
+  const allowedFields = new Set([
+    'id', 'name', 'code', 'description', 'billing_interval', 'currency',
+    'price_minor', 'max_menu_items', 'max_staff', 'custom_domain_enabled',
+    'features', 'is_active', 'sort_order'
+  ]);
+  if (Object.keys(plan).some(key => !allowedFields.has(key))) {
+    throw new Error('تحتوي بيانات الخطة على حقول غير معتمدة.');
+  }
+  const payload = {
+    action: 'save_plan',
+    ...(plan.id !== undefined ? { id: plan.id } : {}),
+    name: plan.name,
+    code: plan.code,
+    description: plan.description,
+    billing_interval: plan.billing_interval,
+    currency: plan.currency,
+    price_minor: plan.price_minor,
+    max_menu_items: plan.max_menu_items,
+    max_staff: plan.max_staff,
+    custom_domain_enabled: plan.custom_domain_enabled,
+    features: plan.features,
+    is_active: plan.is_active,
+    sort_order: plan.sort_order
+  };
   const { data, error } = await client.functions.invoke('platform-subscriptions', {
-    method: 'POST', body: { action: 'save_plan', ...plan }
+    method: 'POST', body: payload
   });
   if (error) {
     let message = error.message || 'تعذر حفظ الخطة.';
