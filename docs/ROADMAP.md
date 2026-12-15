@@ -109,3 +109,8 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 - Staff invitations and membership writes are implemented through owner-checked RPCs; invitation acceptance requires a confirmed matching email and a single-use token.
 - Role changes are restricted to manager/editor, and owners cannot be demoted or removed through the staff-management RPCs.
 - Before release, verify invitation expiry/revocation/reissue, concurrent acceptance, role boundaries, direct table-write denial, and concurrent staff-capacity enforcement against a disposable Supabase project. These runtime checks have not been run.
+
+## Image upload client-side regression coverage
+
+- Added regression tests for unsupported MIME types, MIME/signature mismatches, empty and over-5-MiB files, and forwarding a valid PNG signature to the authenticated image processor.
+- These tests complement (but do not replace) the server-side decode, dimension, authorization, cleanup, and deployed-runtime checks in the release security checklist. The test suite has not been executed in this work session.
