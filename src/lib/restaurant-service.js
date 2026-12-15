@@ -12,6 +12,35 @@ function requireText(value, label, min = 1, max = 100) {
   if (clean.length < min || clean.length > max) throw new Error(`${label}: الطول غير صحيح.`);
   return clean;
 }
+
+function optionalText(value, label, max) {
+  const clean = String(value ?? '').trim();
+  if (clean.length > max) throw new Error(`${label}: الحد الأقصى ${max} حرفاً.`);
+  return clean || null;
+}
+
+function normalizePhone(value, label, minimumDigits, maximumDigits) {
+  const clean = String(value ?? '').trim();
+  if (!clean) return null;
+  if (!/^[+0-9().\\s-]+$/.test(clean)) throw new Error(`${label}: استخدم الأرقام وعلامات الهاتف فقط.`);
+  const digits = clean.replace(/\\D/g, '');
+  if (digits.length < minimumDigits || digits.length > maximumDigits) {
+    throw new Error(`${label}: عدد الأرقام غير صحيح.`);
+  }
+  return clean;
+}
+
+function normalizeImageUrl(value, label) {
+  const clean = String(value ?? '').trim();
+  if (!clean) return null;
+  if (clean.length > 2048) throw new Error(`${label}: الرابط طويل أكثر من اللازم.`);
+  let parsed;
+  try { parsed = new URL(clean); } catch { throw new Error(`${label}: أدخل رابط صورة صحيحاً يبدأ بـ HTTPS.`); }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
+    throw new Error(`${label}: روابط الصور يجب أن تكون HTTPS عامة وآمنة.`);
+  }
+  return parsed.toString();
+}
 function unwrap({ data, error }) {
   if (error) throw new Error(error.message || 'تعذر إكمال العملية.');
   return data;
@@ -39,15 +68,15 @@ export async function createRestaurant(client, input) {
     owner_user_id: user.id,
     name,
     slug: slugCheck.slug,
-    description: String(input.description || '').trim().slice(0, 1000),
+    description: optionalText(input.description, 'وصف المطعم', 1000) || '',
     template,
     currency,
     locale: input.locale === 'en' ? 'en' : 'ar',
     brand_primary: brandPrimary,
     brand_accent: brandAccent,
-    phone: String(input.phone || '').trim().slice(0, 30) || null,
-    whatsapp: String(input.whatsapp || '').trim().slice(0, 30) || null,
-    address: String(input.address || '').trim().slice(0, 250) || null,
+    phone: normalizePhone(input.phone, 'رقم الهاتف', 5, 20),
+    whatsapp: normalizePhone(input.whatsapp, 'رقم واتساب', 8, 15),
+    address: optionalText(input.address, 'عنوان المطعم', 250),
     status: 'draft'
   }).select('*').single());
 }
@@ -75,8 +104,12 @@ export async function updateRestaurant(client, restaurantId, changes) {
   const allowed = ['name','description','logo_url','cover_url','brand_primary','brand_accent','currency','locale','phone','whatsapp','address'];
   const update = {};
   for (const key of allowed) if (Object.hasOwn(changes, key)) update[key] = changes[key];
-  for (const key of ['logo_url','cover_url']) if (Object.hasOwn(update,key) && !String(update[key] || '').trim()) update[key] = null;
+  for (const key of ['logo_url','cover_url']) if (Object.hasOwn(update,key)) update[key] = normalizeImageUrl(update[key], key === 'logo_url' ? 'رابط الشعار' : 'رابط الغلاف');
   if (Object.hasOwn(update, 'name')) update.name = requireText(update.name, 'اسم المطعم', 2, 100);
+  if (Object.hasOwn(update, 'description')) update.description = optionalText(update.description, 'وصف المطعم', 1000) || '';
+  if (Object.hasOwn(update, 'phone')) update.phone = normalizePhone(update.phone, 'رقم الهاتف', 5, 20);
+  if (Object.hasOwn(update, 'whatsapp')) update.whatsapp = normalizePhone(update.whatsapp, 'رقم واتساب', 8, 15);
+  if (Object.hasOwn(update, 'address')) update.address = optionalText(update.address, 'عنوان المطعم', 250);
 
   if (Object.hasOwn(update, 'currency')) { update.currency = String(update.currency).toUpperCase(); if (!CURRENCIES.has(update.currency)) throw new Error('العملة المختارة غير مدعومة.'); const existing = await client.from('menu_items').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId); if (existing.error) throw new Error(existing.error.message); if (existing.count) throw new Error('لا يمكن تغيير عملة المطعم بعد إضافة الوجبات حتى لا تتغير قيمة الأسعار.'); }
   if (Object.hasOwn(update, 'locale')) update.locale = update.locale === 'en' ? 'en' : 'ar';
@@ -173,8 +206,8 @@ export async function saveMenuItem(client, restaurantId, item) {
     restaurant_id: restaurantId,
     category_id: requireText(item.category_id, 'القسم', 1, 80),
     name: requireText(item.name, 'اسم الوجبة', 1, 100),
-    description: String(item.description || '').trim().slice(0, 1000),
-    image_url: item.image_url || null,
+    description: optionalText(item.description, 'وصف الوجبة', 1000) || '',
+    image_url: normalizeImageUrl(item.image_url, 'رابط صورة الوجبة'),
     price_minor: price,
     currency: selectedCurrency,
     status: ['available','sold_out','hidden'].includes(item.status) ? item.status : 'available',
