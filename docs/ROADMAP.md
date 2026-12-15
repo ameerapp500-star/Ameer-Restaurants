@@ -94,3 +94,8 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 ## Storage ownership safeguards
 
 - Storage asset deletion now validates strict UUID targets and verifies that the stored WebP object path belongs to the exact restaurant and asset kind before clearing its database pointer or deleting the object; cross-tenant and malformed paths are refused.
+
+
+## Menu image lifecycle
+
+- Menu-item deletion now removes its tenant-owned stored image before deleting the menu row. Storage cleanup uses compare-and-swap on the existing image path to avoid deleting a concurrently replaced image; if object deletion fails, the database pointer is restored so cleanup can be retried.
