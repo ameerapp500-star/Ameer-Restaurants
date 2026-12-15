@@ -12,3 +12,65 @@
 .store-item-info h3{overflow-wrap:anywhere}
 .store-add:focus-visible,.store-cart-bar button:focus-visible,.store-checkout-submit:focus-visible,.store-cart-line button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(max-width:640px){.store-item{gap:11px;padding:12px}.store-item img{flex-basis:84px;width:84px;height:84px}.store-cart-card{max-height:calc(100dvh - 24px)}}
+
+
+/* Fast, modern restaurant storefront: lightweight cream surfaces and compact menu cards. */
+.restaurant-site{background:#f6f3ec;color:#29251f;--restaurant-accent:#b38a50}
+.restaurant-header{max-width:1100px;padding:clamp(24px,5vw,46px) 6%;background:#fff;margin:0 auto;gap:18px}
+.restaurant-header h1{color:var(--restaurant-primary,#29251f);font-size:clamp(25px,4vw,40px)}
+.restaurant-header p{color:#777064}
+.restaurant-header img{width:64px;height:64px}
+.restaurant-cover{width:min(100% - 32px,1100px);max-height:340px;aspect-ratio:16/6;object-fit:cover;border-radius:16px;margin:16px auto 0}
+.restaurant-nav{position:relative;gap:22px;padding:15px 18px;border-block:1px solid #e7e1d6;background:#fff;color:#40392f}
+.restaurant-nav a{color:#554b3c;font-weight:600}
+.restaurant-menu{max-width:1100px;padding:20px 5% 100px;scroll-margin-top:72px}
+.store-category-nav{position:sticky;top:0;z-index:3;display:flex;gap:9px;overflow-x:auto;padding:12px 2px 16px;margin:0 0 24px;background:#f6f3ec;scrollbar-width:none;overscroll-behavior-x:contain}
+.store-category-nav::-webkit-scrollbar{display:none}
+.store-category-nav a{flex:0 0 auto;padding:9px 15px;border:1px solid #e4ddcf;border-radius:999px;background:#fff;color:#4a4135;text-decoration:none;font-size:12px;font-weight:600;white-space:nowrap}
+.store-category-nav a:focus-visible{outline:2px solid var(--restaurant-accent);outline-offset:2px}
+.store-category{content-visibility:auto;contain-intrinsic-size:auto 560px;scroll-margin-top:76px;margin:0 0 32px}
+.store-category h2{font-size:clamp(20px,3vw,25px);color:#29251f;margin:0 0 14px}
+.store-category>p{color:#80786c;font-size:13px;margin:-6px 0 12px}
+.store-items{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.store-item{align-items:center;gap:13px;padding:12px;background:#fff;border:1px solid #ece6dc;border-radius:14px;box-shadow:0 3px 12px #382b1708}
+.store-item img,.store-item-image-placeholder{flex:0 0 104px;width:104px;height:104px;border-radius:10px;object-fit:cover;background:#eee8dc}
+.store-item-image-placeholder{display:grid;place-items:center;color:#b38a50;font-size:23px}
+.store-item-info h3{font-size:15px;color:#29251f}
+.store-item p{color:#80786c;font-size:12px;line-height:1.65}
+.store-item-action{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:9px}
+.store-item strong{color:#6e5129;font-size:13px}
+.store-add{margin:0;padding:8px 12px;border-radius:999px;background:#29251f;color:#fff;font:600 11px inherit}
+.store-add span{font-size:15px;margin-inline-start:4px}
+.store-item small{color:#a34d39;font-size:11px}
+.restaurant-site footer{color:#7d7569;border-color:#e6dfd3}
+.store-cart-bar{position:fixed;bottom:0;left:0;right:0;z-index:8;padding:12px max(5%,calc((100% - 1040px)/2));background:#29251f;border-top:1px solid #b38a50;box-shadow:0 -8px 26px #20180d20}
+.store-cart-bar span{font-size:13px}
+.store-cart-bar button,.store-checkout-submit{border-radius:999px;background:#c7a36b;color:#211b13;padding:12px 19px}
+.store-cart-modal{backdrop-filter:blur(5px)}
+.store-cart-card{border-radius:18px;background:#fff;color:#29251f;border-color:#e5d7bf;box-shadow:0 20px 70px #0003}
+.store-cart-card h2{color:#6e5129}
+.store-cart-close{color:#29251f}
+.store-cart-line{border-color:#eee8df}
+.store-cart-line small,.store-cart-card>small{color:#82796d}
+.store-cart-line button{border-radius:8px;background:#f5f1e9;color:#29251f;border-color:#ddd2c0}
+.store-cart-total strong{color:#6e5129}
+.store-cart-card label{color:#50483e}
+.store-cart-card input,.store-cart-card textarea{background:#faf8f4;color:#29251f;border-color:#e2d9cb;border-radius:9px}
+.store-cart-card form p{color:#80602e}
+.store-payment-note{color:#80602e}
+@media(max-width:700px){
+ .restaurant-header{padding:22px 5%;gap:12px}
+ .restaurant-header img{width:54px;height:54px}
+ .restaurant-cover{width:calc(100% - 24px);aspect-ratio:16/8;border-radius:12px;margin-top:12px}
+ .restaurant-nav{gap:18px;padding:13px 10px;font-size:12px}
+ .restaurant-menu{padding:12px 4% 100px}
+ .store-items{grid-template-columns:1fr;gap:10px}
+ .store-item{padding:10px;gap:11px}
+ .store-item img,.store-item-image-placeholder{flex-basis:88px;width:88px;height:88px}
+ .store-item-info h3{font-size:14px}
+ .store-add{padding:8px 11px}
+ .store-cart-bar{padding:10px 4%;gap:9px}
+ .store-cart-bar span{font-size:11px}
+ .store-cart-bar button{font-size:11px;padding:11px 14px}
+}
+@media(prefers-reduced-motion:reduce){.restaurant-site *{scroll-behavior:auto!important;transition:none!important}}
