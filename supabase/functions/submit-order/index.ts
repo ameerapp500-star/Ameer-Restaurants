@@ -73,13 +73,25 @@ Deno.serve(async (request: Request) => {
     return response(400, { error: "Invalid JSON body" });
   }
 
-  const slug = String(body?.restaurant_slug || "").trim().toLowerCase();
-  const name = String(body?.customer_name || "").trim();
-  const phone = String(body?.customer_phone || "").trim();
-  const address = String(body?.delivery_address || "").trim();
-  const notes = String(body?.notes || "").trim();
-  const items = body?.items;
-  const idempotencyKey = String(body?.idempotency_key || "").trim();
+  // Reject objects, arrays, and numbers instead of silently coercing them
+  // into strings. This keeps the public API contract explicit and predictable.
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      typeof body.restaurant_slug !== "string" ||
+      typeof body.customer_name !== "string" ||
+      typeof body.customer_phone !== "string" ||
+      (body.delivery_address !== undefined && typeof body.delivery_address !== "string") ||
+      (body.notes !== undefined && typeof body.notes !== "string") ||
+      typeof body.idempotency_key !== "string") {
+    return response(400, { error: "Order fields must use valid text values" });
+  }
+
+  const slug = body.restaurant_slug.trim().toLowerCase();
+  const name = body.customer_name.trim();
+  const phone = body.customer_phone.trim();
+  const address = (body.delivery_address || "").trim();
+  const notes = (body.notes || "").trim();
+  const items = body.items;
+  const idempotencyKey = body.idempotency_key.trim();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return response(400, { error: "Invalid restaurant link" });
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) return response(400, { error: "Invalid order request key" });
   const phoneDigits = phone.replace(/\D/g, "");
