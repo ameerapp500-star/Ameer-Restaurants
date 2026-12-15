@@ -174,6 +174,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         ];
         const notes=details.notes || '';
         if(notes) message.push(`ملاحظات: ${notes}`);
+        message.push(`رابط الموقع: ${window.location.origin}${window.location.pathname}${window.location.search}`);
         persistCheckout();
         const whatsapp=String(restaurant.whatsapp || '').replace(/\D/g,'');
         if(whatsapp.length>=8 && whatsapp.length<=15){
