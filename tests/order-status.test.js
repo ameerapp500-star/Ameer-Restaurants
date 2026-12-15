@@ -45,7 +45,7 @@ test('allows correcting completed orders back to ready and then cancelled', asyn
         update(payload) { calls.push({ table, payload, filters: [] }); return chain; },
         eq(key, value) { calls.at(-1).filters.push([key, value]); return chain; },
         select() { return chain; },
-        async single() { return { data: { id: 'order-1', status: calls.at(-1).payload.status }, error: null }; }
+        async maybeSingle() { return { data: { id: 'order-1', status: calls.at(-1).payload.status }, error: null }; }
       };
       return chain;
     }
@@ -66,7 +66,7 @@ test('updates only the restaurant order still in the expected previous state', a
         update(payload) { calls.push({ table, payload, filters: [] }); return chain; },
         eq(key, value) { calls.at(-1).filters.push([key, value]); return chain; },
         select() { return chain; },
-        async single() { return { data: { id: 'order-1', status: 'confirmed' }, error: null }; }
+        async maybeSingle() { return { data: { id: 'order-1', status: 'confirmed' }, error: null }; }
       };
       return chain;
     }
@@ -82,4 +82,23 @@ test('updates only the restaurant order still in the expected previous state', a
       ['status', 'new']
     ]
   });
+});
+
+test('reports a concurrent status change clearly when the expected previous state no longer matches', async () => {
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'manager-1' } }, error: null }) },
+    from() {
+      const chain = {
+        update() { return chain; },
+        eq() { return chain; },
+        select() { return chain; },
+        async maybeSingle() { return { data: null, error: null }; }
+      };
+      return chain;
+    }
+  };
+  await assert.rejects(
+    updateRestaurantOrderStatus(client, 'restaurant-1', 'order-1', 'ready', 'preparing'),
+    /حالة الطلب تغيّرت من مستخدم آخر/
+  );
 });
