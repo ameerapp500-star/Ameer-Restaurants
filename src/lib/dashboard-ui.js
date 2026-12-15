@@ -203,6 +203,8 @@ export async function mountDashboard(client, root) {
       e.preventDefault(); const form=e.currentTarget; const data=new FormData(form);
       const logo=data.get('logo_file'); const cover=data.get('cover_file');
       const changes=Object.fromEntries(data); delete changes.logo_file; delete changes.cover_file;
+      // The form always submits the selected currency. Do not revalidate a locked currency when it has not changed.
+      if (changes.currency === activeRestaurant.currency) delete changes.currency;
       try{
         activeRestaurant=await updateRestaurant(client,activeRestaurant.id,changes);
         if(logo?.size) await uploadRestaurantAsset(client,{restaurantId:activeRestaurant.id,kind:'logo',file:logo});
