@@ -1,4 +1,5 @@
 import './dashboard.css';
+import { diffOrderUpdates } from './order-notifications.js';
 import { currencyFractionDigits, toMinorUnits, fromMinorUnits, formatMenuPrice } from './money.js';
 import { uploadRestaurantAsset } from './storage-service.js';
 import { signUpWithEmail, signInWithEmail, requestPasswordReset, updatePassword, signOut, getCurrentUser } from './auth-service.js';
@@ -39,6 +40,11 @@ export async function mountDashboard(client, root) {
   let authMode = 'signin';
   let passwordRecoveryRequested = new URLSearchParams(location.search).get('recovery') === '1';
   let statusTimer = null;
+  let ordersPollTimer = null;
+  let ordersPollInFlight = false;
+  let orderSnapshotRestaurantId = null;
+  let orderStatusSnapshot = new Map();
+  const stopOrdersPolling = () => { if (ordersPollTimer !== null) window.clearInterval(ordersPollTimer); ordersPollTimer = null; };
   const status = (message, { duration = 4200 } = {}) => {
     const el = root.querySelector('#dashStatus');
     if (!el) return;
@@ -86,6 +92,7 @@ export async function mountDashboard(client, root) {
     });
   };
   const workspace = () => {
+    stopOrdersPolling();
     const cards=restaurants.map(r=>`<button class="dash-restaurant ${activeRestaurant?.id===r.id?'selected':''}" data-restaurant="${r.id}"><span><b>${esc(r.name)}</b><small>/r/${esc(r.slug)}</small></span><em>${r.status==='published'?'منشور':'مسودة'}</em></button>`).join('');
     shell(`<section class="dash-heading"><div><div class="dash-kicker">RESTAURANT CONTROL CENTER</div><h1>مساحة مطاعمك</h1><p>أنشئ موقعك، جهّز قائمة الطعام، وتحكم بهويتك.</p></div><span class="dash-user">${esc(user.email)}</span></section><div class="dash-layout"><aside class="dash-sidebar"><h3>مطاعمي</h3>${cards||'<p class="dash-muted">ما عندك مطاعم مضافة بعد.</p>'}<button id="dashNew" class="dash-primary dash-full">+ إنشاء مطعم جديد</button></aside><section class="dash-work">${activeRestaurant?restaurantEditor():'<div class="dash-empty"><span class="dash-mark">A.</span><h2>ابدأ بموقع مطعمك</h2><p>أنشئ مطعمك الأول، ثم أضف الأقسام والوجبات والأسعار.</p><button id="dashCreateFirst" class="dash-primary">إنشاء مطعم</button></div>'}</section></div>`);
     root.querySelectorAll('[data-restaurant]').forEach(b=>b.addEventListener('click',()=>selectRestaurant(b.dataset.restaurant)));
@@ -211,7 +218,7 @@ export async function mountDashboard(client, root) {
   const ordersView = () => `<div class="dash-orders"><div class="dash-panel-head"><div><h3>طلبات المطعم</h3><small>طلبات جديدة: ${orders.filter(order=>order.status==='new').length} · إجمالي المعروض: ${orders.length}</small></div><button type="button" class="dash-quiet" id="dashRefreshOrders">تحديث الطلبات ↻</button></div>${orders.map(order=>`<article class="dash-order"><div class="dash-order-head"><b>طلب #${esc(order.id.slice(0,8))}</b><strong>${money(order.total_minor,order.currency)}</strong><small>${new Date(order.created_at).toLocaleString('ar-IQ')}</small></div><p>${esc(order.customer_name)} · ${esc(order.customer_phone)}</p><p>${esc(order.delivery_address||'بدون عنوان توصيل')}</p><p class="dash-order-payment">الدفع: نقداً عند الاستلام · غير مستلم</p><div class="dash-order-items">${(order.order_items||[]).map(item=>`<span>${esc(item.item_name_snapshot)} × ${item.quantity}</span>`).join('')}</div><label>حالة الطلب<select data-order-status="${order.id}">${[['new','جديد'],['confirmed','تم التأكيد'],['preparing','قيد التحضير'],['ready','جاهز'],['completed','مكتمل'],['cancelled','ملغي']].map(([value,label])=>`<option value="${value}" ${order.status===value?'selected':''}>${label}</option>`).join('')}</select></label></article>`).join('')||'<p class="dash-muted">لا توجد طلبات بعد.</p>'}</div>`;
   function bindEditor(){
     root.querySelectorAll('[data-notification-read]').forEach(button=>button.addEventListener('click',async()=>{button.disabled=true;try{const {error}=await client.from('subscription_notifications').update({read_at:new Date().toISOString()}).eq('id',button.dataset.notificationRead).eq('restaurant_id',activeRestaurant.id);if(error)throw error;await loadSubscriptionNotifications();workspace();status('تم تحديث التنبيه كمقروء.');}catch(error){button.disabled=false;status('تعذر تحديث التنبيه: '+error.message);}}));
-    root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',async()=>{root.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.tab==='profile'){root.querySelector('#dashEditorContent').innerHTML=profileForm();bindProfile();}else if(b.dataset.tab==='staff'){await openStaffTab();}else if(b.dataset.tab==='domain'){await openDomainTab();}else if(b.dataset.tab==='menu'){try{menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();}catch(e){status(e.message);}}else{try{orders=await listRestaurantOrders(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=ordersView();bindOrders();}catch(e){status(e.message);}}}));
+    root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',async()=>{stopOrdersPolling();root.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.tab==='profile'){root.querySelector('#dashEditorContent').innerHTML=profileForm();bindProfile();}else if(b.dataset.tab==='staff'){await openStaffTab();}else if(b.dataset.tab==='domain'){await openDomainTab();}else if(b.dataset.tab==='menu'){try{menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();}catch(e){status(e.message);}}else{try{orders=await listRestaurantOrders(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=ordersView();bindOrders();}catch(e){status(e.message);}}}));
     bindProfile();
     root.querySelector('#dashPublish')?.addEventListener('click',async()=>{try{activeRestaurant=await setRestaurantPublished(client,activeRestaurant.id,activeRestaurant.status!=='published');await loadRestaurants();status(activeRestaurant.status==='published'?'تم نشر الموقع.':'تم إيقاف النشر.');workspace();}catch(err){status(err.message);}});
   }
@@ -231,35 +238,84 @@ export async function mountDashboard(client, root) {
     });
   }
   function bindOrders(){
-    const refresh = async () => {
+    stopOrdersPolling();
+    const restaurantId = activeRestaurant?.id;
+    if (!restaurantId) return;
+    if (orderSnapshotRestaurantId !== restaurantId) {
+      orderSnapshotRestaurantId = restaurantId;
+      orderStatusSnapshot = new Map(orders.map(order => [order.id, order.status]));
+    }
+
+    const refresh = async ({ notify = false, manual = false } = {}) => {
+      if (ordersPollInFlight) return;
+      ordersPollInFlight = true;
       const button = root.querySelector('#dashRefreshOrders');
-      if (button) { button.disabled = true; button.textContent = 'جارٍ التحديث…'; }
+      if (manual && button) { button.disabled = true; button.textContent = 'جارٍ التحديث…'; }
       try {
-        orders = await listRestaurantOrders(client, activeRestaurant.id);
-        root.querySelector('#dashEditorContent').innerHTML = ordersView();
-        bindOrders();
-        status('تم تحديث قائمة الطلبات.');
+        const latest = await listRestaurantOrders(client, restaurantId);
+        if (activeRestaurant?.id !== restaurantId || !root.querySelector('#dashRefreshOrders')) return;
+        const changes = diffOrderUpdates(orderStatusSnapshot, latest);
+        orders = latest;
+        orderStatusSnapshot = changes.snapshot;
+        if (changes.updates.length || manual) {
+          root.querySelector('#dashEditorContent').innerHTML = ordersView();
+          bindOrders();
+          if (changes.updates.length) {
+            const newOrders = changes.updates.filter(change => change.type === 'new');
+            const changedStatuses = changes.updates.filter(change => change.type === 'status');
+            const statusNames = { new: 'جديد', confirmed: 'تم التأكيد', preparing: 'قيد التحضير', ready: 'جاهز', completed: 'مكتمل', cancelled: 'ملغي' };
+            let message;
+            if (newOrders.length && !changedStatuses.length) {
+              message = newOrders.length === 1
+                ? `وصل طلب جديد #${newOrders[0].order.id.slice(0, 8)}`
+                : `وصلت ${newOrders.length} طلبات جديدة`;
+            } else if (changedStatuses.length && !newOrders.length) {
+              const change = changedStatuses[0];
+              message = changedStatuses.length === 1
+                ? `تغيّرت حالة الطلب #${change.order.id.slice(0, 8)} إلى ${statusNames[change.order.status] || change.order.status}`
+                : `تغيّرت حالة ${changedStatuses.length} طلبات`;
+            } else {
+              message = `وصلت تحديثات جديدة على ${changes.updates.length} طلبات`;
+            }
+            status(message);
+          } else if (manual) {
+            status('تم تحديث قائمة الطلبات.');
+          }
+        } else if (manual) {
+          status('قائمة الطلبات محدثة بالفعل.');
+        }
       } catch (error) {
-        status('تعذر تحديث الطلبات: ' + error.message);
-        if (button) { button.disabled = false; button.textContent = 'إعادة المحاولة'; }
+        if (manual) status('تعذر تحديث الطلبات: ' + error.message);
+      } finally {
+        ordersPollInFlight = false;
+        const currentButton = root.querySelector('#dashRefreshOrders');
+        if (manual && currentButton) { currentButton.disabled = false; currentButton.textContent = 'تحديث الطلبات ↻'; }
       }
     };
-    root.querySelector('#dashRefreshOrders')?.addEventListener('click', refresh);
-    root.querySelectorAll('[data-order-status]').forEach(select=>select.addEventListener('change',async()=>{
-      const previous = orders.find(order=>order.id===select.dataset.orderStatus)?.status;
+
+    root.querySelector('#dashRefreshOrders')?.addEventListener('click', () => refresh({ notify: true, manual: true }));
+    root.querySelectorAll('[data-order-status]').forEach(select => select.addEventListener('change', async () => {
+      const previous = orders.find(order => order.id === select.dataset.orderStatus)?.status;
+      const nextStatus = select.value;
       select.disabled = true;
       try {
-        await updateRestaurantOrderStatus(client,activeRestaurant.id,select.dataset.orderStatus,select.value,previous);
-        orders = await listRestaurantOrders(client, activeRestaurant.id);
+        await updateRestaurantOrderStatus(client, restaurantId, select.dataset.orderStatus, nextStatus, previous);
+        orders = await listRestaurantOrders(client, restaurantId);
+        orderSnapshotRestaurantId = restaurantId;
+        orderStatusSnapshot = new Map(orders.map(order => [order.id, order.status]));
         root.querySelector('#dashEditorContent').innerHTML = ordersView();
         bindOrders();
         status('تم تحديث حالة الطلب.');
-      } catch(error) {
+      } catch (error) {
         if (previous) select.value = previous;
         select.disabled = false;
         status('تعذر تحديث حالة الطلب: ' + error.message);
       }
     }));
+
+    // Orders are polled while this tab is open because the orders table is not
+    // currently included in the project's Realtime publication.
+    ordersPollTimer = window.setInterval(() => refresh({ notify: true }), 15000);
   }
   function bindMenu(){
     root.querySelector('#dashCategoryForm')?.addEventListener('submit',async e=>{e.preventDefault();try{const d=Object.fromEntries(new FormData(e.currentTarget));await saveMenuCategory(client,activeRestaurant.id,d);menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة القسم.');}catch(err){status(err.message);}});
