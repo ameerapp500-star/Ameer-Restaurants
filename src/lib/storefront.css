@@ -39,7 +39,7 @@
 .store-item p{color:#80786c;font-size:12px;line-height:1.65}
 .store-item-action{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:9px}
 .store-item strong{color:#6e5129;font-size:13px}
-.store-add{margin:0;padding:8px 12px;border-radius:999px;background:#29251f;color:#fff;font:600 11px inherit}
+.store-add{margin:0;padding:8px 12px;border-radius:999px;background:#29251f;color:#fff;font-family:inherit;font-size:11px;font-weight:600}
 .store-add span{font-size:15px;margin-inline-start:4px}
 .store-item small{color:#a34d39;font-size:11px}
 .restaurant-site footer{color:#7d7569;border-color:#e6dfd3}
