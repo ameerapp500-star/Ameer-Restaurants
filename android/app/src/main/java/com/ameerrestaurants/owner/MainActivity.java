@@ -27,6 +27,7 @@ public final class MainActivity extends Activity {
     private LinearLayout errorPanel;
     private String trustedHost;
     private int trustedPort;
+    private boolean mainFrameFailed;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -78,13 +79,23 @@ public final class MainActivity extends Activity {
             }
             @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, android.net.http.SslError error) {
                 handler.cancel();
+                mainFrameFailed = true;
                 showError();
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) showError();
+                if (request.isForMainFrame()) {
+                    mainFrameFailed = true;
+                    showError();
+                }
+            }
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, android.webkit.WebResourceResponse response) {
+                if (request.isForMainFrame() && response.getStatusCode() >= 400) {
+                    mainFrameFailed = true;
+                    showError();
+                }
             }
             @Override public void onPageFinished(WebView view, String url) {
-                errorPanel.setVisibility(View.GONE);
+                if (!mainFrameFailed) errorPanel.setVisibility(View.GONE);
             }
         });
         root.addView(webView, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -119,6 +130,7 @@ public final class MainActivity extends Activity {
 
     private void loadAdmin() {
         if (webView == null) return;
+        mainFrameFailed = false;
         errorPanel.setVisibility(View.GONE);
         progress.setVisibility(View.VISIBLE);
         webView.loadUrl(BuildConfig.ADMIN_BASE_URL + "/platform-admin");
