@@ -54,3 +54,14 @@ test('category editor supports renaming, reordering, visibility and safe deletio
   assert.match(source, /await saveMenuItem\(client,activeRestaurant\.id,\{/);
   assert.match(source, /await deleteMenuCategory\(client,activeRestaurant\.id,categoryId\)/);
 });
+
+
+test('suggested meal types are available in add, edit, and reassignment controls, and category deletion is always separately visible', async () => {
+  const source = await readFile(new URL('../src/lib/dashboard-ui.js', import.meta.url), 'utf8');
+  assert.match(source, /const suggestedMealTypes = \[/);
+  assert.match(source, /categoryOptions\(menu\.categories\)/);
+  assert.match(source, /categoryOptions\(menu\.categories,'',category\.id\)/);
+  assert.match(source, /categoryOptions\(menu\.categories,item\.category_id\)/);
+  assert.match(source, /dash-category-delete-row/);
+  assert.match(source, /categoryId\.startsWith\('__new_category__:'/);
+});
