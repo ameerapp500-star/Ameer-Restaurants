@@ -141,3 +141,9 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 - Platform status actions now reject malformed JSON shapes, coerced identifiers/actions, and unexpected fields before privileged status changes.
 - Image processing now validates multipart field types, duplicate fields, and unknown keys before authorization and image decoding.
 - Runtime tests for valid and invalid requests, role boundaries, and storage cleanup remain outstanding.
+
+## Domain verification and public storefront input hardening
+
+- Domain verification now rejects coerced restaurant IDs, malformed JSON shapes, and unexpected request fields before checking owner membership.
+- Public storefront lookup now accepts only the documented `slug` field and rejects unexpected request properties.
+- DNS ownership verification, owner authorization, publication status, and subscription checks remain server-enforced; runtime validation is still pending.
