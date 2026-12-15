@@ -51,7 +51,18 @@ export async function updatePassword(client, password) {
 
 export async function getCurrentUser(client) {
   requireAuthClient(client);
+
+  // A visitor without a stored session is not an authentication failure.
+  // Return null so the dashboard can show its sign-in/sign-up screen.
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError) throw new Error(sessionError.message);
+  if (!sessionData.session) return null;
+
+  // Validate an existing session with the Auth server before trusting its user.
   const { data, error } = await client.auth.getUser();
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (error.name === 'AuthSessionMissingError' || error.code === 'session_not_found') return null;
+    throw new Error(error.message);
+  }
   return data.user || null;
 }
