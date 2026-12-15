@@ -3,7 +3,7 @@ import './style.css';
 const app = document.querySelector('#app');
 
 function mountLandingPage() {
-  app.innerHTML = \`
+  app.innerHTML = `
   <div class="landing-v2" dir="rtl">
     <header class="lv2-header">
       <a class="lv2-brand" href="/" aria-label="أمير للمطاعم"><span class="lv2-mark">A<span>.</span></span><span><b>AMEER</b><small>RESTAURANTS</small></span></a>
@@ -40,7 +40,7 @@ function mountLandingPage() {
       <section class="lv2-cta"><div class="lv2-kicker"><i></i> YOUR RESTAURANT, ONLINE</div><h2>خلّي حضور مطعمك<br><em>يحچي عنك.</em></h2><p>ابدأ من لوحة التحكم، وخلي هويتك تكون أول شي يشوفه زبونك.</p><a class="lv2-primary" href="/dashboard">ابدأ الآن <span>↗</span></a></section>
     </main>
     <footer class="lv2-footer"><a class="lv2-brand" href="/"><span class="lv2-mark">A<span>.</span></span><span><b>AMEER</b><small>RESTAURANTS</small></span></a><p>نصنع المساحة، وأنت تصنع الهوية.</p><small>© 2026 AMEER RESTAURANTS · POWERED BY AMEER</small></footer>
-  </div>\`;
+  </div>`;
   const menu = app.querySelector('.lv2-menu');
   const nav = app.querySelector('.lv2-nav');
   menu.addEventListener('click', () => {
