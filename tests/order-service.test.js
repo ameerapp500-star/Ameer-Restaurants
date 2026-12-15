@@ -195,3 +195,17 @@ test('rejects string quantities and non-string menu item identifiers', async () 
   }
   assert.equal(client.calls.length, 0);
 });
+
+
+test('forwards the snake_case delivery address alias when camelCase is omitted', async () => {
+  const client = mockClient();
+  await submitGuestOrder(client, {
+    restaurantSlug: 'my-restaurant',
+    customerName: 'Customer',
+    customerPhone: '07700000000',
+    delivery_address: 'Basra, Main Street',
+    idempotencyKey: uuid,
+    items: [{ menu_item_id: uuid, quantity: 1 }]
+  });
+  assert.equal(client.calls[0].options.body.delivery_address, 'Basra, Main Street');
+});
