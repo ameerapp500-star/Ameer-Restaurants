@@ -277,3 +277,44 @@
 }
 @media(hover:hover) and (min-width:701px){.store-item{transition:transform .18s ease,box-shadow .18s ease}.store-item:hover{transform:translateY(-2px);box-shadow:0 9px 24px #303e2b12}}
 @media(prefers-reduced-motion:reduce){.store-category-card img,.store-item{transition:none!important}}
+
+
+/* Match the supplied restaurant reference: one full-width photographic category card per row. */
+.restaurant-site.theme-olive-menu .store-menu-content{
+  max-width:760px;
+  padding:22px 16px 34px;
+}
+.restaurant-site.theme-olive-menu .store-category-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:14px;
+}
+.restaurant-site.theme-olive-menu .store-category-card{
+  width:100%;
+  height:clamp(190px,48vw,245px);
+  border-radius:13px;
+  background:#493326;
+  box-shadow:0 5px 16px #24170f20;
+}
+.restaurant-site.theme-olive-menu .store-category-card img{
+  object-fit:cover;
+  filter:saturate(.88) brightness(.82);
+}
+.restaurant-site.theme-olive-menu .store-category-shade{
+  background:linear-gradient(0deg,rgba(35,21,14,.64),rgba(35,21,14,.20));
+}
+.restaurant-site.theme-olive-menu .store-category-frame{
+  inset:8px;
+  border:1px solid rgba(238,220,185,.42);
+  border-radius:9px;
+}
+.restaurant-site.theme-olive-menu .store-category-card strong{
+  color:#fff4dc;
+  font-size:clamp(19px,4.8vw,25px);
+  letter-spacing:.1px;
+  text-shadow:0 2px 8px #160d08;
+}
+@media(min-width:701px){
+  .restaurant-site.theme-olive-menu .store-menu-content{padding-inline:24px}
+  .restaurant-site.theme-olive-menu .store-category-grid{grid-template-columns:minmax(0,1fr)}
+}
