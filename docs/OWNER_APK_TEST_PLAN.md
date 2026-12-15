@@ -168,3 +168,10 @@ The Android source and manual workflow are committed. No Android build has been 
 
 - [ ] Browser storage helpers reject numeric, object, array, and null restaurant identifiers before invoking Supabase.
 - [ ] Menu-item asset operations reject non-string menu item identifiers without coercion; valid UUID strings continue through tenant-scoped checks.
+
+
+## Guest order and image request boundary hardening
+
+- [ ] Guest order endpoint rejects unexpected top-level JSON keys while accepting all documented required and optional fields.
+- [ ] Guest order endpoint rejects malformed content-length values and bodies exceeding the configured byte limit.
+- [ ] Image processor rejects non-finite, negative, and malformed declared content lengths; verify actual streamed-byte limit remains enforced when the header is absent or inaccurate.
