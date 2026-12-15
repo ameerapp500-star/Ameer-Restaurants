@@ -75,7 +75,7 @@ Functions.
 
 - Source review: performed for the areas listed above.
 - Owner APK workflow: HTTPS-origin input validation added; workflow not run.
-- Unit tests: two test files added and wired to `npm test`; not executed.
+- Unit tests: three test files added and wired to `npm test`; not executed.
 - Repository documentation: updated to include the atomic order-entitlement
   concurrency regression gate.
 - Live Supabase project for Ameer Restaurants: not identified in the connected
