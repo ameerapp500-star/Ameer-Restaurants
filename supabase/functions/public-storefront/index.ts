@@ -63,7 +63,11 @@ Deno.serve(async (request: Request) => {
     if (error instanceof RangeError && error.message === "too_large") return reply(413, { error: "Storefront request is too large" });
     return reply(400, { error: "Invalid request" });
   }
-  const slug = String(body?.slug || "").trim().toLowerCase();
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      typeof body.slug !== "string") {
+    return reply(400, { error: "Restaurant link must be valid text" });
+  }
+  const slug = body.slug.trim().toLowerCase();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length < 3 || slug.length > 60) {
     return reply(400, { error: "Invalid restaurant link" });
   }
