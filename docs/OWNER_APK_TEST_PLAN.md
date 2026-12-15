@@ -140,3 +140,10 @@ The Android source and manual workflow are committed. No Android build has been 
 - [ ] For cancellation and trial assignment, require UUID identifiers as strings and reject extra fields or numeric/object identifier coercion.
 - [ ] Confirm valid requests from the owner APK admin form still save plans, schedule cancellation, and assign trials.
 - [ ] Confirm non-platform-admin sessions remain denied before any service-role operation.
+
+## Platform action and image processor request boundaries
+
+- [ ] Platform admin status actions reject primitive/array/null bodies, non-string restaurant IDs/actions, and unexpected fields before invoking the privileged RPC.
+- [ ] Image processor rejects non-text restaurant/kind/menu-item form fields, duplicate required fields, duplicate menu-item IDs, and unknown multipart fields.
+- [ ] Image processor accepts exactly one uploaded file field and continues enforcing image MIME, signature, dimensions, membership role, and target-row ownership.
+- [ ] Verify failed image pointer compare-and-swap removes the newly uploaded object; verify successful replacement attempts cleanup only for a prior path owned by the same restaurant and target.
