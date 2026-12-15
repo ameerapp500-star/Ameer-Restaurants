@@ -4,6 +4,7 @@ import { loadSubscriptionAdmin, saveSubscriptionPlan, assignRestaurantTrial, sch
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = value => new Date(value).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' });
+const money = (minor, currency) => { const digits = new Intl.NumberFormat('en-US', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits; return new Intl.NumberFormat('ar-IQ', { style: 'currency', currency, maximumFractionDigits: digits }).format(Number(minor || 0) / (10 ** digits)); };
 
 export async function mountPlatformAdmin(client, root) {
   let user = null;
@@ -65,7 +66,7 @@ export async function mountPlatformAdmin(client, root) {
           '<article><small>الخطط المفعّلة</small><strong>' + (subscriptionData.plans || []).filter(plan => plan.is_active).length + '</strong></article></div>' +
           '<p class="platform-revenue-note">تنبيه مالي: هذه أعداد وحالات اشتراكات فقط، وليست إيرادات محصّلة؛ لا يوجد حالياً سجل دفعات مؤكدة أو بوابة دفع مربوطة.</p>' : ''}
         <div class="platform-plan-grid">
-          ${(subscriptionData?.plans || []).map(p => `<article class="platform-plan"><strong>${esc(p.name)}</strong><small>${esc(p.code)} · ${p.billing_interval === 'year' ? 'سنوي' : 'شهري'}</small><b>${Number(p.price_minor).toLocaleString('en-US')} ${esc(p.currency)}</b><small>${p.is_active ? 'مفعّلة' : 'مخفية'}</small><button type="button" data-edit-plan="${p.id}">تعديل الخطة</button></article>`).join('') || '<p class="platform-empty">لا توجد خطط بعد. أنشئ أول خطة من النموذج.</p>'}
+          ${(subscriptionData?.plans || []).map(p => `<article class="platform-plan"><strong>${esc(p.name)}</strong><small>${esc(p.code)} · ${p.billing_interval === 'year' ? 'سنوي' : 'شهري'}</small><b>${esc(money(p.price_minor, p.currency))}</b><small>${p.is_active ? 'مفعّلة' : 'مخفية'}</small><button type="button" data-edit-plan="${p.id}">تعديل الخطة</button></article>`).join('') || '<p class="platform-empty">لا توجد خطط بعد. أنشئ أول خطة من النموذج.</p>'}
         </div>
         <form id="platformPlanForm" class="platform-plan-form">
           <h3 id="platformPlanFormTitle">إنشاء خطة جديدة</h3><input type="hidden" name="id">
