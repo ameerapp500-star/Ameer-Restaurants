@@ -1,0 +1,41 @@
+name: Build Ameer Restaurants Owner APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      admin_base_url:
+        description: "Approved production HTTPS origin only, e.g. https://ameer.example"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  owner-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build owner-only debug APK
+        run: |
+          gradle --no-daemon -p android :app:assembleDebug -PADMIN_BASE_URL="${{ inputs.admin_base_url }}"
+
+      - name: Upload APK for phone testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: ameer-restaurants-owner-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
