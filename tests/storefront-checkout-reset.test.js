@@ -58,8 +58,8 @@ test('a completed checkout is cleared when Android returns from WhatsApp without
 test('checkout fields block silent browser autofill until the customer focuses each field', async () => {
   const source = await readFile(new URL('../src/lib/storefront.js', import.meta.url), 'utf8');
 
-  assert.match(source, /name="customer_name" autocomplete="off" readonly/);
-  assert.match(source, /name="customer_phone" type="tel" autocomplete="off" readonly/);
+  assert.match(source, /name="customer_name" autocomplete="new-password" readonly/);
+  assert.match(source, /name="customer_phone" type="tel" autocomplete="new-password" readonly/);
   assert.match(source, /name="delivery_address" autocomplete="off" readonly/);
   assert.match(source, /name="notes" autocomplete="off" readonly/);
   assert.match(source, /checkoutForm\.querySelectorAll\('input\[name\], textarea\[name\]'\)/);
