@@ -119,3 +119,33 @@ test('requires a confirmed order identifier in the server response', async () =>
     /تأكيد الطلب/
   );
 });
+
+
+test('rejects customer phone values with letters or too few/many digits', async () => {
+  const client = mockClient();
+  for (const phone of ['abcde', '1234', '+964 770 123 4567 8901 2']) {
+    await assert.rejects(
+      submitGuestOrder(client, {
+        restaurantSlug: 'my-restaurant',
+        customerName: 'Customer',
+        customerPhone: phone,
+        idempotencyKey: uuid,
+        items: [{ menu_item_id: uuid, quantity: 1 }]
+      }),
+      /رقم هاتف صحيح/
+    );
+  }
+  assert.equal(client.calls.length, 0);
+});
+
+test('accepts formatted international customer phone numbers', async () => {
+  const client = mockClient();
+  await submitGuestOrder(client, {
+    restaurantSlug: 'my-restaurant',
+    customerName: 'Customer',
+    customerPhone: '+964 (770) 123-4567',
+    idempotencyKey: uuid,
+    items: [{ menu_item_id: uuid, quantity: 1 }]
+  });
+  assert.equal(client.calls.length, 1);
+});
