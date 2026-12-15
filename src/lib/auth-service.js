@@ -41,6 +41,14 @@ export async function signOut(client) {
   if (error) throw new Error(error.message);
 }
 
+export async function updatePassword(client, password) {
+  requireAuthClient(client);
+  const nextPassword = passwordValue(password);
+  const { data, error } = await client.auth.updateUser({ password: nextPassword });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 export async function getCurrentUser(client) {
   requireAuthClient(client);
   const { data, error } = await client.auth.getUser();
