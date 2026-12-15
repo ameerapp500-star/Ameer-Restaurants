@@ -191,3 +191,9 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 
 - Guest checkout now preserves the supported `delivery_address` alias when `deliveryAddress` is omitted, avoiding silently dropping a customer's delivery location.
 - The image processor now attempts best-effort cleanup of an uploaded object when the database pointer was not committed, reducing orphaned private storage files.
+
+
+## Publication state validation
+
+- Restaurant publication now requires an explicit boolean, preventing truthy values such as the string `false` from accidentally publishing a storefront.
+- Regression coverage added for non-boolean values; execution remains pending.
