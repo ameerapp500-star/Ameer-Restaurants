@@ -32,6 +32,7 @@ This checklist is for the single private platform-owner APK. It is not an APK fo
 - [ ] Retry works after airplane mode / temporary network failure.
 - [ ] Invalid TLS certificates are rejected; no certificate bypass is offered.
 - [ ] A different host cannot load inside the WebView; user-clicked external HTTPS links open in the system browser.
+- [ ] Same-origin `/dashboard`, `/r/:slug`, `/`, and other non-admin routes never render inside the APK; user-clicked links open in the system browser.
 - [ ] No service-role key, database password, access token or other privileged secret is present in the APK or logs.
 
 ## Release boundary
