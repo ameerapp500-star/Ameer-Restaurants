@@ -149,3 +149,49 @@ test('accepts formatted international customer phone numbers', async () => {
   });
   assert.equal(client.calls.length, 1);
 });
+
+test('rejects non-string guest order fields without coercing them', async () => {
+  const invalidCases = [
+    { customerName: 123 },
+    { customerPhone: 770000000 },
+    { deliveryAddress: { street: 'Main' } },
+    { notes: ['urgent'] },
+    { restaurantSlug: 123 },
+    { idempotencyKey: 42 }
+  ];
+  for (const invalid of invalidCases) {
+    const client = mockClient();
+    await assert.rejects(
+      submitGuestOrder(client, {
+        restaurantSlug: 'my-restaurant',
+        customerName: 'Customer',
+        customerPhone: '07700000000',
+        idempotencyKey: uuid,
+        items: [{ menu_item_id: uuid, quantity: 1 }],
+        ...invalid
+      }),
+      /بيانات الطلب يجب أن تكون نصوصاً صحيحة/
+    );
+    assert.equal(client.calls.length, 0);
+  }
+});
+
+test('rejects string quantities and non-string menu item identifiers', async () => {
+  const client = mockClient();
+  for (const item of [
+    { menu_item_id: uuid, quantity: '2' },
+    { menu_item_id: 123, quantity: 2 }
+  ]) {
+    await assert.rejects(
+      submitGuestOrder(client, {
+        restaurantSlug: 'my-restaurant',
+        customerName: 'Customer',
+        customerPhone: '07700000000',
+        idempotencyKey: uuid,
+        items: [item]
+      }),
+      /الوجبات والكميات/
+    );
+  }
+  assert.equal(client.calls.length, 0);
+});
