@@ -1,9 +1,5 @@
--- Attach the capacity validator to subscription writes.
--- The validator itself was defined in 20261215270000_guard_plan_limit_reductions.sql,
--- but without this trigger it would never run for new or changed subscriptions.
-drop trigger if exists subscription_plan_capacity_guard on private.restaurant_subscriptions;
-create trigger subscription_plan_capacity_guard
-before insert or update of plan_id, status
-on private.restaurant_subscriptions
-for each row
-execute function private.validate_subscription_plan_capacity();
+-- Capacity enforcement triggers are already installed by
+-- 20261215080000_enforce_restaurant_entitlements.sql:
+--   restaurant_subscription_capacity_check on private.restaurant_subscriptions.
+-- This migration is intentionally a no-op to avoid installing a duplicate
+-- trigger for private.validate_subscription_plan_capacity().
