@@ -9,19 +9,26 @@ function requireClient(client) {
   if (!client?.from || !client?.auth) throw new Error('اتصال قاعدة البيانات غير مهيأ بعد.');
 }
 function requireText(value, label, min = 1, max = 100) {
-  const clean = String(value ?? '').trim();
+  if (typeof value !== 'string') throw new Error(`${label}: يجب إدخال نص صحيح.`);
+  const clean = value.trim();
   if (clean.length < min || clean.length > max) throw new Error(`${label}: الطول غير صحيح.`);
   return clean;
 }
 
 function optionalText(value, label, max) {
-  const clean = String(value ?? '').trim();
+  if (value !== undefined && value !== null && typeof value !== 'string') {
+    throw new Error(`${label}: يجب إدخال نص صحيح.`);
+  }
+  const clean = (value ?? '').trim();
   if (clean.length > max) throw new Error(`${label}: الحد الأقصى ${max} حرفاً.`);
   return clean || null;
 }
 
 function normalizePhone(value, label, minimumDigits, maximumDigits) {
-  const clean = String(value ?? '').trim();
+  if (value !== undefined && value !== null && typeof value !== 'string') {
+    throw new Error(`${label}: يجب إدخال رقم هاتف كنص.`);
+  }
+  const clean = (value ?? '').trim();
   if (!clean) return null;
   if (!/^[+0-9().\s-]+$/.test(clean)) throw new Error(`${label}: استخدم الأرقام وعلامات الهاتف فقط.`);
   const digits = clean.replace(/\D/g, '');
@@ -32,7 +39,10 @@ function normalizePhone(value, label, minimumDigits, maximumDigits) {
 }
 
 function normalizeImageUrl(value, label) {
-  const clean = String(value ?? '').trim();
+  if (value !== undefined && value !== null && typeof value !== 'string') {
+    throw new Error(`${label}: يجب إدخال رابط نصي.`);
+  }
+  const clean = (value ?? '').trim();
   if (!clean) return null;
   if (clean.length > 2048) throw new Error(`${label}: الرابط طويل أكثر من اللازم.`);
   let parsed;
@@ -198,10 +208,14 @@ export async function saveMenuCategory(client, restaurantId, category) {
 export async function saveMenuItem(client, restaurantId, item) {
   requireClient(client);
   await currentUser(client);
-  const price = Number(item.price_minor);
+  if (typeof item.price_minor !== 'number') throw new Error('السعر يجب أن يُرسل كرقم وليس كنص.');
+  const price = item.price_minor;
   if (!Number.isSafeInteger(price) || price < 0) throw new Error('السعر يجب أن يكون رقماً صحيحاً غير سالب.');
   const restaurant = unwrap(await client.from('restaurants').select('currency').eq('id', restaurantId).single());
-  const selectedCurrency = String(item.currency || restaurant.currency).toUpperCase();
+  if (item.currency !== undefined && item.currency !== null && typeof item.currency !== 'string') {
+    throw new Error('عملة الوجبة يجب أن تكون نصاً صحيحاً.');
+  }
+  const selectedCurrency = (item.currency || restaurant.currency).toUpperCase();
   if (selectedCurrency !== restaurant.currency) throw new Error('عملة الوجبة يجب أن تطابق عملة المطعم.');
   const payload = {
     restaurant_id: restaurantId,
