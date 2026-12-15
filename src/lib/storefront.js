@@ -77,7 +77,20 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
 
     const itemMap = new Map(items.map(item => [item.id, item]));
     const cart = new Map();
-    let pendingOrderKey = null;
+    const checkoutStorageKey = `ameer-storefront-checkout:${slug}`;
+    let savedCheckout = null;
+    try { savedCheckout = JSON.parse(sessionStorage.getItem(checkoutStorageKey) || 'null'); } catch {}
+    let pendingOrderKey = savedCheckout?.idempotencyKey || null;
+    function persistCheckout() {
+      const form = root.querySelector('#storeCheckout');
+      const details = form ? Object.fromEntries(new FormData(form)) : (savedCheckout?.details || {});
+      try { sessionStorage.setItem(checkoutStorageKey, JSON.stringify({ cart: [...cart.entries()], details, idempotencyKey: pendingOrderKey })); } catch {}
+    }
+    if (Array.isArray(savedCheckout?.cart)) {
+      for (const entry of savedCheckout.cart) {
+        if (Array.isArray(entry) && itemMap.has(entry[0]) && Number.isInteger(entry[1]) && entry[1] > 0 && entry[1] <= 50) cart.set(entry[0], entry[1]);
+      }
+    }
     const cartModal = root.querySelector('#storeCartModal');
     const cartLines = root.querySelector('#storeCartLines');
     function cartTotal() {
@@ -97,13 +110,13 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     }
     root.addEventListener('click', event => {
       const add=event.target.closest('[data-add-item]');
-      if(add){pendingOrderKey=null;const id=add.dataset.addItem;const current=cart.get(id)||0;if(current>=50){add.textContent='الحد الأقصى 50';return;}cart.set(id,current+1);renderCart();add.textContent='أُضيفت ✓';window.setTimeout(()=>{if(add.isConnected)add.textContent='أضف للسلة +';},900);return;}
+      if(add){pendingOrderKey=null;const id=add.dataset.addItem;const current=cart.get(id)||0;if(current>=50){add.textContent='الحد الأقصى 50';return;}cart.set(id,current+1);renderCart();persistCheckout();add.textContent='أُضيفت ✓';window.setTimeout(()=>{if(add.isConnected)add.textContent='أضف للسلة +';},900);return;}
       const plus=event.target.closest('[data-cart-plus]');
       const minus=event.target.closest('[data-cart-minus]');
       const remove=event.target.closest('[data-cart-remove]');
-      if(plus){pendingOrderKey=null;const id=plus.dataset.cartPlus;const current=cart.get(id)||0;if(current<50)cart.set(id,current+1);renderCart();}
-      if(minus){pendingOrderKey=null;const id=minus.dataset.cartMinus;const next=(cart.get(id)||0)-1;if(next<1)cart.delete(id);else cart.set(id,next);renderCart();}
-      if(remove){pendingOrderKey=null;cart.delete(remove.dataset.cartRemove);renderCart();}
+      if(plus){pendingOrderKey=null;const id=plus.dataset.cartPlus;const current=cart.get(id)||0;if(current<50)cart.set(id,current+1);renderCart();persistCheckout();}
+      if(minus){pendingOrderKey=null;const id=minus.dataset.cartMinus;const next=(cart.get(id)||0)-1;if(next<1)cart.delete(id);else cart.set(id,next);renderCart();persistCheckout();}
+      if(remove){pendingOrderKey=null;cart.delete(remove.dataset.cartRemove);renderCart();persistCheckout();}
     });
     root.querySelector('#storeOpenCart').addEventListener('click',()=>{cartModal.hidden=false;});
     root.querySelector('#storeHeroCart').addEventListener('click',()=>{if(cart.size)cartModal.hidden=false;else root.querySelector('#menu-categories').scrollIntoView({behavior:'smooth'});});
@@ -125,7 +138,14 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     root.querySelector('#storeSearchInput').addEventListener('input',event=>filterStoreItems(event.target.value));
     root.querySelector('#storeCloseCart').addEventListener('click',()=>{cartModal.hidden=true;});
     cartModal.addEventListener('click',event=>{if(event.target===cartModal)cartModal.hidden=true;});
-    root.querySelector('#storeCheckout').addEventListener('input',()=>{pendingOrderKey=null;});
+    const checkoutForm = root.querySelector('#storeCheckout');
+    if (savedCheckout?.details) {
+      for (const [name, value] of Object.entries(savedCheckout.details)) {
+        const field = checkoutForm.elements.namedItem(name);
+        if (field && typeof value === 'string') field.value = value;
+      }
+    }
+    checkoutForm.addEventListener('input',()=>{pendingOrderKey=null;persistCheckout();});
     root.querySelector('#storeCheckout').addEventListener('submit',async event=>{
       event.preventDefault();
       const form=event.currentTarget;
@@ -137,8 +157,8 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         const details=Object.fromEntries(new FormData(form));
         const orderItems=[...cart.entries()].map(([id,quantity])=>({menu_item_id:id,quantity}));
         pendingOrderKey ||= crypto.randomUUID();
+        persistCheckout();
         const order=await submitGuestOrder(client,{restaurantSlug:slug,...details,items:orderItems,idempotencyKey:pendingOrderKey,preview});
-        pendingOrderKey=null;
         const lines=Array.isArray(order.items)&&order.items.length?order.items.map(item=>`• ${item.name} × ${item.quantity} — ${money(item.line_total_minor,order.currency || restaurant.currency)}`).join('\n'):orderItems.map(({menu_item_id,quantity})=>`• ${itemMap.get(menu_item_id)?.name || 'وجبة'} × ${quantity}`).join('\n');
         const total=money(order.total_minor ?? cartTotal(),order.currency || restaurant.currency);
         const message=[
@@ -154,7 +174,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         ];
         const notes=details.notes || '';
         if(notes) message.push(`ملاحظات: ${notes}`);
-        cart.clear();renderCart();form.reset();
+        persistCheckout();
         const whatsapp=String(restaurant.whatsapp || '').replace(/\D/g,'');
         if(whatsapp.length>=8 && whatsapp.length<=15){
           result.textContent='تم تسجيل طلبك. جارٍ فتح واتساب لإرساله إلى المطعم…';
@@ -167,6 +187,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       finally{button.disabled=false;}
     });
     renderCart();
+    persistCheckout();
     return true;
   } catch (error) {
     root.innerHTML = '<main dir="rtl" class="storefront-state"><h1>تعذر تحميل الموقع</h1><p>حدث خطأ أثناء تحميل بيانات المطعم. حاول تحديث الصفحة بعد قليل.</p></main>';
