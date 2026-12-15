@@ -1,5 +1,4 @@
 import './style.css';
-import { getPlatformClient } from './lib/supabase-client.js';
 
 const app = document.querySelector('#app');
 
@@ -37,22 +36,27 @@ document.querySelector('.menu').addEventListener('click',()=>document.querySelec
 }
 
 async function mountCurrentRoute() {
-  const platformClient = getPlatformClient();
   const path = window.location.pathname;
 
   if (path === '/platform-admin' || path === '/platform-admin/') {
+    const { getPlatformClient } = await import('./lib/supabase-client.js');
+    const platformClient = getPlatformClient();
     const { mountPlatformAdmin } = await import('./lib/platform-admin-ui.js');
     await mountPlatformAdmin(platformClient, app);
     return;
   }
 
   if (path === '/dashboard' || path === '/dashboard/') {
+    const { getPlatformClient } = await import('./lib/supabase-client.js');
+    const platformClient = getPlatformClient();
     const { mountDashboard } = await import('./lib/dashboard-ui.js');
     await mountDashboard(platformClient, app);
     return;
   }
 
   if (path.startsWith('/r/') && /^\/r\/[a-z0-9-]+\/?$/.test(path)) {
+    const { getPlatformClient } = await import('./lib/supabase-client.js');
+    const platformClient = getPlatformClient();
     if (!platformClient) {
       app.innerHTML = '<main class="storefront-state" dir="rtl"><h1>الموقع غير مهيأ بعد</h1><p>سيظهر موقع المطعم بعد ربط قاعدة بيانات المنصة.</p></main>';
     } else {
