@@ -175,3 +175,10 @@ The Android source and manual workflow are committed. No Android build has been 
 - [ ] Guest order endpoint rejects unexpected top-level JSON keys while accepting all documented required and optional fields.
 - [ ] Guest order endpoint rejects malformed content-length values and bodies exceeding the configured byte limit.
 - [ ] Image processor rejects non-finite, negative, and malformed declared content lengths; verify actual streamed-byte limit remains enforced when the header is absent or inaccurate.
+
+
+## Subscription plan save action integrity
+
+- [ ] Owner APK subscription helper always sends the fixed `save_plan` action and never allows caller data to override it.
+- [ ] Reject unexpected plan properties, including `action`, `restaurant_id`, and unrelated identifiers, before invoking the subscription Edge Function.
+- [ ] Confirm create and update requests preserve all documented plan fields and return the saved plan.
