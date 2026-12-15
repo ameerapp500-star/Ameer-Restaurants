@@ -38,7 +38,24 @@ export async function mountDashboard(client, root) {
   let restaurantDomain = null;
   let authMode = 'signin';
   let passwordRecoveryRequested = new URLSearchParams(location.search).get('recovery') === '1';
-  const status = message => { const el=root.querySelector('#dashStatus'); if(el) el.textContent=message || ''; };
+  let statusTimer = null;
+  const status = (message, { duration = 4200 } = {}) => {
+    const el = root.querySelector('#dashStatus');
+    if (!el) return;
+    if (statusTimer) clearTimeout(statusTimer);
+    el.textContent = message || '';
+    el.classList.toggle('is-error', /تعذر|فشل|خطأ|غير مسموح|لا يمكن/.test(message || ''));
+    el.classList.toggle('is-visible', Boolean(message));
+    if (message && duration > 0) {
+      statusTimer = setTimeout(() => {
+        const current = root.querySelector('#dashStatus');
+        if (current === el) {
+          current.textContent = '';
+          current.classList.remove('is-visible', 'is-error');
+        }
+      }, duration);
+    }
+  };
   const shell = content => { root.innerHTML = `<main class="dash-shell" dir="rtl"><header class="dash-top"><a class="dash-brand" href="/">A<span>.</span> <small>AMEER RESTAURANTS</small></a><div><a class="dash-back" href="/">الموقع الرئيسي</a>${user ? '<button id="dashLogout" class="dash-quiet">تسجيل الخروج</button>' : ''}</div></header><div id="dashStatus" class="dash-status" role="status"></div>${content}</main>`; root.querySelector('#dashLogout')?.addEventListener('click', async()=>{try{await signOut(client);user=null;await render();}catch(e){status(e.message);}}); };
   const authView = () => {
     shell(`<section class="dash-auth"><div class="dash-kicker">YOUR RESTAURANT WORKSPACE</div><h1>${authMode==='signup'?'أنشئ حسابك':'أهلاً بعودتك'}</h1><p>سجّل الدخول لإدارة موقع مطعمك وقائمة الطعام.</p><form id="dashAuthForm"><label>البريد الإلكتروني<input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label><label>كلمة المرور<input name="password" type="password" minlength="8" autocomplete="${authMode==='signup'?'new-password':'current-password'}" required placeholder="8 أحرف على الأقل"></label><button class="dash-primary" type="submit">${authMode==='signup'?'إنشاء الحساب':'تسجيل الدخول'}</button></form><button id="dashReset" class="dash-link">نسيت كلمة المرور؟</button><p class="dash-switch">${authMode==='signup'?'لديك حساب؟':'ليس لديك حساب؟'} <button id="dashSwitch">${authMode==='signup'?'تسجيل الدخول':'إنشاء حساب'}</button></p><small>قد يتطلب إنشاء الحساب تأكيد البريد الإلكتروني وفق إعدادات المشروع.</small></section>`);
