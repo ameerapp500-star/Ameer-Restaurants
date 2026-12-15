@@ -57,6 +57,13 @@ export async function mountPlatformAdmin(client, root) {
       <section class="platform-list platform-subscriptions">
         <div class="platform-list-head"><h2>الخطط والاشتراكات</h2><small>إدارة تجارب المطاعم والخطط</small></div>
         ${subscriptionLoadError ? `<p class="platform-empty">${esc(subscriptionLoadError)}</p>` : ''}
+        ${subscriptionData ? '<div class="platform-stats platform-subscription-stats">' +
+          '<article><small>اشتراكات فعّالة</small><strong>' + (subscriptionData.subscriptions || []).filter(item => item.status === "active").length + '</strong></article>' +
+          '<article><small>فترات تجريبية</small><strong>' + (subscriptionData.subscriptions || []).filter(item => item.status === "trialing").length + '</strong></article>' +
+          '<article><small>متأخرة</small><strong>' + (subscriptionData.subscriptions || []).filter(item => item.status === "past_due").length + '</strong></article>' +
+          '<article><small>منتهية أو ملغاة</small><strong>' + (subscriptionData.subscriptions || []).filter(item => ["expired","cancelled"].includes(item.status)).length + '</strong></article>' +
+          '<article><small>الخطط المفعّلة</small><strong>' + (subscriptionData.plans || []).filter(plan => plan.is_active).length + '</strong></article></div>' +
+          '<p class="platform-revenue-note">تنبيه مالي: هذه أعداد وحالات اشتراكات فقط، وليست إيرادات محصّلة؛ لا يوجد حالياً سجل دفعات مؤكدة أو بوابة دفع مربوطة.</p>' : ''}
         <div class="platform-plan-grid">
           ${(subscriptionData?.plans || []).map(p => `<article class="platform-plan"><strong>${esc(p.name)}</strong><small>${esc(p.code)} · ${p.billing_interval === 'year' ? 'سنوي' : 'شهري'}</small><b>${Number(p.price_minor).toLocaleString('en-US')} ${esc(p.currency)}</b><small>${p.is_active ? 'مفعّلة' : 'مخفية'}</small><button type="button" data-edit-plan="${p.id}">تعديل الخطة</button></article>`).join('') || '<p class="platform-empty">لا توجد خطط بعد. أنشئ أول خطة من النموذج.</p>'}
         </div>
