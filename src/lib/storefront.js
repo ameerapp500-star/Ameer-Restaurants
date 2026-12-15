@@ -9,7 +9,8 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
   if (!root) throw new Error('لم يتم العثور على مساحة عرض الموقع.');
   root.innerHTML = '<main dir="rtl" class="storefront-state"><p>جاري تحميل موقع المطعم…</p></main>';
   try {
-    const data = await getPublicStorefront(client, slug);
+    const preview = new URLSearchParams(window.location.search).get('preview') === '1';
+    const data = await getPublicStorefront(client, slug, { preview });
     if (!data) {
       root.innerHTML = '<main dir="rtl" class="storefront-state"><h1>الموقع غير متاح</h1><p>تأكد من الرابط أو تواصل مع المطعم.</p></main>';
       return true;
