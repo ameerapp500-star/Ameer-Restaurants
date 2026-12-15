@@ -63,7 +63,11 @@ Functions.
    URLs, credentials, paths, query strings, and fragments; it passes only the
    normalized origin to Gradle. This is a source-level workflow safeguard, not
    proof that the APK has been built or that the destination is production-ready.
-7. **Production build and browser tests:** Run only after approval; validate
+7. **Unit test coverage:** Added Node's built-in test runner with focused tests
+   for restaurant slug/route handling and guest-order client validation. The
+   manual website build workflow now runs `npm test` before `npm run build`.
+   These tests have been committed but were not executed in this review.
+8. **Production build and browser tests:** Run only after approval; validate
    restaurant onboarding, dashboard role boundaries, storefront, ordering,
    staff invitations, subscription management, image uploads, and domain flow.
 
@@ -71,6 +75,7 @@ Functions.
 
 - Source review: performed for the areas listed above.
 - Owner APK workflow: HTTPS-origin input validation added; workflow not run.
+- Unit tests: two test files added and wired to `npm test`; not executed.
 - Repository documentation: updated to include the atomic order-entitlement
   concurrency regression gate.
 - Live Supabase project for Ameer Restaurants: not identified in the connected
