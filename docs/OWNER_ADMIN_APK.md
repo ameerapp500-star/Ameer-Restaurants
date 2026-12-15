@@ -40,8 +40,8 @@ The repository still has no confirmed production website origin or activated Sup
 Before producing a usable APK:
 1. The owner selects/approves the dedicated Supabase project and production HTTPS website origin.
 2. Backend setup is completed by explicit approval; do not apply migrations or deploy functions without that approval.
-3. Set the exact deployed website origin in `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
-4. Verify the admin web console from that origin, including that a normal restaurant account gets 403 and an authorized platform administrator can use all existing controls.
+3. Configure the frontend hosting provider to serve the SPA entry point for direct requests to `/platform-admin` (not only navigation from the home page), and set the exact deployed website origin in `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
+4. Verify the admin web console by opening `/platform-admin` directly from that origin, including that a normal restaurant account gets 403 and an authorized platform administrator can use all existing controls.
 5. Run the manual Android APK workflow only after the owner explicitly asks for a build, supplying the approved HTTPS origin.
 6. Install and verify the APK on an Android phone. A workflow artifact alone is not runtime verification.
 
