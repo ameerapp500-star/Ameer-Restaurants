@@ -147,3 +147,10 @@ The Android source and manual workflow are committed. No Android build has been 
 - [ ] Image processor rejects non-text restaurant/kind/menu-item form fields, duplicate required fields, duplicate menu-item IDs, and unknown multipart fields.
 - [ ] Image processor accepts exactly one uploaded file field and continues enforcing image MIME, signature, dimensions, membership role, and target-row ownership.
 - [ ] Verify failed image pointer compare-and-swap removes the newly uploaded object; verify successful replacement attempts cleanup only for a prior path owned by the same restaurant and target.
+
+## Domain verification and public storefront lookup boundaries
+
+- [ ] Domain verification rejects null, primitive, array, and non-object JSON bodies; rejects non-string or malformed restaurant IDs and unexpected fields before membership lookup.
+- [ ] Domain verification still requires a valid authenticated owner membership and a registered domain before DNS lookup/finalization.
+- [ ] Public storefront lookup accepts only an object containing one string `slug`; rejects arrays, primitives, non-string slugs, and unexpected request fields.
+- [ ] Public storefront returns no menu data for unpublished restaurants or restaurants without a current subscription; confirm returned categories/items are limited to visible categories and non-hidden items.
