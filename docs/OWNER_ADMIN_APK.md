@@ -23,7 +23,7 @@ Existing admin capabilities discovered in the repository:
 A minimal native Android WebView shell is now present under `android/`:
 - Application ID: `com.ameerrestaurants.owner`.
 - Loads `/platform-admin` from a build-time HTTPS origin; no production domain is hardcoded.
-- Restricts in-app navigation to the exact configured HTTPS host and port.
+- Restricts in-app navigation to the exact configured HTTPS host and port, and to `/platform-admin` only. Same-origin `/dashboard`, `/r/:slug`, homepage and other routes are opened in the system browser after a user gesture; restaurant menus and owner workflows never render inside the APK.
 - Disables cleartext traffic, file access, content access, mixed content and automatic JavaScript windows.
 - Keeps the Supabase browser session in the WebView's app-private storage; no service-role key or privileged secret is bundled.
 - Includes progress, retry/error handling and Android back navigation.
