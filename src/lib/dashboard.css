@@ -78,3 +78,21 @@
 .dash-status.is-visible.is-error{background:#351f1c;border-color:#d97869;color:#ffe0da}
 @keyframes dash-toast-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){.dash-status.is-visible{animation:none}}
+
+
+/* Clear, touch-friendly menu editor controls on desktop and mobile. */
+.dash-category-edit,.dash-menu-edit{display:grid;gap:10px;min-width:0;width:100%;flex:1}
+.dash-category-edit input:not([type=checkbox]),.dash-category-edit textarea,.dash-menu-edit input,.dash-menu-edit textarea,.dash-menu-edit select,.dash-menu-upload input{box-sizing:border-box;width:100%;min-width:0;background:#11110f;border:1px solid #51483d;padding:12px;color:#f4eee5;font:inherit;font-size:13px;border-radius:2px}
+.dash-category-edit textarea,.dash-menu-edit textarea{min-height:70px;resize:vertical}
+.dash-category-title,.dash-category-actions,.dash-menu-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.dash-category-title{justify-content:space-between}
+.dash-category-title small,.dash-menu-image small,.dash-menu-upload small{color:#aaa196;font-size:10px}
+.dash-category-visible{display:flex;align-items:center;gap:8px;color:#d4c7b4;font-size:12px}
+.dash-category-visible input{width:18px;height:18px;accent-color:#c7a36b}
+.dash-menu-image{display:grid;gap:8px;min-width:150px;max-width:220px}
+.dash-menu-image label,.dash-menu-upload{display:grid;gap:7px;color:#d4c7b4;font-size:11px}
+.dash-menu-image input[type=file],.dash-menu-upload input[type=file]{box-sizing:border-box;width:100%;min-width:0;color:#c9c0b4;font-size:11px}
+.dash-menu-edit button,.dash-category-edit button{width:max-content;max-width:100%}
+.dash-menu-list article.dash-menu-item{align-items:flex-start}
+.dash-menu-edit input:focus,.dash-menu-edit textarea:focus,.dash-menu-edit select:focus,.dash-category-edit input:focus,.dash-category-edit textarea:focus{outline:1px solid #c7a36b}
+@media(max-width:560px){.dash-menu-list article.dash-menu-item{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.dash-menu-image{max-width:none;width:100%}.dash-menu-actions,.dash-category-actions{align-items:stretch}.dash-menu-actions button,.dash-category-actions button{flex:1}.dash-menu-edit,.dash-category-edit{width:100%}}
