@@ -197,3 +197,8 @@ The Android source and manual workflow are committed. No Android build has been 
 
 - [ ] Restaurant creation/profile, menu category and menu item service helpers reject null, arrays, primitives and unexpected fields before writes.
 - [ ] Tenant identifiers and privileged fields cannot be injected through extra client payload keys.
+
+
+## Checkout compatibility regression
+
+- [ ] Guest checkout forwards `delivery_address` when the camelCase `deliveryAddress` field is omitted; verify both supported input naming styles preserve the address.
