@@ -12,6 +12,34 @@ const headers = {
 function reply(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers });
 }
+async function readBoundedBody(request: Request, maxBytes: number): Promise<string> {
+  if (!request.body) throw new Error("empty");
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel("request body too large");
+        throw new RangeError("too_large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const codePattern = /^[a-z0-9][a-z0-9_-]{1,39}$/;
 const currencies = new Set(["IQD", "USD", "SAR", "AED", "KWD", "EUR"]);
@@ -61,15 +89,16 @@ Deno.serve(async (request: Request) => {
   }
 
   const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (!Number.isFinite(declaredLength) || declaredLength < 0) return reply(400, { error: "Invalid content length" });
   if (declaredLength > 16384) return reply(413, { error: "Subscription request is too large" });
   let body: any;
   try {
-    const rawBody = await request.text();
-    if (new TextEncoder().encode(rawBody).byteLength > 16384) {
-      return reply(413, { error: "Subscription request is too large" });
-    }
+    const rawBody = await readBoundedBody(request, 16384);
     body = JSON.parse(rawBody);
-  } catch { return reply(400, { error: "Invalid request body" }); }
+  } catch (error) {
+    if (error instanceof RangeError && error.message === "too_large") return reply(413, { error: "Subscription request is too large" });
+    return reply(400, { error: "Invalid request body" });
+  }
   if (body?.action === "save_plan") {
     const id = body.id == null ? null : String(body.id);
     const name = String(body.name || "").trim();
