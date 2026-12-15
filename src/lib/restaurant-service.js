@@ -187,6 +187,18 @@ export async function saveMenuItem(client, restaurantId, item) {
   return unwrap(await query.select('*').single());
 }
 
+export async function deleteMenuCategory(client, restaurantId, categoryId) {
+  requireClient(client);
+  await currentUser(client);
+  const { data, error } = await client.rpc('delete_empty_menu_category', {
+    p_restaurant_id: restaurantId,
+    p_category_id: categoryId
+  });
+  if (error) throw new Error(error.message || 'تعذر حذف القسم.');
+  if (data !== true) throw new Error('لم يتم تأكيد حذف القسم.');
+  return true;
+}
+
 export async function deleteMenuItem(client, restaurantId, itemId) {
   requireClient(client);
   await currentUser(client);
