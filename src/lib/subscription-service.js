@@ -6,7 +6,7 @@ export async function loadSubscriptionAdmin(client) {
     throw new Error(message);
   }
   if (data?.error) throw new Error(data.error);
-  return { plans: data?.plans || [], subscriptions: data?.subscriptions || [], events: data?.events || [] };
+  return { plans: data?.plans || [], subscriptions: data?.subscriptions || [], events: data?.events || [], payments: data?.payments || [] };
 }
 
 export async function saveSubscriptionPlan(client, plan) {
@@ -73,4 +73,11 @@ export async function scheduleSubscriptionCancellation(client, subscriptionId) {
   }
   if (data?.error) throw new Error(data.error);
   return data;
+}
+
+export async function recordSubscriptionPayment(client, payment) {
+  const { data, error } = await client.functions.invoke('platform-subscriptions', { method: 'POST', body: { action: 'record_payment', ...payment } });
+  if (error) { let message = error.message || 'تعذر تسجيل الدفعة.'; try { const body = await error.context?.json?.(); if (body?.error) message = body.error; } catch {} throw new Error(message); }
+  if (data?.error) throw new Error(data.error);
+  return data.payment;
 }
