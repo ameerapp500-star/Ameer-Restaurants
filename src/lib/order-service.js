@@ -13,10 +13,18 @@ export async function submitGuestOrder(client, {
   idempotencyKey
 }) {
   if (!client?.functions?.invoke) throw new Error('خدمة الطلبات غير مهيأة.');
-  const slug = String(restaurantSlug || '').trim().toLowerCase();
-  const name = String(customerName || customer_name || '').trim();
-  const phone = String(customerPhone || customer_phone || '').trim();
-  const address = String(deliveryAddress || delivery_address || '').trim();
+  const rawName = customerName ?? customer_name;
+  const rawPhone = customerPhone ?? customer_phone;
+  const rawAddress = deliveryAddress ?? delivery_address ?? '';
+  if (typeof restaurantSlug !== 'string' || typeof rawName !== 'string' ||
+      typeof rawPhone !== 'string' || typeof rawAddress !== 'string' ||
+      typeof notes !== 'string' || typeof idempotencyKey !== 'string') {
+    throw new Error('بيانات الطلب يجب أن تكون نصوصاً صحيحة.');
+  }
+  const slug = restaurantSlug.trim().toLowerCase();
+  const name = rawName.trim();
+  const phone = rawPhone.trim();
+  const address = rawAddress.trim();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error('رابط المطعم غير صالح.');
   const requestKey = String(idempotencyKey || '').trim();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestKey)) throw new Error('معرّف الطلب غير صالح.');
@@ -29,9 +37,12 @@ export async function submitGuestOrder(client, {
     if (!item || typeof item !== 'object' || Array.isArray(item)) {
       return { menu_item_id: '', quantity: Number.NaN };
     }
+    if (typeof item.menu_item_id !== 'string' || typeof item.quantity !== 'number') {
+      return { menu_item_id: '', quantity: Number.NaN };
+    }
     return {
-      menu_item_id: String(item.menu_item_id || ''),
-      quantity: Number(item.quantity)
+      menu_item_id: item.menu_item_id,
+      quantity: item.quantity
     };
   });
   if (normalizedItems.some(item => !UUID.test(item.menu_item_id) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 50)) {
