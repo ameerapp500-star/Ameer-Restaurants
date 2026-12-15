@@ -162,3 +162,9 @@ The Android source and manual workflow are committed. No Android build has been 
 - [ ] Menu item prices must be safe integer numbers in minor currency units; numeric strings are rejected.
 - [ ] Optional menu currency must be text and match the restaurant currency.
 - [ ] Confirm the dashboard continues to pass numeric minor-unit prices and valid text fields for create/edit flows.
+
+
+## Storage asset identifier type validation
+
+- [ ] Browser storage helpers reject numeric, object, array, and null restaurant identifiers before invoking Supabase.
+- [ ] Menu-item asset operations reject non-string menu item identifiers without coercion; valid UUID strings continue through tenant-scoped checks.
