@@ -78,9 +78,9 @@ public final class MainActivity extends Activity {
                 return routeNavigation(Uri.parse(url), false);
             }
             @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, android.net.http.SslError error) {
+                // Never bypass certificate errors. The main-frame failure callback
+                // below is responsible for presenting the retry panel.
                 handler.cancel();
-                mainFrameFailed = true;
-                showError();
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
