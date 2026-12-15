@@ -3,36 +3,54 @@ import './style.css';
 const app = document.querySelector('#app');
 
 function mountLandingPage() {
-const templates = [
- {id:'signature',cls:'signature',name:'Ameer Signature',ar:'النموذج الرسمي',label:'بسيط وأنيق وعصري',desc:'نموذج واحد واضح، قابل للتخصيص حسب هوية كل مطعم.'}
-];
-
-app.innerHTML=`
-<header class="nav"><a class="brand" href="#"><span class="brand-mark">A<span>.</span></span><span class="brand-name"><b>AMEER</b><small>RESTAURANTS</small></span></a><nav><a href="#how">كيف تعمل</a><a href="#designs">نموذج الموقع</a><a href="#about">عن المنصة</a><a href="/dashboard">لوحة التحكم</a></nav><a class="nav-cta" href="#designs">ابدأ الآن <i>↗</i></a><button class="menu" aria-label="فتح القائمة">☰</button></header>
-<main>
-<section class="hero">
- <div class="hero-copy"><div class="eyebrow"><i></i> YOUR RESTAURANT. YOUR IDENTITY.</div><h1>موقع يليق<br> <em>باسم مطعمك.</em></h1><p>نجهز لمطعمك موقعاً واحداً أنيقاً وعصرياً. نعرضه عليك كنموذج، ثم نعدّله حسب ذوقك واحتياجات مطعمك.</p><div class="actions"><a class="gold-btn" href="#designs">شاهد نموذج الموقع <span>↗</span></a><a class="quiet-link" href="#how">تعرف على الطريقة <span>←</span></a></div><div class="hero-note"><span class="note-symbol">✳</span><span>منصتك لبناء موقع مطعمك<br><b>بكل تفاصيله، وبقرارك أنت.</b></span></div></div>
- <div class="hero-visual"><div class="visual-orbit"></div><div class="browser"><div class="browser-top"><span></span><span></span><span></span><small>yourrestaurant.com</small></div><div class="restaurant-demo"><div class="demo-nav"><b>YOUR<span>PLACE</span></b><small>HOME　 MENU　 ABOUT</small><i>ORDER NOW</i></div><div class="demo-main"><div><small>FRESH · LOCAL · DELICIOUS</small><strong>A little more<br>joy on every plate.</strong><p>Good food brings us together.</p><button>EXPLORE MENU ↗</button></div><div class="dish"><div class="plate"><div class="meal"></div></div><small>CHEF'S SPECIAL</small></div></div><div class="demo-bottom"><span>MADE WITH PASSION</span><span>SCROLL TO EXPLORE ↓</span></div></div></div><div class="float-card float-a"><b>✦</b><span>هوية مستقلة<small>لكل مطعم</small></span></div><div class="float-card float-b"><b>↗</b><span>تحكم كامل<small>بالصور والأسعار</small></span></div><div class="visual-count">01 <i></i> 01</div></div>
-</section>
-<div class="ticker"><span>موقعك الخاص</span><i>✳</i><span>هويتك البصرية</span><i>✳</i><span>قائمة طعامك</span><i>✳</i><span>إدارتك الكاملة</span></div>
-<section class="designs section" id="designs"><div class="section-head"><div><div class="eyebrow">FIND YOUR STYLE</div><h2>نموذج واحد.<br><em>بصمتك أنت.</em></h2></div><p>هذا هو النموذج الأساسي الذي نعرضه على أصحاب المطاعم. بعد موافقتك نثبت التعديلات المطلوبة لكل مطعم.</p></div><div class="cards" id="templateCards"></div><div class="selected-line"><p id="selectedDescription">نموذج أمير للمطاعم — قابل للتعديل حسب طلب صاحب المطعم.</p><button class="gold-btn" id="chooseBtn">اعتماد النموذج <span>↗</span></button></div></section>
-<section class="how section" id="how"><div class="section-head"><div><div class="eyebrow">HOW IT WORKS</div><h2>خطوات بسيطة،<br><em>وموقع يحمل اسمك.</em></h2></div><p>أنت تعرف مطعمك أكثر من أي شخص. لذلك جعلنا إدارة تفاصيله بيدك.</p></div><div class="steps"><article><small>01 / PREVIEW</small><div class="step-icon">▧</div><h3>شاهد النموذج</h3><p>شاهد النموذج الأولي واطلب التعديلات التي تناسب هوية مطعمك.</p></article><article><small>02 / PERSONALIZE</small><div class="step-icon">✳</div><h3>أضف هويتك</h3><p>اسم المطعم، الشعار، الصور، الأطباق، الأقسام والأسعار.</p></article><article><small>03 / PUBLISH</small><div class="step-icon">↗</div><h3>انشر موقعك</h3><p>راجع موقعك وانشره على عنوان مستقل وشاركه مع زبائنك.</p></article></div></section>
-<section class="about section" id="about"><div class="about-copy"><div class="eyebrow">MADE FOR RESTAURANTS</div><h2>موقعك ملكك.<br><em>والقرار قرارك.</em></h2><p>كل مطعم يحصل على موقع مستقل. لا نفرض عليك اسماً أو شعاراً أو أسعاراً. نوفر لك الأدوات، وأنت تصنع هوية مطعمك.</p></div><div class="benefits"><div><b>01</b><span><strong>هوية مستقلة</strong><small>شعارك وألوانك وعنوان موقعك.</small></span><i>↗</i></div><div><b>02</b><span><strong>قائمة طعام مرنة</strong><small>أطباقك وصورك وأسعارك وتفاصيلك.</small></span><i>↗</i></div><div><b>03</b><span><strong>إدارة سهلة</strong><small>لوحة تحكم خاصة بصاحب المطعم.</small></span><i>↗</i></div><div><b>04</b><span><strong>قابل للتوسع</strong><small>طلبات ولغات وعملات ودومينات مخصصة.</small></span><i>↗</i></div></div></section>
-<section class="closing"><div class="eyebrow">YOUR NEXT CHAPTER STARTS HERE</div><h2>خلّي العالم<br><em>يتعرف على مطعمك.</em></h2><a class="gold-btn" href="#designs">ابدأ بموقع مطعمك <span>↗</span></a></section>
-</main><footer><a class="brand" href="#"><span class="brand-mark">A<span>.</span></span><span class="brand-name"><b>AMEER</b><small>RESTAURANTS</small></span></a><p>نصنع المساحة، وأنت تصنع الهوية.</p><small>© 2026 AMEER RESTAURANTS · POWERED BY AMEER</small></footer>
-<div class="modal" id="startModal" aria-hidden="true"><div class="modal-card"><button class="modal-close" aria-label="إغلاق">×</button><div class="eyebrow">YOUR RESTAURANT WEBSITE</div><h2>ابدأ <em>موقعك.</em></h2><p>هذا هو نموذج العرض الذي تقدر تشاركه مع صاحب المطعم. اجمع ملاحظاته على الاسم والألوان والصور وطريقة عرض القائمة، وبعدها نعتمد التعديلات المطلوبة قبل النشر.</p><div class="chosen" id="chosenTemplate"></div><a class="gold-btn" href="/dashboard">لوحة إدارة المطعم <span>↗</span></a><p class="form-result">إدارة الحسابات والحفظ والنشر الفعلي تتطلب إكمال ربط قاعدة بيانات المنصة.</p></div></div>
-`;
-const cards=document.querySelector('#templateCards');
-let selected='signature';
-function drawCards(){cards.innerHTML=templates.map(t=>`<button class="template-card ${t.cls} ${selected===t.id?'active':''}" data-id="${t.id}"><div class="mini-browser"><span></span><span></span><span></span><small>YOUR RESTAURANT</small></div><div class="mini-page"><div class="mini-nav"><b>YOUR PLACE</b><i></i><i></i><i></i></div><div class="mini-hero"><small>EST. 2025 · YOUR CITY</small><strong>${'A taste\nof distinction.'}</strong><em>DISCOVER OUR MENU</em></div><div class="mini-food"><i></i><i></i><i></i></div></div><div class="card-info"><span><b>${t.name}</b><small>${t.ar} · ${t.label}</small></span><i class="check">${selected===t.id?'✓':'↗'}</i></div></button>`).join('');cards.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.id;drawCards();document.querySelector('#selectedDescription').textContent=templates.find(t=>t.id===selected).desc;}));}
-drawCards();
-function openModal(){const m=document.querySelector('#startModal');m.classList.add('open');m.setAttribute('aria-hidden','false');document.querySelector('#chosenTemplate').textContent='النموذج المعتمد: '+templates.find(t=>t.id===selected).name;}
-document.querySelector('#chooseBtn').addEventListener('click',openModal);
-document.querySelector('.nav-cta').addEventListener('click',e=>{e.preventDefault();openModal();});
-document.querySelector('.modal-close').addEventListener('click',()=>{document.querySelector('#startModal').classList.remove('open');document.querySelector('#startModal').setAttribute('aria-hidden','true');});
-document.querySelector('#startModal').addEventListener('click',e=>{if(e.target.id==='startModal'){e.currentTarget.classList.remove('open');e.currentTarget.setAttribute('aria-hidden','true');}});
-
-document.querySelector('.menu').addEventListener('click',()=>document.querySelector('.nav nav').classList.toggle('show'));
+  app.innerHTML = \`
+  <div class="landing-v2" dir="rtl">
+    <header class="lv2-header">
+      <a class="lv2-brand" href="/" aria-label="أمير للمطاعم"><span class="lv2-mark">A<span>.</span></span><span><b>AMEER</b><small>RESTAURANTS</small></span></a>
+      <button class="lv2-menu" type="button" aria-label="فتح القائمة" aria-expanded="false">☰</button>
+      <nav class="lv2-nav"><a href="#experience">التجربة</a><a href="#features">المميزات</a><a href="#steps">كيف نعمل</a></nav>
+      <a class="lv2-login" href="/dashboard">دخول أصحاب المطاعم <span>↗</span></a>
+    </header>
+    <main>
+      <section class="lv2-hero">
+        <div class="lv2-hero-copy">
+          <div class="lv2-kicker"><i></i> مساحة رقمية تليق بمذاقك</div>
+          <h1>مطعمك يستحق<br><em>واجهة تشبهه.</em></h1>
+          <p>موقع أنيق يحمل اسم مطعمك، يعرض أطباقك بطريقة تفتح الشهية، ويمنح زبائنك تجربة سهلة من أول زيارة.</p>
+          <div class="lv2-actions"><a class="lv2-primary" href="#experience">اكتشف تجربة الموقع <span>↗</span></a><a class="lv2-text-link" href="/dashboard">ابدأ إدارة مطعمك <span>←</span></a></div>
+          <div class="lv2-proof"><span>✳</span><div><b>هوية مطعمك أولاً</b><small>ألوانك، صورك، قائمتك، واسمك.</small></div></div>
+        </div>
+        <div class="lv2-hero-art" aria-label="معاينة تصميم موقع مطعم">
+          <div class="lv2-art-glow"></div>
+          <div class="lv2-food-photo"><div class="lv2-food-top"><span>THE ART OF DINING</span><b>01 / 03</b></div><div class="lv2-plate"><div class="lv2-food"></div><i></i></div><div class="lv2-photo-caption"><b>Made to be remembered.</b><small>FRESH · LOCAL · MADE WITH LOVE</small></div></div>
+          <div class="lv2-site-card"><div class="lv2-site-bar"><i></i><i></i><i></i><span>yourrestaurant.com</span></div><div class="lv2-site-preview"><div class="lv2-site-nav"><b>YOUR<span>PLACE.</span></b><small>MENU　 ABOUT　 CONTACT</small></div><div class="lv2-site-content"><small>WELCOME TO OUR TABLE</small><strong>A taste<br>of something<br><em>beautiful.</em></strong><span>DISCOVER THE MENU ↗</span></div><div class="lv2-site-footer">GOOD FOOD. GOOD MOOD.</div></div></div>
+          <div class="lv2-floating">✦ <span>تجربة خاصة<br><b>لكل مطعم</b></span></div>
+        </div>
+      </section>
+      <div class="lv2-strip"><span>موقع مستقل</span><i>✳</i><span>قائمة طعام تفاعلية</span><i>✳</i><span>إدارة سهلة</span><i>✳</i><span>تجربة سريعة على الهاتف</span></div>
+      <section class="lv2-experience" id="experience">
+        <div class="lv2-section-intro"><div><div class="lv2-kicker"><i></i> THE RESTAURANT EXPERIENCE</div><h2>مو مجرد قائمة طعام.<br><em>هذه واجهة مطعمك.</em></h2></div><p>نرتب حضور مطعمك على الإنترنت بشكل يليق به؛ صور واضحة، أطباق مرتبة، وأسعار يعرفها الزبون بسهولة.</p></div>
+        <div class="lv2-showcase">
+          <div class="lv2-showcase-image"><div class="lv2-showcase-stamp">EST.<br>2026</div><div class="lv2-showcase-copy"><small>YOUR PLACE · YOUR STORY</small><b>Every plate<br>has a story.</b><span>EXPLORE OUR MENU ↗</span></div></div>
+          <div class="lv2-showcase-details"><div class="lv2-showcase-top"><span>LIVE PREVIEW</span><span>01 — YOUR RESTAURANT</span></div><div class="lv2-menu-row"><div class="lv2-menu-thumb thumb-one"></div><div><b>طبق اليوم</b><small>تفاصيل الطبق ومكوناته</small></div><strong>حسب اختيارك</strong></div><div class="lv2-menu-row"><div class="lv2-menu-thumb thumb-two"></div><div><b>الأطباق المميزة</b><small>صور وأسعار وتفاصيل واضحة</small></div><strong>قائمة مطعمك</strong></div><div class="lv2-menu-row"><div class="lv2-menu-thumb thumb-three"></div><div><b>الأقسام</b><small>تنقل بسيط وسريع بين القائمة</small></div><strong>بترتيبك</strong></div><div class="lv2-showcase-note">هذا نموذج توضيحي، وتفاصيل الموقع تتغير حسب هوية مطعمك.</div></div>
+        </div>
+      </section>
+      <section class="lv2-features" id="features"><div class="lv2-section-intro"><div><div class="lv2-kicker"><i></i> MADE FOR YOUR BUSINESS</div><h2>كل التفاصيل<br><em>بيدك أنت.</em></h2></div><p>أنت صاحب الذوق والقرار. منصتنا تمنحك الأدوات حتى تبقى تفاصيل مطعمك تحت سيطرتك.</p></div><div class="lv2-feature-grid"><article><span>01</span><b>هوية مستقلة</b><p>اسم مطعمك وشعاره وألوانه في موقع يحمل شخصيته.</p><i>↗</i></article><article><span>02</span><b>قائمة مرنة</b><p>أضف الأطباق والأقسام والصور والأسعار وعدّلها متى تشاء.</p><i>↗</i></article><article><span>03</span><b>إدارة سهلة</b><p>لوحة تحكم واضحة تساعدك على متابعة تفاصيل موقعك.</p><i>↗</i></article><article><span>04</span><b>تجربة مريحة</b><p>تصميم متجاوب يشتغل بسلاسة على الهاتف والكمبيوتر.</p><i>↗</i></article></div></section>
+      <section class="lv2-steps" id="steps"><div class="lv2-section-intro"><div><div class="lv2-kicker"><i></i> SIMPLE FROM DAY ONE</div><h2>ثلاث خطوات،<br><em>وموقع باسمك.</em></h2></div><p>نبدأ بالنموذج، نضبط التفاصيل معك، وبعدها يصير موقع مطعمك جاهزاً للمشاركة.</p></div><div class="lv2-step-grid"><article><small>01 / PREVIEW</small><span>◫</span><b>شاهد النموذج</b><p>تعرّف على شكل الموقع وطريقة عرض القائمة.</p></article><article><small>02 / PERSONALIZE</small><span>✳</span><b>أضف هويتك</b><p>جهّز الاسم والشعار والصور والأطباق والأسعار.</p></article><article><small>03 / GO LIVE</small><span>↗</span><b>انطلق إلى زبائنك</b><p>انشر موقعك وشاركه مع زبائن مطعمك.</p></article></div></section>
+      <section class="lv2-cta"><div class="lv2-kicker"><i></i> YOUR RESTAURANT, ONLINE</div><h2>خلّي حضور مطعمك<br><em>يحچي عنك.</em></h2><p>ابدأ من لوحة التحكم، وخلي هويتك تكون أول شي يشوفه زبونك.</p><a class="lv2-primary" href="/dashboard">ابدأ الآن <span>↗</span></a></section>
+    </main>
+    <footer class="lv2-footer"><a class="lv2-brand" href="/"><span class="lv2-mark">A<span>.</span></span><span><b>AMEER</b><small>RESTAURANTS</small></span></a><p>نصنع المساحة، وأنت تصنع الهوية.</p><small>© 2026 AMEER RESTAURANTS · POWERED BY AMEER</small></footer>
+  </div>\`;
+  const menu = app.querySelector('.lv2-menu');
+  const nav = app.querySelector('.lv2-nav');
+  menu.addEventListener('click', () => {
+    const open = nav.classList.toggle('is-open');
+    menu.setAttribute('aria-expanded', String(open));
+  });
+  nav.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+    nav.classList.remove('is-open');
+    menu.setAttribute('aria-expanded', 'false');
+  }));
 }
 
 async function mountCurrentRoute() {
