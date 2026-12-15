@@ -88,3 +88,18 @@ The Android source and manual workflow are committed. No Android build has been 
 - [ ] `submit-order` rejects object/array/number values for restaurant slug, customer name, phone, and idempotency key.
 - [ ] Optional delivery address and notes may be omitted or supplied as strings; object/array/number values are rejected.
 - [ ] Valid string fields continue through phone, length, UUID, item, subscription, and rate-limit checks.
+
+## Restaurant staff invitation and role security
+
+- [ ] Only the restaurant owner can create, list, and revoke staff invitations; manager/editor RPC attempts are rejected.
+- [ ] Invitations accept only manager/editor roles; attempts to invite an owner are rejected.
+- [ ] Invitation tokens are returned once, stored only as SHA-256 hashes, and cannot be reused after acceptance.
+- [ ] An invitation is accepted only by a signed-in account with a confirmed email matching the invited address, case-insensitively.
+- [ ] An expired or revoked invitation is rejected; reissuing an invitation invalidates the previous token.
+- [ ] A second concurrent acceptance of the same invitation creates at most one membership.
+- [ ] A user who already belongs to the restaurant cannot accept another invitation to duplicate membership.
+- [ ] Direct authenticated INSERT/UPDATE/DELETE on restaurant_members is denied; membership changes go through the owner-checked RPCs or invitation acceptance.
+- [ ] Owners cannot be demoted or removed through staff-management RPCs.
+- [ ] Managers/editors cannot change staff roles or remove members; owners can assign only manager/editor roles.
+- [ ] Staff capacity is enforced under concurrent invitations/acceptances and does not count an owner as a staff slot.
+- [ ] Changing manager to editor (or editor to manager) in the same restaurant does not consume another staff slot.
