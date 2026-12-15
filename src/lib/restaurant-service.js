@@ -400,10 +400,13 @@ export async function updateRestaurantOrderStatus(client, restaurantId, orderId,
   if (!isValidOrderStatusTransition(previousStatus, status)) {
     throw new Error('انتقال حالة الطلب غير مسموح. حدّث الطلب أولاً ثم جرّب مرة ثانية.');
   }
-  return unwrap(await client.from('orders').update({ status })
+  const result = await client.from('orders').update({ status })
     .eq('restaurant_id', restaurantId)
     .eq('id', orderId)
     .eq('status', previousStatus)
     .select('*')
-    .single());
+    .maybeSingle();
+  if (result.error) throw new Error(result.error.message || 'تعذر تحديث حالة الطلب.');
+  if (!result.data) throw new Error('حالة الطلب تغيّرت من مستخدم آخر. حدّث قائمة الطلبات ثم جرّب مرة ثانية.');
+  return result.data;
 }
