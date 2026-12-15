@@ -218,6 +218,8 @@ Deno.serve(async (request: Request) => {
   if (!row) return reply(404, { error: "Image target was not found" });
 
   let imageBytes: Uint8Array;
+  let uploadedPath: string | null = null;
+  let pointerCommitted = false;
   try {
     imageBytes = new Uint8Array(await file.arrayBuffer());
     const header = dimensions(imageBytes);
@@ -249,6 +251,7 @@ Deno.serve(async (request: Request) => {
 
     const folder = kind === "logo" ? "logo" : kind === "cover" ? "cover" : `items/${menuItemId}`;
     const path = `${restaurantId}/${folder}/${crypto.randomUUID()}.webp`;
+    uploadedPath = path;
     const { error: uploadError } = await db.storage.from("restaurant-assets").upload(path, normalized, {
       contentType: "image/webp", cacheControl: "3600", upsert: false,
     });
@@ -269,11 +272,15 @@ Deno.serve(async (request: Request) => {
       return reply(409, { error: "Image was changed by another request. Please retry." });
     }
 
+    pointerCommitted = true;
     if (allowedPreviousPath(previousPath, restaurantId, kind, menuItemId)) {
       await db.storage.from("restaurant-assets").remove([previousPath]);
     }
     return reply(200, { path, content_type: "image/webp", width: image.width, height: image.height });
   } catch {
+    if (uploadedPath && !pointerCommitted) {
+      try { await db.storage.from("restaurant-assets").remove([uploadedPath]); } catch { /* best-effort orphan cleanup */ }
+    }
     return reply(415, { error: "Image could not be decoded or processed" });
   }
 });
