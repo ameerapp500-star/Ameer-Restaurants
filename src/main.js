@@ -36,16 +36,21 @@ document.querySelector('#startModal').addEventListener('click',e=>{if(e.target.i
 document.querySelector('.menu').addEventListener('click',()=>document.querySelector('.nav nav').classList.toggle('show'));
 
 
-const platformClient = getPlatformClient();
-if (window.location.pathname === '/platform-admin' || window.location.pathname === '/platform-admin/') {
-  await mountPlatformAdmin(platformClient, app);
-} else if (window.location.pathname === '/dashboard' || window.location.pathname === '/dashboard/') {
-  await mountDashboard(platformClient, app);
-} else if (/^\/r\/[a-z0-9-]+\/?$/.test(window.location.pathname)) {
-  if (!platformClient) {
-    app.innerHTML = '<main class="storefront-state" dir="rtl"><h1>الموقع غير مهيأ بعد</h1><p>سيظهر موقع المطعم بعد ربط قاعدة بيانات المنصة.</p></main>';
-  } else {
-    try { await renderRestaurantRoute({ client: platformClient, root: app }); }
-    catch (error) { console.error('Restaurant storefront failed:', error); }
+async function mountCurrentRoute() {
+  const platformClient = getPlatformClient();
+  if (window.location.pathname === '/platform-admin' || window.location.pathname === '/platform-admin/') {
+    await mountPlatformAdmin(platformClient, app);
+  } else if (window.location.pathname === '/dashboard' || window.location.pathname === '/dashboard/') {
+    await mountDashboard(platformClient, app);
+  } else if (/^\\/r\\/[a-z0-9-]+\\/?$/.test(window.location.pathname)) {
+    if (!platformClient) {
+      app.innerHTML = '<main class="storefront-state" dir="rtl"><h1>الموقع غير مهيأ بعد</h1><p>سيظهر موقع المطعم بعد ربط قاعدة بيانات المنصة.</p></main>';
+    } else {
+      await renderRestaurantRoute({ client: platformClient, root: app });
+    }
   }
 }
+
+mountCurrentRoute().catch((error) => {
+  console.error('Application route failed:', error);
+});
