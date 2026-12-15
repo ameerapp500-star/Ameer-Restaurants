@@ -121,7 +121,14 @@ public final class MainActivity extends Activity {
         if (uri == null || !"https".equalsIgnoreCase(uri.getScheme())) return true;
         String host = uri.getHost();
         int port = uri.getPort() == -1 ? 443 : uri.getPort();
-        if (host != null && trustedHost.equalsIgnoreCase(host) && port == trustedPort) return false;
+        String path = uri.getPath() == null ? "" : uri.getPath();
+        boolean platformAdminRoute = "/platform-admin".equals(path) || "/platform-admin/".equals(path);
+        if (host != null && trustedHost.equalsIgnoreCase(host) && port == trustedPort &&
+                uri.getUserInfo() == null && platformAdminRoute) return false;
+
+        // The owner APK is an administration-only surface. Same-origin restaurant
+        // storefronts and restaurant-owner dashboards must never render inside it.
+        // Open user-requested links outside the APK instead.
         if (userGesture) {
             try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception ignored) { }
         }
