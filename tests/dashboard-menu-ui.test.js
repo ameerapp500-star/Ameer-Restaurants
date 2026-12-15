@@ -29,12 +29,15 @@ test('existing menu items can replace their image through the authenticated imag
 });
 
 
-test('restaurant managers can add the suggested menu categories in one action', async () => {
+test('new meal form offers suggested meal types directly in its category dropdown', async () => {
   const source = await readFile(new URL('../src/lib/dashboard-ui.js', import.meta.url), 'utf8');
-  assert.match(source, /id="dashAddSuggestedCategories"/);
-  assert.match(source, /const SUGGESTED_MENU_CATEGORIES = \['أكلات شرقية','أكلات غربية','مندي ومظبي','مشويات'/);
-  assert.match(source, /missingNames = SUGGESTED_MENU_CATEGORIES\.filter/);
-  assert.match(source, /saveMenuCategory\(client, activeRestaurant\.id/);
-  assert.match(source, /كل التصنيفات الجاهزة موجودة بالفعل/);
-  assert.match(source, /هسه تگدر تختار الصنف من قائمة إضافة الوجبة/);
+  assert.match(source, /نوع الوجبة<select name="category_id"/);
+  assert.match(source, /أكلات شرقية/);
+  assert.match(source, /أكلات غربية/);
+  assert.match(source, /مندي ومظبي/);
+  assert.match(source, /مشويات/);
+  assert.match(source, /قهوة وبارستا/);
+  assert.match(source, /categoryId\.startsWith\('__new_category__:'/);
+  assert.match(source, /saveMenuCategory\(client,activeRestaurant\.id,\{name:categoryName/);
+  assert.doesNotMatch(source, /dashAddSuggestedCategories/);
 });
