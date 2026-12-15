@@ -111,3 +111,11 @@ The Android source and manual workflow are committed. No Android build has been 
 - [ ] Reject empty images and images larger than 5 MiB before network access.
 - [ ] Confirm a correctly signed supported image is forwarded as multipart form data to `process-restaurant-image`.
 - [ ] On the deployed function, verify malformed/truncated image decoding, dimensions, role authorization, upload cleanup after database compare-and-swap conflicts, and old-image cleanup failures.
+
+## Processed image path ownership validation
+
+- [ ] Accept a processed WebP path only when it belongs to the requested restaurant and asset target.
+- [ ] Reject a response path scoped to a different restaurant.
+- [ ] Reject a response path in the wrong asset folder (logo, cover, or selected menu item).
+- [ ] Reject malformed/non-UUID filenames and non-WebP paths.
+- [ ] Confirm rejected response paths are surfaced as errors and are never saved to restaurant/menu records.
