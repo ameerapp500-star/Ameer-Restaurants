@@ -76,3 +76,8 @@ The Android source and manual workflow are committed. No Android build has been 
 ## Storage ownership validation
 
 - [ ] Image removal rejects malformed IDs, mismatched target kinds, and storage paths outside the selected restaurant/item namespace before clearing a database pointer.
+
+
+## Menu image deletion lifecycle
+
+- [ ] Deleting a menu item removes only its current tenant-owned image; concurrent image replacement is not deleted, and a failed Storage delete restores the image pointer for retry.
