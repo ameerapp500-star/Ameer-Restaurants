@@ -99,3 +99,7 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 ## Menu image lifecycle
 
 - Menu-item deletion now removes its tenant-owned stored image before deleting the menu row. Storage cleanup uses compare-and-swap on the existing image path to avoid deleting a concurrently replaced image; if object deletion fails, the database pointer is restored so cleanup can be retried.
+
+## Guest order API type safety
+
+- The `submit-order` Edge Function now rejects non-object request bodies and non-string values for slug, customer name/phone, idempotency key, address, and notes rather than coercing arrays, objects, or numbers into text. Optional address and notes may be omitted; all other required text fields must be strings. Runtime verification remains pending.
