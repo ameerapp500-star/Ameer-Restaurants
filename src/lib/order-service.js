@@ -21,7 +21,9 @@ export async function submitGuestOrder(client, {
   const requestKey = String(idempotencyKey || '').trim();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestKey)) throw new Error('معرّف الطلب غير صالح.');
   if (name.length < 2 || name.length > 100) throw new Error('اكتب اسماً صحيحاً.');
-  if (phone.length < 5 || phone.length > 30) throw new Error('اكتب رقم هاتف صحيحاً.');
+  if (!/^[+0-9().\\s-]+$/.test(phone) || phone.replace(/\\D/g, '').length < 5 || phone.replace(/\\D/g, '').length > 20) {
+    throw new Error('اكتب رقم هاتف صحيحاً من 5 إلى 20 رقماً.');
+  }
   if (!Array.isArray(items) || items.length < 1 || items.length > 50) throw new Error('سلة الطلب غير صالحة.');
   const normalizedItems = items.map(item => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) {
