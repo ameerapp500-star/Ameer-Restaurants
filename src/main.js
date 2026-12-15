@@ -1,13 +1,13 @@
 import './style.css';
 import { getPlatformClient } from './lib/supabase-client.js';
-import { mountDashboard } from './lib/dashboard-ui.js';
-import { mountPlatformAdmin } from './lib/platform-admin-ui.js';
-import { renderRestaurantRoute } from './lib/storefront.js';
 
+const app = document.querySelector('#app');
+
+function mountLandingPage() {
 const templates = [
  {id:'signature',cls:'signature',name:'Ameer Signature',ar:'النموذج الرسمي',label:'بسيط وأنيق وعصري',desc:'نموذج واحد واضح، قابل للتخصيص حسب هوية كل مطعم.'}
 ];
-const app=document.querySelector('#app');
+
 app.innerHTML=`
 <header class="nav"><a class="brand" href="#"><span class="brand-mark">A<span>.</span></span><span class="brand-name"><b>AMEER</b><small>RESTAURANTS</small></span></a><nav><a href="#how">كيف تعمل</a><a href="#designs">نموذج الموقع</a><a href="#about">عن المنصة</a><a href="/dashboard">لوحة التحكم</a></nav><a class="nav-cta" href="#designs">ابدأ الآن <i>↗</i></a><button class="menu" aria-label="فتح القائمة">☰</button></header>
 <main>
@@ -34,23 +34,38 @@ document.querySelector('.modal-close').addEventListener('click',()=>{document.qu
 document.querySelector('#startModal').addEventListener('click',e=>{if(e.target.id==='startModal'){e.currentTarget.classList.remove('open');e.currentTarget.setAttribute('aria-hidden','true');}});
 
 document.querySelector('.menu').addEventListener('click',()=>document.querySelector('.nav nav').classList.toggle('show'));
-
+}
 
 async function mountCurrentRoute() {
   const platformClient = getPlatformClient();
-  if (window.location.pathname === '/platform-admin' || window.location.pathname === '/platform-admin/') {
+  const path = window.location.pathname;
+
+  if (path === '/platform-admin' || path === '/platform-admin/') {
+    const { mountPlatformAdmin } = await import('./lib/platform-admin-ui.js');
     await mountPlatformAdmin(platformClient, app);
-  } else if (window.location.pathname === '/dashboard' || window.location.pathname === '/dashboard/') {
+    return;
+  }
+
+  if (path === '/dashboard' || path === '/dashboard/') {
+    const { mountDashboard } = await import('./lib/dashboard-ui.js');
     await mountDashboard(platformClient, app);
-  } else if (/^\/r\/[a-z0-9-]+\/?$/.test(window.location.pathname)) {
+    return;
+  }
+
+  if (/^\\/r\\/[a-z0-9-]+\\/?$/.test(path)) {
     if (!platformClient) {
       app.innerHTML = '<main class="storefront-state" dir="rtl"><h1>الموقع غير مهيأ بعد</h1><p>سيظهر موقع المطعم بعد ربط قاعدة بيانات المنصة.</p></main>';
     } else {
+      const { renderRestaurantRoute } = await import('./lib/storefront.js');
       await renderRestaurantRoute({ client: platformClient, root: app });
     }
+    return;
   }
+
+  mountLandingPage();
 }
 
 mountCurrentRoute().catch((error) => {
   console.error('Application route failed:', error);
+  app.innerHTML = '<main class="storefront-state" dir="rtl"><h1>تعذر تحميل الصفحة</h1><p>حدث خطأ أثناء تجهيز الموقع. حاول تحديث الصفحة.</p></main>';
 });
