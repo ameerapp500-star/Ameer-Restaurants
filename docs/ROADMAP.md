@@ -6,7 +6,7 @@
 - Multi-tenant PostgreSQL schema, row-level security, restaurant roles and owner-protection triggers.
 - Email sign-up, sign-in, password recovery and session helpers.
 - Supabase browser client initialized from environment variables.
-- Owner dashboard at `/dashboard`: restaurant creation, profile/brand editing, menu categories/items, item editing, price and availability changes, item deletion, publication controls and order inbox with manual refresh, new-order count and status updates.
+- Owner dashboard at `/dashboard`: restaurant creation, profile/brand editing, menu category creation and editing (name, description, visibility and display order), menu item creation/editing, price and availability changes, item image uploads and deletion, publication controls and order inbox with manual refresh, new-order count and status updates.
 - Public restaurant route at `/r/:slug` using one responsive Ameer Signature template, customized per restaurant; template selection was removed from restaurant onboarding and dashboard.
 - Storefront cart, quantity controls, secure order registration, WhatsApp handoff to the restaurant and cash-on-delivery only (no online customer payment).
 - Trusted guest-order Edge Function and SQL RPCs for database-side price recalculation, item availability/tenant/currency validation, order snapshots and per-IP rate limiting. The hosted Edge Function derives the rate-limit identity from `cf-connecting-ip` only; it rejects requests when that trusted edge header is absent and never trusts a caller-prepended first `x-forwarded-for` value. The SQL response also returns server-priced item snapshots so the WhatsApp handoff cannot display stale browser prices; when older backend code is present, the fallback lists item names/quantities without asserting stale line prices. Order retries now use a per-checkout idempotency UUID, a tenant-scoped unique key and request fingerprint; the SQL transaction serializes matching retries, returns the original order, and consumes the rate-limit allowance only once after server-side validation.
@@ -73,3 +73,10 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 - Trial assignment uses the service-role-only RPC `platform_assign_restaurant_trial`. It serializes per restaurant and rejects any existing `trialing`, `active`, or `past_due` subscription in the database; it does not rely on the admin overview's 500-row display limit and cannot silently replace a current subscription.
 - New order rows are checked by a database trigger against a current `trialing` or `active` subscription while holding the same per-restaurant advisory lock used by subscription changes. The Edge Function precheck remains an early response optimization, not the only entitlement enforcement point.
 - Apply migrations `20261215250000_atomic_trial_assignment.sql` and `20261215260000_enforce_subscription_on_order_insert.sql` before enabling trial assignment or guest checkout.
+
+
+## Menu category management update
+
+- Owners and managers can now edit each category's name, description, visibility on the public storefront, and display order from the restaurant dashboard. This uses the existing tenant-scoped category update policy; no database migration is needed.
+- Category deletion is intentionally not exposed yet: the current schema cascades category deletion to its menu items. A safe delete workflow must first move or explicitly confirm removal of all attached items and enforce that rule transactionally before adding the control.
+- Added unit coverage for category create/update payloads and tenant-scoped update filters in `tests/restaurant-service.test.js`. The test suite has not been run as part of this source-only change.
