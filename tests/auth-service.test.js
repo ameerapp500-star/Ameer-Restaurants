@@ -18,6 +18,7 @@ function authClient() {
       signInWithPassword: async input => (calls.push(['signInWithPassword', input]), { data: { session: true }, error: null }),
       resetPasswordForEmail: async (...input) => (calls.push(['resetPasswordForEmail', ...input]), { data: {}, error: null }),
       updateUser: async input => (calls.push(['updateUser', input]), { data: { user: { id: 'u1' } }, error: null }),
+      getSession: async () => ({ data: { session: { user: { id: 'u1' } } }, error: null }),
       getUser: async () => ({ data: { user: { id: 'u1' } }, error: null }),
       signOut: async () => ({ error: null })
     }
