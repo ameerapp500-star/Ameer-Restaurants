@@ -52,7 +52,7 @@ async function mountCurrentRoute() {
     return;
   }
 
-  if (/^\\/r\\/[a-z0-9-]+\\/?$/.test(path)) {
+  if (path.startsWith('/r/') && /^\/r\/[a-z0-9-]+\/?$/.test(path)) {
     if (!platformClient) {
       app.innerHTML = '<main class="storefront-state" dir="rtl"><h1>الموقع غير مهيأ بعد</h1><p>سيظهر موقع المطعم بعد ربط قاعدة بيانات المنصة.</p></main>';
     } else {
