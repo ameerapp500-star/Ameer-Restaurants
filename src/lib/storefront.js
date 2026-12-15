@@ -166,9 +166,9 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       } catch {}
       if (!completed) return;
       cart.clear();
-      form.reset();
+      checkoutForm.reset();
       for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
-        const field = form.elements.namedItem(fieldName);
+        const field = checkoutForm.elements.namedItem(fieldName);
         if (field) field.value = '';
       }
       pendingOrderKey = null;
