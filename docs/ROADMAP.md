@@ -129,3 +129,9 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 
 - The public storefront Edge Function now requires the incoming `slug` to be a string before trimming or normalization, and enforces the database slug length/format contract.
 - Manual test-plan coverage records malformed request types and public tenant/subscription visibility checks. Runtime verification remains pending.
+
+## Platform subscription admin API input boundary
+
+- Subscription plan saves, trial assignments, and cancellation requests now validate JSON field types explicitly rather than coercing identifiers and text values.
+- Each supported action rejects unexpected fields; malformed request bodies are rejected before service-role database operations.
+- Manual verification of valid owner-admin flows and denied non-admin access remains pending.
