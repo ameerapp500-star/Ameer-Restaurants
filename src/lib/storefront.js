@@ -164,26 +164,38 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       persistCheckout();
     }
     checkoutForm.addEventListener('input',()=>{pendingOrderKey=null;persistCheckout();});
-    // Returning from WhatsApp can restore the old page from BFCache; clear it again only after a confirmed order.
-    window.addEventListener('pageshow', () => {
+    // Android browsers may return from the external WhatsApp app without firing pageshow.
+    // Clear the completed checkout on every return-to-tab signal, and once more after autofill settles.
+    function clearCompletedCheckoutOnReturn() {
       let completed = false;
-      try {
-        completed = sessionStorage.getItem(checkoutCompletedKey) === '1';
-        if (completed) {
-          sessionStorage.removeItem(checkoutCompletedKey);
-          localStorage.removeItem(checkoutStorageKey);
-        }
-      } catch {}
+      try { completed = sessionStorage.getItem(checkoutCompletedKey) === '1'; } catch {}
       if (!completed) return;
-      cart.clear();
-      checkoutForm.reset();
-      for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
-        const field = checkoutForm.elements.namedItem(fieldName);
-        if (field) field.value = '';
-      }
-      pendingOrderKey = null;
-      savedCheckout = null;
-      renderCart();
+      const clearFields = () => {
+        cart.clear();
+        checkoutForm.reset();
+        for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
+          const field = checkoutForm.elements.namedItem(fieldName);
+          if (field) {
+            field.value = '';
+            field.defaultValue = '';
+          }
+        }
+        pendingOrderKey = null;
+        savedCheckout = null;
+        try { localStorage.removeItem(checkoutStorageKey); } catch {}
+        renderCart();
+      };
+      clearFields();
+      // Keep the completion marker briefly so repeated focus/visibility events also suppress autofill.
+      window.setTimeout(() => {
+        clearFields();
+        try { sessionStorage.removeItem(checkoutCompletedKey); } catch {}
+      }, 500);
+    }
+    window.addEventListener('pageshow', clearCompletedCheckoutOnReturn);
+    window.addEventListener('focus', clearCompletedCheckoutOnReturn);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') clearCompletedCheckoutOnReturn();
     });
     root.querySelector('#storeCheckout').addEventListener('submit',async event=>{
       event.preventDefault();
