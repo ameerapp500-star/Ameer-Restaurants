@@ -32,6 +32,6 @@ export function formatMenuPrice(amount, currency, locale = 'ar-IQ') {
 
 export function formatCurrencyAmount(amount, currency, locale = 'ar-IQ') {
   const digits = currencyFractionDigits(currency);
-  const value = Number(amount || 0) / (10 ** digits);
+  const value = fromMinorUnits(Number(amount || 0), currency);
   return new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 }
