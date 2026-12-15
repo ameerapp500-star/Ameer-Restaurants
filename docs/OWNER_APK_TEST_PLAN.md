@@ -55,6 +55,10 @@ This checklist is for the single private platform-owner APK. It is not an APK fo
 - [ ] Two staff sessions changing the same order cannot overwrite a newer status; stale updates are rejected.
 - [ ] Verify the same transition restrictions are enforced by the database trigger after migration `20261215350000_order_status_transitions.sql` is applied to a disposable test database.
 
+## Restaurant profile input validation
+
+- [ ] Reject malformed phone and WhatsApp numbers, overlong descriptions/addresses, and non-HTTPS external image URLs in service-level tests.
+
 ## Release boundary
 
 The debug APK artifact is only for controlled phone testing. Do not distribute it publicly. Public release requires a separately approved signing key, secure signing configuration, versioning and a release build. Never commit the signing key or its password to this repository.
