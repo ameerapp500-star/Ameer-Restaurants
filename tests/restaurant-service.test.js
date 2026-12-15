@@ -269,3 +269,30 @@ test('rejects non-text domain hostnames and staff invitation emails before RPC c
   await assert.rejects(createRestaurantStaffInvitation(client, 'restaurant-1', 123, 'editor'));
   assert.equal(client.calls.length, 0);
 });
+
+
+test('rejects non-object and unexpected fields in restaurant, profile, category and item payloads', async () => {
+  const { createRestaurant, updateRestaurant, saveMenuItem } = await import('../src/lib/restaurant-service.js');
+  const authClient = {
+    auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
+    calls: [],
+    from() {
+      const chain = {
+        insert(payload) { authClient.calls.push(payload); return chain; },
+        update(payload) { authClient.calls.push(payload); return chain; },
+        select() { return chain; },
+        eq() { return chain; },
+        async single() { return { data: {}, error: null }; }
+      };
+      return chain;
+    }
+  };
+  await assert.rejects(createRestaurant(authClient, []));
+  await assert.rejects(updateRestaurant(authClient, 'restaurant-1', { owner_user_id: 'attacker' }));
+  await assert.rejects(saveMenuCategory(authClient, 'restaurant-1', { name: 'قسم', restaurant_id: 'other-tenant' }));
+  await assert.rejects(saveMenuItem(authClient, 'restaurant-1', {
+    category_id: 'category-1', name: 'وجبة', price_minor: 1000, is_admin: true
+  }));
+  await assert.rejects(updateRestaurant(authClient, 'restaurant-1', null));
+  assert.equal(authClient.calls.length, 0);
+});
