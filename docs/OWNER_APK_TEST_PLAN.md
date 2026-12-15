@@ -81,3 +81,10 @@ The Android source and manual workflow are committed. No Android build has been 
 ## Menu image deletion lifecycle
 
 - [ ] Deleting a menu item removes only its current tenant-owned image; concurrent image replacement is not deleted, and a failed Storage delete restores the image pointer for retry.
+
+## Guest order API type validation
+
+- [ ] `submit-order` rejects an array or primitive JSON body.
+- [ ] `submit-order` rejects object/array/number values for restaurant slug, customer name, phone, and idempotency key.
+- [ ] Optional delivery address and notes may be omitted or supplied as strings; object/array/number values are rejected.
+- [ ] Valid string fields continue through phone, length, UUID, item, subscription, and rate-limit checks.
