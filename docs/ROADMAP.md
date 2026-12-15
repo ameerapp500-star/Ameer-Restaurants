@@ -185,3 +185,9 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 
 - Restaurant creation/profile and menu category/item helpers now reject malformed records and unknown fields before database writes, preventing accidental or hostile injection of tenant and privileged columns.
 - Regression coverage added for null/array payloads and unexpected keys; test execution remains pending.
+
+
+## Checkout and image cleanup refinements
+
+- Guest checkout now preserves the supported `delivery_address` alias when `deliveryAddress` is omitted, avoiding silently dropping a customer's delivery location.
+- The image processor now attempts best-effort cleanup of an uploaded object when the database pointer was not committed, reducing orphaned private storage files.
