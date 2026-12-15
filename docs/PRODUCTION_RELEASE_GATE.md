@@ -56,6 +56,13 @@ Perform only after explicit owner approval.
 - [ ] Invalid item, unavailable item, expired subscription, invalid restaurant and rate-limited order are rejected.
 - [ ] WhatsApp handoff contains the confirmed order summary; customer payment remains cash on delivery.
 
+## Order entitlement concurrency regression
+
+- [ ] Attempt to insert an order for a restaurant with no current subscription; the database trigger rejects it.
+- [ ] Attempt to insert an order after the subscription period end; the database trigger rejects it.
+- [ ] Race order insertion against subscription expiry/cancellation; the order and subscription update serialize on the subscription row, so no order is accepted after expiry has committed.
+- [ ] Verify a valid trialing/active subscription still permits order insertion and the order transaction completes normally.
+
 ## Gate 5 — platform administration and subscriptions
 
 - [ ] Platform owner can view totals, latest restaurant records and audit history.
