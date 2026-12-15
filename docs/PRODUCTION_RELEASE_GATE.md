@@ -34,6 +34,7 @@ Perform only after explicit owner approval.
 - [ ] Restaurant A owner/staff cannot read or modify Restaurant B data.
 - [ ] Restaurant owners cannot access platform administration, platform subscription controls, or another restaurant's records.
 - [ ] A normal restaurant account receives HTTP 403 from both platform Edge Functions.
+- [ ] When a normal restaurant account opens `/platform-admin`, the denial screen allows sign-out and account switching; the next platform-admin login must not reuse the previous account session.
 - [ ] Only the bootstrapped account in `private.platform_admins` can use platform administration.
 - [ ] Direct anonymous reads of tenant tables and private storage are denied.
 - [ ] Public storefront returns only published, currently entitled restaurant data and only that restaurant's visible categories/items.
@@ -43,6 +44,8 @@ Perform only after explicit owner approval.
 ## Gate 4 — core restaurant workflows
 
 - [ ] Owner can register, sign in and create a restaurant.
+- [ ] Password recovery email returns to `/dashboard?recovery=1`; the `PASSWORD_RECOVERY` event opens the reset form, password confirmation is required, and the new password can be used to sign in.
+- [ ] Signup and staff-invitation redirects preserve the invitation token until acceptance is processed; the token is then removed from the address bar.
 - [ ] Owner can edit name, logo, colors, phone/WhatsApp, address and menu content.
 - [ ] Owner can create/edit categories and items, update prices/availability and upload images.
 - [ ] Staff roles and invitations enforce the documented owner/manager/editor permissions.
