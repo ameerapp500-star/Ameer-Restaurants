@@ -45,6 +45,16 @@ This checklist is for the single private platform-owner APK. It is not an APK fo
 - [ ] Verify platform plan prices and restaurant menu prices both use the shared currency utility without changing their stored minor-unit values.
 - [ ] Confirm a restaurant currency cannot be changed after menu items exist.
 
+## Restaurant order lifecycle checks
+
+- [ ] A new order can move only to confirmed or cancelled.
+- [ ] A confirmed order can move only to preparing or cancelled.
+- [ ] A preparing order can move only to ready or cancelled.
+- [ ] A ready order can move only to completed or cancelled.
+- [ ] Completed and cancelled orders cannot be reopened or changed.
+- [ ] Two staff sessions changing the same order cannot overwrite a newer status; stale updates are rejected.
+- [ ] Verify the same transition restrictions are enforced by the database trigger after migration `20261215350000_order_status_transitions.sql` is applied to a disposable test database.
+
 ## Release boundary
 
 The debug APK artifact is only for controlled phone testing. Do not distribute it publicly. Public release requires a separately approved signing key, secure signing configuration, versioning and a release build. Never commit the signing key or its password to this repository.
