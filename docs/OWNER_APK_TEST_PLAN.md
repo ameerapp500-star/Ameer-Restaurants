@@ -132,3 +132,11 @@ The Android source and manual workflow are committed. No Android build has been 
 - [ ] Accept only normalized restaurant slugs matching the 3–60 character lowercase slug contract.
 - [ ] Confirm a valid published restaurant returns only its visible categories and non-hidden items, with signed image URLs and no private storage paths in the response.
 - [ ] Confirm draft, suspended, or subscription-expired restaurants return no public storefront data.
+
+## Platform subscription admin API type validation
+
+- [ ] Reject null, array, and primitive JSON request bodies before reading action fields.
+- [ ] For `save_plan`, reject non-string name/code/description/interval/currency, non-boolean flags, string numeric values, malformed feature arrays, and unknown fields.
+- [ ] For cancellation and trial assignment, require UUID identifiers as strings and reject extra fields or numeric/object identifier coercion.
+- [ ] Confirm valid requests from the owner APK admin form still save plans, schedule cancellation, and assign trials.
+- [ ] Confirm non-platform-admin sessions remain denied before any service-role operation.
