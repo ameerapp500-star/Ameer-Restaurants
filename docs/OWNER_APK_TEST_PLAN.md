@@ -191,3 +191,9 @@ The Android source and manual workflow are committed. No Android build has been 
 - [ ] Menu category saves reject non-text descriptions, non-integer/negative ordering, and non-boolean visibility values.
 - [ ] Menu item saves reject unsupported status values and invalid ordering values before database writes.
 - [ ] Domain registration and staff invitation helpers reject non-text hostnames/emails before RPC calls.
+
+
+## Service payload allowlist checks
+
+- [ ] Restaurant creation/profile, menu category and menu item service helpers reject null, arrays, primitives and unexpected fields before writes.
+- [ ] Tenant identifiers and privileged fields cannot be injected through extra client payload keys.
