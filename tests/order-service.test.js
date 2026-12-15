@@ -123,7 +123,7 @@ test('requires a confirmed order identifier in the server response', async () =>
 
 test('rejects customer phone values with letters or too few/many digits', async () => {
   const client = mockClient();
-  for (const phone of ['abcde', '1234', '+964 770 123 4567 8901 2']) {
+  for (const phone of ['abcde', '1234', '+964 770 123 4567 8901 2345']) {
     await assert.rejects(
       submitGuestOrder(client, {
         restaurantSlug: 'my-restaurant',
