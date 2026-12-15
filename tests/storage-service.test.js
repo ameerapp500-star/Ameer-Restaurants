@@ -48,6 +48,26 @@ test('rejects malformed and mismatched asset targets before any network call', a
   assert.equal(invoked, false);
 });
 
+
+test('rejects non-string asset identifiers without coercion', async () => {
+  let invoked = false;
+  const client = {
+    functions: { invoke: async () => { invoked = true; return { data: {}, error: null }; } },
+    from() { invoked = true; throw new Error('unexpected database access'); },
+    storage: { from() { invoked = true; throw new Error('unexpected storage access'); } }
+  };
+  for (const restaurantIdValue of [123, {}, [restaurantId], null]) {
+    await assert.rejects(uploadRestaurantAsset(client, {
+      restaurantId: restaurantIdValue, kind: 'logo',
+      file: new Blob(['x'], { type: 'image/png' })
+    }), /معرّف المطعم/);
+  }
+  await assert.rejects(removeRestaurantAsset(client, {
+    restaurantId, kind: 'menu-item', menuItemId: 123
+  }), /احفظ الوجبة/);
+  assert.equal(invoked, false);
+});
+
 test('refuses to clear or delete an asset path belonging to another restaurant', async () => {
   const client = removalClient(`${otherRestaurantId}/logo/123e4567-e89b-42d3-a456-426614174003.webp`);
   await assert.rejects(removeRestaurantAsset(client, { restaurantId, kind: 'logo' }), /لا يطابق المطعم/);
