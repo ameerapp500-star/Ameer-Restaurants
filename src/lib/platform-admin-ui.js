@@ -199,8 +199,25 @@ export async function mountPlatformAdmin(client, root) {
       dashboard();
     }
     catch (error) {
-      frame(`<section class="platform-denied"><h1>تعذر فتح لوحة الإدارة</h1><p>${esc(error.message)}</p><button id="platformRetry" type="button">إعادة المحاولة</button></section>`);
+      frame(`<section class="platform-denied"><h1>تعذر فتح لوحة الإدارة</h1><p>${esc(error.message)}</p><div class="platform-denied-actions"><button id="platformRetry" type="button">إعادة المحاولة</button><button id="platformSwitchAccount" type="button" class="muted">تسجيل الخروج وتبديل الحساب</button></div></section>`);
       root.querySelector('#platformRetry')?.addEventListener('click', load);
+      root.querySelector('#platformSwitchAccount')?.addEventListener('click', async () => {
+        if (busy) return;
+        busy = true;
+        try {
+          await signOut(client);
+          user = null;
+          overview = null;
+          subscriptionData = null;
+          subscriptionLoadError = '';
+          login();
+        } catch (signOutError) {
+          const detail = root.querySelector('.platform-denied p');
+          if (detail) detail.textContent = signOutError.message || 'تعذر تسجيل الخروج.';
+        } finally {
+          busy = false;
+        }
+      });
     }
   }
   if (!client) {
