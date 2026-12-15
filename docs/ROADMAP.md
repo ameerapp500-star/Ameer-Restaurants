@@ -203,3 +203,10 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 
 - Added best-effort cleanup for the generated WebP object when Storage returns an upload error, guarding against orphaned files after ambiguous upload failures.
 - Runtime verification remains pending.
+
+
+## Order update authorization hardening
+
+- Migration `20261215360000_protect_order_updates.sql` closes a database authorization gap: authenticated users can no longer alter order ownership, customer details, item totals, currency, idempotency metadata, or other server-calculated fields through direct table updates.
+- Only restaurant owners and managers may update an order, and their authenticated updates may change the status column only. The existing lifecycle trigger still validates each status transition. Service-role guest-order creation remains separate.
+- Added source regression coverage in `tests/order-update-security.test.js`. This is source-level coverage only; the Node test suite and disposable-project role tests have not yet been run.
