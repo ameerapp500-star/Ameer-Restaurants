@@ -6,7 +6,7 @@ There is exactly one Android APK: the platform owner's/admin's private app. Rest
 
 ## Reuse the existing admin product
 
-The APK must expose the existing platform administration experience at `/platform-admin`, not create a second admin implementation or a second database. Keep the current web console as the source of truth for admin UI and workflows. The owner APK is a mobile shell around that same authenticated console.
+The APK exposes the existing platform administration experience at `/platform-admin`, not a second admin implementation or database. The current web console remains the source of truth for admin UI and workflows.
 
 Existing admin capabilities discovered in the repository:
 - Platform overview: restaurant totals by status and order count.
@@ -18,31 +18,32 @@ Existing admin capabilities discovered in the repository:
 - Schedule subscription cancellation.
 - View subscription state and event history.
 
-## Required Android integration
+## Android implementation committed
 
-Use a minimal native Android WebView shell that loads the deployed HTTPS origin at `/platform-admin`. It must:
-- Accept the production HTTPS origin as a build-time Gradle property; do not hardcode an unconfirmed domain.
-- Reject non-HTTPS origins and navigation to hosts outside the configured exact host.
-- Keep JavaScript and DOM storage enabled only for the trusted admin origin, because the current Supabase JS client uses browser storage for its persisted session.
-- Keep the session inside the WebView's app-private storage; do not export tokens to Android logs, intents, clipboard, or external storage.
-- Provide Android back navigation within the admin site, a clear loading/error state, and a safe retry.
-- Open external links only after explicit user action and only through the system browser; do not let arbitrary pages take over the WebView.
-- Never include a Supabase service-role key or any server secret in the APK. The only public client key may remain in the deployed web app.
-- Do not add a second authentication flow or direct database access. The existing Supabase Auth session and admin Edge Functions remain authoritative.
+A minimal native Android WebView shell is now present under `android/`:
+- Application ID: `com.ameerrestaurants.owner`.
+- Loads `/platform-admin` from a build-time HTTPS origin; no production domain is hardcoded.
+- Restricts in-app navigation to the exact configured HTTPS host and port.
+- Disables cleartext traffic, file access, content access, mixed content and automatic JavaScript windows.
+- Keeps the Supabase browser session in the WebView's app-private storage; no service-role key or privileged secret is bundled.
+- Includes progress, retry/error handling and Android back navigation.
+- External HTTPS navigation is handed to the system browser only after a user gesture.
+
+The manual workflow `.github/workflows/android-owner-apk.yml` accepts the approved HTTPS origin and produces a debug APK artifact. It has not been run. The existing website build workflow remains separate and manual.
 
 A remote HTTPS WebView is intentional: the current Edge Functions enforce an exact `PLATFORM_ADMIN_ALLOWED_ORIGIN`. Loading the admin page from its real deployed origin preserves that origin policy. A local Capacitor/WebView origin such as `capacitor://localhost` would fail the current exact-origin check unless the backend CORS and origin trust model were redesigned. Do not weaken that check to make a local shell work.
 
 ## Backend and release gates
 
-The repository currently has no Android project, no confirmed production website origin, and no activated Supabase project. The README also states that migrations, Auth configuration, Edge Function deployment, administrator bootstrap, and end-to-end checks remain pending.
+The repository still has no confirmed production website origin or activated Supabase project. The README states that migrations, Auth configuration, Edge Function deployment, administrator bootstrap, and end-to-end checks remain pending.
 
 Before producing a usable APK:
-1. The owner selects/approves the dedicated Supabase project and the production HTTPS website origin.
+1. The owner selects/approves the dedicated Supabase project and production HTTPS website origin.
 2. Backend setup is completed by explicit approval; do not apply migrations or deploy functions without that approval.
 3. Set the exact deployed website origin in `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
 4. Verify the admin web console from that origin, including that a normal restaurant account gets 403 and an authorized platform administrator can use all existing controls.
-5. Add the minimal Android WebView project and configure its build-time origin from the approved HTTPS URL.
-6. Build only after the owner explicitly asks to run the build; install and verify the APK on an Android phone.
+5. Run the manual Android APK workflow only after the owner explicitly asks for a build, supplying the approved HTTPS origin.
+6. Install and verify the APK on an Android phone. A workflow artifact alone is not runtime verification.
 
 ## Non-goals
 
@@ -50,4 +51,4 @@ Before producing a usable APK:
 - No changes to the restaurant owner's `/dashboard` workflow.
 - No separate admin API, admin database, or copied business logic.
 - No service-role key or other privileged secret in Android code.
-- No claim that the APK/backend is live or tested until the above release gates pass.
+- No claim that the APK/backend is live or tested until the release gates pass.
