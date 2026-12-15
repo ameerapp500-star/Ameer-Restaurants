@@ -1,7 +1,7 @@
 import './platform-admin.css';
 import { formatCurrencyAmount } from './money.js';
 import { signInWithEmail, signOut } from './auth-service.js';
-import { loadSubscriptionAdmin, saveSubscriptionPlan, assignRestaurantTrial, scheduleSubscriptionCancellation } from './subscription-service.js';
+import { loadSubscriptionAdmin, saveSubscriptionPlan, assignRestaurantTrial, scheduleSubscriptionCancellation, recordSubscriptionPayment } from './subscription-service.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = value => new Date(value).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' });
@@ -65,7 +65,7 @@ export async function mountPlatformAdmin(client, root) {
           '<article><small>متأخرة</small><strong>' + (subscriptionData.subscriptions || []).filter(item => item.status === "past_due").length + '</strong></article>' +
           '<article><small>منتهية أو ملغاة</small><strong>' + (subscriptionData.subscriptions || []).filter(item => ["expired","cancelled"].includes(item.status)).length + '</strong></article>' +
           '<article><small>الخطط المفعّلة</small><strong>' + (subscriptionData.plans || []).filter(plan => plan.is_active).length + '</strong></article></div>' +
-          '<p class="platform-revenue-note">تنبيه مالي: هذه أعداد وحالات اشتراكات فقط، وليست إيرادات محصّلة؛ لا يوجد حالياً سجل دفعات مؤكدة أو بوابة دفع مربوطة.</p>' : ''}
+          '<p class="platform-revenue-note">تُسجّل الدفعات يدوياً بعد استلام المبلغ فعلياً. لا توجد بوابة دفع إلكترونية مربوطة.</p>' : ''}
         <div class="platform-plan-grid">
           ${(subscriptionData?.plans || []).map(p => `<article class="platform-plan"><strong>${esc(p.name)}</strong><small>${esc(p.code)} · ${p.billing_interval === 'year' ? 'سنوي' : 'شهري'}</small><b>${esc(money(p.price_minor, p.currency))}</b><small>${p.is_active ? 'مفعّلة' : 'مخفية'}</small><button type="button" data-edit-plan="${p.id}">تعديل الخطة</button></article>`).join('') || '<p class="platform-empty">لا توجد خطط بعد. أنشئ أول خطة من النموذج.</p>'}
         </div>
@@ -94,6 +94,11 @@ export async function mountPlatformAdmin(client, root) {
         </form>
         <h3>الاشتراكات الحالية</h3>
         ${(subscriptionData?.subscriptions || []).map(s => `<article class="platform-audit-row"><div><strong>${esc(s.restaurant_name)}</strong><small>${esc(s.plan_name)} · ${esc(s.status)}${s.cancel_at_period_end ? " · الإلغاء مجدول" : ""}</small></div><div><small>${s.current_period_end ? "ينتهي: "+date(s.current_period_end) : "دون تاريخ انتهاء"}</small>${["trialing","active","past_due"].includes(s.status) && !s.cancel_at_period_end ? `<button type="button" data-cancel-subscription="${s.subscription_id}">إلغاء بنهاية الفترة</button>` : ""}</div></article>`).join("") || '<p class="platform-empty">لا توجد اشتراكات مسجلة.</p>'}
+        <h3>تسجيل دفعة وتجديد اشتراك</h3>
+        <p class="platform-revenue-note">سجّل الدفعة فقط بعد استلامها. يجب أن يطابق المبلغ سعر الخطة والعملة.</p>
+        ${(subscriptionData?.subscriptions || []).filter(s => ['trialing','active','past_due','expired'].includes(s.status)).map(s => { const p=(subscriptionData?.plans || []).find(plan=>plan.id===s.plan_id); if(!p) return ''; return '<form class="platform-payment-form" data-payment-form="'+s.subscription_id+'"><strong>'+esc(s.restaurant_name)+' · '+esc(s.plan_name)+' · '+esc(s.status)+'</strong><label>المبلغ<input name="amount_minor" type="number" min="1" step="1" required value="'+p.price_minor+'"></label><label>العملة<input value="'+esc(p.currency)+'" readonly></label><label>طريقة الدفع<select name="payment_method"><option value="cash">نقداً</option><option value="bank_transfer">تحويل مصرفي</option><option value="zaincash">زين كاش</option><option value="other">أخرى</option></select></label><label>رقم الوصل أو المرجع<input name="reference" maxlength="120" placeholder="اختياري"></label><label>ملاحظات<input name="notes" maxlength="500" placeholder="اختياري"></label><button type="submit">تأكيد استلام الدفعة وتجديد الاشتراك</button></form>'; }).join('') || '<p class="platform-empty">لا توجد اشتراكات قابلة للتجديد.</p>'}
+        <h3>سجل الدفعات المستلمة</h3>
+        ${(subscriptionData?.payments || []).map(p => '<article class="platform-audit-row"><div><strong>'+esc(p.restaurant_name)+' · '+esc(money(p.amount_minor,p.currency))+'</strong><small>'+esc(({cash:'نقداً',bank_transfer:'تحويل مصرفي',zaincash:'زين كاش',other:'أخرى'})[p.payment_method] || p.payment_method)+(p.reference ? ' · المرجع: '+esc(p.reference) : '')+'</small></div><small>'+date(p.received_at)+'</small></article>').join('') || '<p class="platform-empty">لا توجد دفعات مسجلة بعد.</p>'}
         <h3>سجل أحداث الاشتراكات</h3>
         ${(subscriptionData?.events || []).map(e => `<article class="platform-audit-row"><div><strong>${esc(e.restaurant_name)}</strong><small>${esc(e.event_type)} · ${esc(e.previous_status || '—')} ← ${esc(e.new_status || '—')}</small></div><small>${date(e.created_at)}</small></article>`).join('') || '<p class="platform-empty">لا توجد أحداث بعد.</p>'}
       </section>`);
@@ -153,6 +158,19 @@ export async function mountPlatformAdmin(client, root) {
         message('تم حفظ الخطة.'); await load();
       } catch (error) { message(error.message); } finally { busy = false; }
     });
+    root.querySelectorAll('[data-payment-form]').forEach(form => form.addEventListener('submit', async event => {
+      event.preventDefault(); if (busy) return;
+      const subscriptionId=form.dataset.paymentForm;
+      const sub=(subscriptionData?.subscriptions || []).find(item=>item.subscription_id===subscriptionId);
+      const plan=(subscriptionData?.plans || []).find(item=>item.id===sub?.plan_id);
+      if (!sub || !plan) { message('تعذر تحديد الاشتراك أو الخطة.'); return; }
+      if (!window.confirm('هل استلمت المبلغ فعلياً؟ سيُسجل كدفعة مستلمة ويُجدد الاشتراك.')) return;
+      busy=true; const raw=Object.fromEntries(new FormData(form));
+      try {
+        await recordSubscriptionPayment(client,{subscription_id:subscriptionId,amount_minor:Number(raw.amount_minor),currency:plan.currency,payment_method:raw.payment_method,reference:raw.reference,notes:raw.notes});
+        message('تم تسجيل الدفعة وتجديد الاشتراك بنجاح.'); await load();
+      } catch(error) { message(error.message); } finally { busy=false; }
+    }));
     root.querySelectorAll('[data-cancel-subscription]').forEach(button => button.addEventListener('click', async () => {
       if (busy || !window.confirm('سيبقى الاشتراك فعالاً حتى نهاية الفترة الحالية، ثم ينتهي. هل تريد المتابعة؟')) return;
       busy = true;
