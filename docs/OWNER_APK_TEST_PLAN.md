@@ -207,3 +207,8 @@ The Android source and manual workflow are committed. No Android build has been 
 ## Restaurant publication input validation
 
 - [ ] Publish and unpublish actions accept only explicit boolean values; strings, numbers, null, objects and arrays must be rejected before database reads or writes.
+
+
+## Image upload ambiguous failure cleanup
+
+- [ ] Simulate or inspect an upload request that returns a Storage error after a possible object write; confirm the generated WebP path is removed best-effort and no active image pointer is changed.
