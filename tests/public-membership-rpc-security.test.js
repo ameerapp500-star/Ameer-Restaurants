@@ -10,8 +10,8 @@ test('anonymous menu browsing keeps published visible categories and available i
 });
 
 test('anonymous users cannot directly execute membership SECURITY DEFINER helpers', () => {
-  assert.match(migration, /revoke all on function public\.has_restaurant_role\(uuid, public\.restaurant_member_role\[\]\) from anon/i);
-  assert.match(migration, /revoke all on function public\.is_restaurant_member\(uuid\) from anon/i);
+  assert.match(migration, /revoke all on function public\.has_restaurant_role\(uuid, public\.restaurant_member_role\[\]\) from public, anon/i);
+  assert.match(migration, /revoke all on function public\.is_restaurant_member\(uuid\) from public, anon/i);
 });
 
 test('authenticated restaurant members retain draft preview access and edit permissions', () => {
