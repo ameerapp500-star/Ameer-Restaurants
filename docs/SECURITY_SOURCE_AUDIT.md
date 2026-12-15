@@ -65,7 +65,7 @@ Functions.
    proof that the APK has been built or that the destination is production-ready.
 7. **Unit test coverage:** Added Node's built-in test runner with focused tests
    for restaurant slug/route handling, guest-order client validation (including
-strict UUID checks for menu item identifiers), and authentication flows. The
+strict UUID checks and malformed cart-entry rejection), and authentication flows. The
    manual website build workflow now runs `npm test` before `npm run build`.
    These tests have been committed but were not executed in this review.
 8. **Production build and browser tests:** Run only after approval; validate
@@ -77,6 +77,8 @@ strict UUID checks for menu item identifiers), and authentication flows. The
 - Source review: performed for the areas listed above.
 - Owner APK workflow: HTTPS-origin input validation added; workflow not run.
 - Unit tests: three test files added and wired to `npm test`; not executed.
+- Guest-order client helper now rejects null, primitive, and array cart entries
+  with the normal validation error instead of throwing a property-access error.
 - Repository documentation: updated to include the atomic order-entitlement
   concurrency regression gate.
 - Live Supabase project for Ameer Restaurants: not identified in the connected
