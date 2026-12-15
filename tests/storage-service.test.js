@@ -130,14 +130,14 @@ test('does not delete a storage object when its database pointer changed before 
   assert.equal(calls.some(call => call.bucket === 'restaurant-assets'), false);
 });
 
-function uploadClient() {
+function uploadClient(path = `${restaurantId}/logo/123e4567-e89b-42d3-a456-426614174003.webp`) {
   const calls = [];
   return {
     calls,
     functions: {
       async invoke(name, options) {
         calls.push({ name, options });
-        return { data: { path: `${restaurantId}/logo/123e4567-e89b-42d3-a456-426614174003.webp`, content_type: 'image/webp' }, error: null };
+        return { data: { path, content_type: 'image/webp' }, error: null };
       }
     }
   };
@@ -187,4 +187,30 @@ test('forwards a PNG with a matching signature to the authenticated image proces
   assert.equal(client.calls.length, 1);
   assert.equal(client.calls[0].name, 'process-restaurant-image');
   assert.equal(client.calls[0].options.body instanceof FormData, true);
+});
+
+test('rejects a processed image path belonging to another restaurant', async () => {
+  const foreignPath = `${otherRestaurantId}/logo/123e4567-e89b-42d3-a456-426614174003.webp`;
+  const client = uploadClient(foreignPath);
+  const pngHeader = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  await assert.rejects(
+    uploadRestaurantAsset(client, {
+      restaurantId, kind: 'logo', file: new Blob([pngHeader], { type: 'image/png' })
+    }),
+    /لا يطابق المطعم/
+  );
+});
+
+test('rejects a processed image path in the wrong asset folder or with an invalid filename', async () => {
+  const wrongFolder = uploadClient(`${restaurantId}/cover/123e4567-e89b-42d3-a456-426614174003.webp`);
+  const badFilename = uploadClient(`${restaurantId}/logo/not-a-uuid.webp`);
+  const pngHeader = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  for (const client of [wrongFolder, badFilename]) {
+    await assert.rejects(
+      uploadRestaurantAsset(client, {
+        restaurantId, kind: 'logo', file: new Blob([pngHeader], { type: 'image/png' })
+      }),
+      /لا يطابق المطعم/
+    );
+  }
 });
