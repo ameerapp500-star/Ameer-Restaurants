@@ -119,3 +119,8 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 
 - The browser upload client now validates the returned WebP object path against the requested restaurant and asset folder before returning it to callers.
 - Regression tests cover cross-restaurant paths, wrong asset folders, and malformed object filenames. These tests have been added but not executed in this work session.
+
+## Guest checkout client-side type safety
+
+- The browser order client now rejects non-string customer/order fields and non-number item quantities rather than coercing arbitrary values before submission.
+- Regression coverage includes malformed field types and confirms rejection before network invocation. Runtime tests have not yet been executed.
