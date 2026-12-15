@@ -1,0 +1,43 @@
+# Owner APK verification checklist
+
+This checklist is for the single private platform-owner APK. It is not an APK for restaurant owners.
+
+## Before the first build
+
+- [ ] Approve the final production HTTPS origin.
+- [ ] Confirm the production host serves the Vite single-page app fallback for direct `/platform-admin` requests.
+- [ ] Confirm the same exact origin is configured in `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
+- [ ] Complete Supabase project setup, migrations, Auth configuration and deployment only after explicit approval.
+- [ ] Bootstrap the intended platform owner in `private.platform_admins` using the documented secure procedure; do not expose service-role credentials to the client.
+- [ ] Verify the owner can sign in to the website admin console before building the APK.
+
+## Website authorization checks
+
+- [ ] Signed-out visitor sees the restricted login form.
+- [ ] A restaurant owner/staff account cannot access platform data or actions (Edge Functions return 403).
+- [ ] The authorized platform owner can view restaurant counts, latest restaurants and audit records.
+- [ ] Suspend and restore operations work and create audit entries.
+- [ ] Plan creation/editing, trial assignment and cancellation scheduling work.
+- [ ] Subscription history and current states load correctly.
+- [ ] A failed subscriptions service is shown as a partial service failure and does not silently fabricate data.
+
+## Android installation checks
+
+- [ ] APK installs on a supported Android phone and launches.
+- [ ] The app opens the exact approved `/platform-admin` origin.
+- [ ] Sign-in works and the session survives closing/reopening the app.
+- [ ] Logout clears the Supabase session.
+- [ ] Android Back navigates within the admin page and exits only at the root.
+- [ ] Keyboard resizes the login screen without hiding the submit button.
+- [ ] Retry works after airplane mode / temporary network failure.
+- [ ] Invalid TLS certificates are rejected; no certificate bypass is offered.
+- [ ] A different host cannot load inside the WebView; user-clicked external HTTPS links open in the system browser.
+- [ ] No service-role key, database password, access token or other privileged secret is present in the APK or logs.
+
+## Release boundary
+
+The debug APK artifact is only for controlled phone testing. Do not distribute it publicly. Public release requires a separately approved signing key, secure signing configuration, versioning and a release build. Never commit the signing key or its password to this repository.
+
+## Current state
+
+The Android source and manual workflow are committed. No Android build has been run and none of these runtime checks are claimed as passed. The website/backend remain inactive until the dedicated Supabase project and deployment gates are completed.
