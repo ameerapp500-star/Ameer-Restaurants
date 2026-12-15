@@ -67,14 +67,20 @@ export async function createRestaurant(client, input) {
   requireClient(client);
   const user = await currentUser(client);
   const name = requireText(input.name, 'اسم المطعم', 2, 100);
-  const slugCheck = validateRestaurantSlug(input.slug || name);
+  if (input.slug !== undefined && input.slug !== null && typeof input.slug !== 'string') throw new Error('رابط المطعم يجب أن يكون نصاً صحيحاً.');
+  const slugCheck = validateRestaurantSlug(input.slug?.trim() || name);
   if (!slugCheck.valid) throw new Error(slugCheck.reason);
   const template = DEFAULT_TEMPLATE;
-  const currency = String(input.currency || 'IQD').toUpperCase();
+  if (input.currency !== undefined && input.currency !== null && typeof input.currency !== 'string') throw new Error('العملة يجب أن تكون نصاً صحيحاً.');
+  const currency = (input.currency || 'IQD').trim().toUpperCase();
   if (!CURRENCIES.has(currency)) throw new Error('العملة المختارة غير مدعومة حالياً.');
-  const brandPrimary = input.brand_primary || '#24211c';
-  const brandAccent = input.brand_accent || '#c7a36b';
+  for (const key of ['brand_primary', 'brand_accent']) {
+    if (input[key] !== undefined && input[key] !== null && typeof input[key] !== 'string') throw new Error('لون الهوية يجب أن يكون نصاً صحيحاً.');
+  }
+  const brandPrimary = input.brand_primary ?? '#24211c';
+  const brandAccent = input.brand_accent ?? '#c7a36b';
   if (!HEX_COLOR.test(brandPrimary) || !HEX_COLOR.test(brandAccent)) throw new Error('لون الهوية غير صالح.');
+  if (input.locale !== undefined && !['ar', 'en'].includes(input.locale)) throw new Error('لغة المطعم غير مدعومة.');
   return unwrap(await client.from('restaurants').insert({
     owner_user_id: user.id,
     name,
@@ -82,7 +88,7 @@ export async function createRestaurant(client, input) {
     description: optionalText(input.description, 'وصف المطعم', 1000) || '',
     template,
     currency,
-    locale: input.locale === 'en' ? 'en' : 'ar',
+    locale: input.locale ?? 'ar',
     brand_primary: brandPrimary,
     brand_accent: brandAccent,
     phone: normalizePhone(input.phone, 'رقم الهاتف', 5, 20),
@@ -122,8 +128,17 @@ export async function updateRestaurant(client, restaurantId, changes) {
   if (Object.hasOwn(update, 'whatsapp')) update.whatsapp = normalizePhone(update.whatsapp, 'رقم واتساب', 8, 15);
   if (Object.hasOwn(update, 'address')) update.address = optionalText(update.address, 'عنوان المطعم', 250);
 
-  if (Object.hasOwn(update, 'currency')) { update.currency = String(update.currency).toUpperCase(); if (!CURRENCIES.has(update.currency)) throw new Error('العملة المختارة غير مدعومة.'); const existing = await client.from('menu_items').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId); if (existing.error) throw new Error(existing.error.message); if (existing.count) throw new Error('لا يمكن تغيير عملة المطعم بعد إضافة الوجبات حتى لا تتغير قيمة الأسعار.'); }
-  if (Object.hasOwn(update, 'locale')) update.locale = update.locale === 'en' ? 'en' : 'ar';
+  if (Object.hasOwn(update, 'currency')) {
+    if (typeof update.currency !== 'string') throw new Error('العملة يجب أن تكون نصاً صحيحاً.');
+    update.currency = update.currency.trim().toUpperCase();
+    if (!CURRENCIES.has(update.currency)) throw new Error('العملة المختارة غير مدعومة.');
+    const existing = await client.from('menu_items').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId);
+    if (existing.error) throw new Error(existing.error.message);
+    if (existing.count) throw new Error('لا يمكن تغيير عملة المطعم بعد إضافة الوجبات حتى لا تتغير قيمة الأسعار.');
+  }
+  if (Object.hasOwn(update, 'locale')) {
+    if (!['ar', 'en'].includes(update.locale)) throw new Error('لغة المطعم غير مدعومة.');
+  }
   for (const key of ['brand_primary','brand_accent']) if (Object.hasOwn(update,key) && !HEX_COLOR.test(update[key])) throw new Error('لون الهوية غير صالح.');
   if (!Object.keys(update).length) throw new Error('ماكو تغييرات صالحة للحفظ.');
   return unwrap(await client.from('restaurants').update(update).eq('id', restaurantId).select('*').single());
@@ -155,7 +170,8 @@ export async function getRestaurantDomain(client, restaurantId) {
 export async function registerRestaurantDomain(client, restaurantId, hostname) {
   requireClient(client);
   await currentUser(client);
-  const clean = String(hostname || '').trim().toLowerCase();
+  if (typeof hostname !== 'string') throw new Error('اسم النطاق يجب أن يكون نصاً صحيحاً.');
+  const clean = hostname.trim().toLowerCase();
   if (clean.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(clean)) {
     throw new Error('اكتب الدومين فقط، بدون https أو مسار أو منفذ.');
   }
@@ -192,12 +208,15 @@ export async function listMenu(client, restaurantId) {
 export async function saveMenuCategory(client, restaurantId, category) {
   requireClient(client);
   await currentUser(client);
+  if (category.description !== undefined && category.description !== null && typeof category.description !== 'string') throw new Error('وصف القسم يجب أن يكون نصاً صحيحاً.');
+  if (category.sort_order !== undefined && (!Number.isSafeInteger(category.sort_order) || category.sort_order < 0)) throw new Error('ترتيب القسم غير صالح.');
+  if (category.is_visible !== undefined && typeof category.is_visible !== 'boolean') throw new Error('حالة ظهور القسم يجب أن تكون منطقية.');
   const payload = {
     restaurant_id: restaurantId,
     name: requireText(category.name, 'اسم القسم', 1, 80),
-    description: String(category.description || '').trim().slice(0, 500),
-    sort_order: Number.isInteger(category.sort_order) ? category.sort_order : 0,
-    is_visible: category.is_visible !== false
+    description: (category.description ?? '').trim().slice(0, 500),
+    sort_order: category.sort_order ?? 0,
+    is_visible: category.is_visible ?? true
   };
   const query = category.id
     ? client.from('menu_categories').update(payload).eq('id', category.id).eq('restaurant_id', restaurantId)
@@ -217,6 +236,8 @@ export async function saveMenuItem(client, restaurantId, item) {
   }
   const selectedCurrency = (item.currency || restaurant.currency).toUpperCase();
   if (selectedCurrency !== restaurant.currency) throw new Error('عملة الوجبة يجب أن تطابق عملة المطعم.');
+  if (item.status !== undefined && !['available','sold_out','hidden'].includes(item.status)) throw new Error('حالة الوجبة غير صالحة.');
+  if (item.sort_order !== undefined && (!Number.isSafeInteger(item.sort_order) || item.sort_order < 0)) throw new Error('ترتيب الوجبة غير صالح.');
   const payload = {
     restaurant_id: restaurantId,
     category_id: requireText(item.category_id, 'القسم', 1, 80),
@@ -225,8 +246,8 @@ export async function saveMenuItem(client, restaurantId, item) {
     image_url: normalizeImageUrl(item.image_url, 'رابط صورة الوجبة'),
     price_minor: price,
     currency: selectedCurrency,
-    status: ['available','sold_out','hidden'].includes(item.status) ? item.status : 'available',
-    sort_order: Number.isInteger(item.sort_order) ? item.sort_order : 0
+    status: item.status ?? 'available',
+    sort_order: item.sort_order ?? 0
   };
   if (!CURRENCIES.has(payload.currency)) throw new Error('العملة المختارة غير مدعومة.');
   const query = item.id
@@ -319,7 +340,8 @@ export async function removeRestaurantStaff(client, restaurantId, userId) {
 export async function createRestaurantStaffInvitation(client, restaurantId, email, role) {
   requireClient(client);
   await currentUser(client);
-  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (typeof email !== 'string') throw new Error('البريد الإلكتروني يجب أن يكون نصاً صحيحاً.');
+  const cleanEmail = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error('أدخل بريداً إلكترونياً صحيحاً.');
   if (!['manager', 'editor'].includes(role)) throw new Error('دور الدعوة غير صالح.');
   const rows = unwrap(await client.rpc('create_restaurant_staff_invitation', {
