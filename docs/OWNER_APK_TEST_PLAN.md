@@ -182,3 +182,12 @@ The Android source and manual workflow are committed. No Android build has been 
 - [ ] Owner APK subscription helper always sends the fixed `save_plan` action and never allows caller data to override it.
 - [ ] Reject unexpected plan properties, including `action`, `restaurant_id`, and unrelated identifiers, before invoking the subscription Edge Function.
 - [ ] Confirm create and update requests preserve all documented plan fields and return the saved plan.
+
+
+## Restaurant profile and menu input type boundaries
+
+- [ ] Restaurant creation rejects non-text slug/currency/brand values and unsupported locale values before database writes.
+- [ ] Restaurant profile updates reject invalid currency, locale, and non-text brand colors before database writes.
+- [ ] Menu category saves reject non-text descriptions, non-integer/negative ordering, and non-boolean visibility values.
+- [ ] Menu item saves reject unsupported status values and invalid ordering values before database writes.
+- [ ] Domain registration and staff invitation helpers reject non-text hostnames/emails before RPC calls.
