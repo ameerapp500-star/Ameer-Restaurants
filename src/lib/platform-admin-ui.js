@@ -1,10 +1,11 @@
 import './platform-admin.css';
+import { formatCurrencyAmount } from './money.js';
 import { signInWithEmail, signOut } from './auth-service.js';
 import { loadSubscriptionAdmin, saveSubscriptionPlan, assignRestaurantTrial, scheduleSubscriptionCancellation } from './subscription-service.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = value => new Date(value).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' });
-const money = (minor, currency) => { const digits = new Intl.NumberFormat('en-US', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits; return new Intl.NumberFormat('ar-IQ', { style: 'currency', currency, maximumFractionDigits: digits }).format(Number(minor || 0) / (10 ** digits)); };
+const money = formatCurrencyAmount;
 
 export async function mountPlatformAdmin(client, root) {
   let user = null;
