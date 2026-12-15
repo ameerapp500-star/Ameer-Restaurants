@@ -22,7 +22,7 @@ test('a completed checkout is cleared again if the browser restores the page fro
   const source = await readFile(new URL('../src/lib/storefront.js', import.meta.url), 'utf8');
 
   assert.match(source, /<form id="storeCheckout" autocomplete="off" data-form-type="other">/);
-  assert.match(source, /autocomplete="new-password" data-lpignore="true"/);
+  assert.match(source, /autocomplete="off" readonly data-lpignore="true"/);
   assert.match(source, /completedCheckoutOnLoad = sessionStorage\.getItem\(checkoutCompletedKey\) === '1'/);
   assert.match(source, /savedCheckout\?\.details && !completedCheckoutOnLoad/);
   assert.match(source, /if \(completedCheckoutOnLoad\) \{/);
