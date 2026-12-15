@@ -78,5 +78,5 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 ## Menu category management update
 
 - Owners and managers can now edit each category's name, description, visibility on the public storefront, and display order from the restaurant dashboard. This uses the existing tenant-scoped category update policy; no database migration is needed.
-- Category deletion is intentionally not exposed yet: the current schema cascades category deletion to its menu items. A safe delete workflow must first move or explicitly confirm removal of all attached items and enforce that rule transactionally before adding the control.
-- Added unit coverage for category create/update payloads and tenant-scoped update filters in `tests/restaurant-service.test.js`. The test suite has not been run as part of this source-only change.
+- Empty category deletion is now available through `delete_empty_menu_category`, a tenant-role-checked RPC that locks the category row and rejects deletion while any menu items remain. This prevents the schema's cascading foreign key from silently deleting dishes; the dashboard disables the action for non-empty categories and the server rechecks atomically.
+- Added unit coverage for category create/update payloads, tenant-scoped update filters and the guarded delete RPC in `tests/restaurant-service.test.js`. The test suite has not been run as part of this source-only change.
