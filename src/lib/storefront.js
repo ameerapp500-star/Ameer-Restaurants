@@ -79,12 +79,12 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     const cart = new Map();
     const checkoutStorageKey = `ameer-storefront-checkout:${slug}`;
     let savedCheckout = null;
-    try { savedCheckout = JSON.parse(sessionStorage.getItem(checkoutStorageKey) || 'null'); } catch {}
+    try { savedCheckout = JSON.parse(localStorage.getItem(checkoutStorageKey) || 'null'); } catch {}
     let pendingOrderKey = savedCheckout?.idempotencyKey || null;
     function persistCheckout() {
       const form = root.querySelector('#storeCheckout');
       const details = form ? Object.fromEntries(new FormData(form)) : (savedCheckout?.details || {});
-      try { sessionStorage.setItem(checkoutStorageKey, JSON.stringify({ cart: [...cart.entries()], details, idempotencyKey: pendingOrderKey })); } catch {}
+      try { localStorage.setItem(checkoutStorageKey, JSON.stringify({ cart: [...cart.entries()], details, idempotencyKey: pendingOrderKey })); } catch {}
     }
     if (Array.isArray(savedCheckout?.cart)) {
       for (const entry of savedCheckout.cart) {
