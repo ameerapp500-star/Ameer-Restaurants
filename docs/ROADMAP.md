@@ -45,6 +45,9 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 
 ## Additional hardening
 
+- - Restaurant profile and menu service inputs now validate phone/WhatsApp digit counts, description/address lengths, and HTTPS-only external logo/cover/menu image URLs before writes; browser input constraints are no longer the only validation layer.
+
+
 - Guest-order requests are capped at 64 KiB and accept only the expected item fields (`menu_item_id`, `quantity`) with UUID and quantity validation. Public storefront and domain-verification request bodies are capped at 4 KiB, and platform-admin/platform-subscription action bodies at 16 KiB before JSON parsing.
 - Restaurant image uploads now pass through `process-restaurant-image`; browser resizing is only a performance convenience, while the server independently validates image headers/dimensions, decodes supported formats and stores normalized WebP. Runtime verification, including the Edge Function CPU budget and direct-upload denial, remains a release prerequisite.
 
