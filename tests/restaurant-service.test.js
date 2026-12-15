@@ -296,3 +296,13 @@ test('rejects non-object and unexpected fields in restaurant, profile, category 
   await assert.rejects(updateRestaurant(authClient, 'restaurant-1', null));
   assert.equal(authClient.calls.length, 0);
 });
+
+
+test('requires a boolean when publishing or unpublishing a restaurant', async () => {
+  const { setRestaurantPublished } = await import('../src/lib/restaurant-service.js');
+  for (const invalid of ['false', 0, 1, null, {}, []]) {
+    const client = categoryClient();
+    await assert.rejects(setRestaurantPublished(client, 'restaurant-1', invalid));
+    assert.equal(client.calls.length, 0);
+  }
+});
