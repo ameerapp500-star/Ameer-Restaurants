@@ -74,6 +74,23 @@ test('rejects invalid quantities and idempotency keys', async () => {
   assert.equal(client.calls.length, 0);
 });
 
+test('rejects null and non-object cart entries without throwing a TypeError', async () => {
+  const client = mockClient();
+  for (const invalidItem of [null, undefined, 'not-an-item', 42, []]) {
+    await assert.rejects(
+      submitGuestOrder(client, {
+        restaurantSlug: 'my-restaurant',
+        customerName: 'Customer',
+        customerPhone: '07700000000',
+        idempotencyKey: uuid,
+        items: [invalidItem]
+      }),
+      /الوجبات والكميات/
+    );
+  }
+  assert.equal(client.calls.length, 0);
+});
+
 test('rejects malformed UUID-shaped menu item identifiers before contacting the server', async () => {
   const client = mockClient();
   await assert.rejects(
