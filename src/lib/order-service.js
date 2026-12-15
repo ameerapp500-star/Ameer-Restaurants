@@ -1,4 +1,3 @@
-const CURRENCIES = new Set(['IQD','USD','SAR','AED','KWD','EUR']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function submitGuestOrder(client, {
@@ -24,10 +23,15 @@ export async function submitGuestOrder(client, {
   if (name.length < 2 || name.length > 100) throw new Error('اكتب اسماً صحيحاً.');
   if (phone.length < 5 || phone.length > 30) throw new Error('اكتب رقم هاتف صحيحاً.');
   if (!Array.isArray(items) || items.length < 1 || items.length > 50) throw new Error('سلة الطلب غير صالحة.');
-  const normalizedItems = items.map(item => ({
-    menu_item_id: String(item.menu_item_id || ''),
-    quantity: Number(item.quantity)
-  }));
+  const normalizedItems = items.map(item => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return { menu_item_id: '', quantity: Number.NaN };
+    }
+    return {
+      menu_item_id: String(item.menu_item_id || ''),
+      quantity: Number(item.quantity)
+    };
+  });
   if (normalizedItems.some(item => !UUID.test(item.menu_item_id) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 50)) {
     throw new Error('تأكد من الوجبات والكميات.');
   }
