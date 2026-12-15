@@ -10,7 +10,8 @@ export async function submitGuestOrder(client, {
   delivery_address,
   notes = '',
   items,
-  idempotencyKey
+  idempotencyKey,
+  preview = false
 }) {
   if (!client?.functions?.invoke) throw new Error('خدمة الطلبات غير مهيأة.');
   const rawName = customerName ?? customer_name;
@@ -18,7 +19,7 @@ export async function submitGuestOrder(client, {
   const rawAddress = deliveryAddress ?? delivery_address ?? '';
   if (typeof restaurantSlug !== 'string' || typeof rawName !== 'string' ||
       typeof rawPhone !== 'string' || typeof rawAddress !== 'string' ||
-      typeof notes !== 'string' || typeof idempotencyKey !== 'string') {
+      typeof notes !== 'string' || typeof idempotencyKey !== 'string' || typeof preview !== 'boolean') {
     throw new Error('بيانات الطلب يجب أن تكون نصوصاً صحيحة.');
   }
   const slug = restaurantSlug.trim().toLowerCase();
@@ -59,7 +60,8 @@ export async function submitGuestOrder(client, {
       customer_phone: phone,
       delivery_address: address.slice(0,500),
       notes: notes.trim().slice(0,1000),
-      items: normalizedItems
+      items: normalizedItems,
+      ...(preview ? { preview: true } : {})
     }
   });
   if (error) throw new Error(error.message || 'تعذر إرسال الطلب.');
