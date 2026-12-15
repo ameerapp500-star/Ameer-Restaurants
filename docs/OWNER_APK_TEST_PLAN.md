@@ -71,3 +71,8 @@ The Android source and manual workflow are committed. No Android build has been 
 ## Guest checkout contact validation
 
 - [ ] Guest checkout rejects alphabetic phone values and phone numbers outside 5–20 digits; accepts formatted international numbers.
+
+
+## Storage ownership validation
+
+- [ ] Image removal rejects malformed IDs, mismatched target kinds, and storage paths outside the selected restaurant/item namespace before clearing a database pointer.
