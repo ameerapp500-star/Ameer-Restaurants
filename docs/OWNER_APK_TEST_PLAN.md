@@ -119,3 +119,9 @@ The Android source and manual workflow are committed. No Android build has been 
 - [ ] Reject a response path in the wrong asset folder (logo, cover, or selected menu item).
 - [ ] Reject malformed/non-UUID filenames and non-WebP paths.
 - [ ] Confirm rejected response paths are surfaced as errors and are never saved to restaurant/menu records.
+
+## Guest checkout client type validation
+
+- [ ] Reject non-string restaurant slug, customer name, customer phone, delivery address, notes, and idempotency key without coercion.
+- [ ] Reject non-string menu item IDs and non-number quantities.
+- [ ] Confirm valid strings and integer numeric quantities continue to submit only menu item IDs and quantities; never accept client-supplied prices.
