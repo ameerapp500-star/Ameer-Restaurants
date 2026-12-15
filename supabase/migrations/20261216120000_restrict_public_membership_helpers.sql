@@ -22,16 +22,16 @@ create policy "authenticated can view public or member categories"
       )
     ) or public.is_restaurant_member(restaurant_id)
   );
+create policy "restaurant editors insert categories"
+  on public.menu_categories for insert to authenticated
+  with check (public.has_restaurant_role(restaurant_id, array['owner','manager','editor']::public.restaurant_member_role[]));
 create policy "restaurant editors manage categories"
-  on public.menu_categories for all to authenticated
-  using (public.has_restaurant_role(
-    restaurant_id,
-    array['owner','manager','editor']::public.restaurant_member_role[]
-  ))
-  with check (public.has_restaurant_role(
-    restaurant_id,
-    array['owner','manager','editor']::public.restaurant_member_role[]
-  ));
+  on public.menu_categories for update to authenticated
+  using (public.has_restaurant_role(restaurant_id, array['owner','manager','editor']::public.restaurant_member_role[]))
+  with check (public.has_restaurant_role(restaurant_id, array['owner','manager','editor']::public.restaurant_member_role[]));
+create policy "restaurant editors delete categories"
+  on public.menu_categories for delete to authenticated
+  using (public.has_restaurant_role(restaurant_id, array['owner','manager','editor']::public.restaurant_member_role[]));
 
 drop policy if exists "available menu items are public" on public.menu_items;
 drop policy if exists "restaurant editors manage menu items" on public.menu_items;
@@ -55,16 +55,16 @@ create policy "authenticated can view public or member menu items"
       )
     ) or public.is_restaurant_member(restaurant_id)
   );
+create policy "restaurant editors insert menu items"
+  on public.menu_items for insert to authenticated
+  with check (public.has_restaurant_role(restaurant_id, array['owner','manager','editor']::public.restaurant_member_role[]));
 create policy "restaurant editors manage menu items"
-  on public.menu_items for all to authenticated
-  using (public.has_restaurant_role(
-    restaurant_id,
-    array['owner','manager','editor']::public.restaurant_member_role[]
-  ))
-  with check (public.has_restaurant_role(
-    restaurant_id,
-    array['owner','manager','editor']::public.restaurant_member_role[]
-  ));
+  on public.menu_items for update to authenticated
+  using (public.has_restaurant_role(restaurant_id, array['owner','manager','editor']::public.restaurant_member_role[]))
+  with check (public.has_restaurant_role(restaurant_id, array['owner','manager','editor']::public.restaurant_member_role[]));
+create policy "restaurant editors delete menu items"
+  on public.menu_items for delete to authenticated
+  using (public.has_restaurant_role(restaurant_id, array['owner','manager','editor']::public.restaurant_member_role[]));
 
 revoke all on function public.has_restaurant_role(uuid, public.restaurant_member_role[]) from anon;
 revoke all on function public.is_restaurant_member(uuid) from anon;
