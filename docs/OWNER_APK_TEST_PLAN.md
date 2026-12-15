@@ -154,3 +154,11 @@ The Android source and manual workflow are committed. No Android build has been 
 - [ ] Domain verification still requires a valid authenticated owner membership and a registered domain before DNS lookup/finalization.
 - [ ] Public storefront lookup accepts only an object containing one string `slug`; rejects arrays, primitives, non-string slugs, and unexpected request fields.
 - [ ] Public storefront returns no menu data for unpublished restaurants or restaurants without a current subscription; confirm returned categories/items are limited to visible categories and non-hidden items.
+
+## Restaurant profile and menu service input types
+
+- [ ] Restaurant profile helpers reject numbers, objects, and arrays for text, phone, and image URL fields before database writes.
+- [ ] Menu category names reject non-string values instead of coercing them to text.
+- [ ] Menu item prices must be safe integer numbers in minor currency units; numeric strings are rejected.
+- [ ] Optional menu currency must be text and match the restaurant currency.
+- [ ] Confirm the dashboard continues to pass numeric minor-unit prices and valid text fields for create/edit flows.
