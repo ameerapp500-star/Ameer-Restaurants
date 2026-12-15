@@ -139,7 +139,12 @@ export async function updateRestaurant(client, restaurantId, changes) {
   if (Object.hasOwn(update, 'locale')) {
     if (!['ar', 'en'].includes(update.locale)) throw new Error('لغة المطعم غير مدعومة.');
   }
-  for (const key of ['brand_primary','brand_accent']) if (Object.hasOwn(update,key) && !HEX_COLOR.test(update[key])) throw new Error('لون الهوية غير صالح.');
+  for (const key of ['brand_primary','brand_accent']) {
+    if (Object.hasOwn(update, key) &&
+        (typeof update[key] !== 'string' || !HEX_COLOR.test(update[key]))) {
+      throw new Error('لون الهوية غير صالح.');
+    }
+  }
   if (!Object.keys(update).length) throw new Error('ماكو تغييرات صالحة للحفظ.');
   return unwrap(await client.from('restaurants').update(update).eq('id', restaurantId).select('*').single());
 }
