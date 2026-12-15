@@ -42,9 +42,10 @@ export async function mountDashboard(client, root) {
   let statusTimer = null;
   let ordersPollTimer = null;
   let ordersPollInFlight = false;
+  let ordersRefreshSequence = 0;
   let orderSnapshotRestaurantId = null;
   let orderStatusSnapshot = new Map();
-  const stopOrdersPolling = () => { if (ordersPollTimer !== null) window.clearInterval(ordersPollTimer); ordersPollTimer = null; };
+  const stopOrdersPolling = () => { if (ordersPollTimer !== null) window.clearInterval(ordersPollTimer); ordersPollTimer = null; ordersRefreshSequence += 1; };
   const status = (message, { duration = 4200 } = {}) => {
     const el = root.querySelector('#dashStatus');
     if (!el) return;
@@ -249,11 +250,12 @@ export async function mountDashboard(client, root) {
     const refresh = async ({ notify = false, manual = false } = {}) => {
       if (ordersPollInFlight) return;
       ordersPollInFlight = true;
+      const requestSequence = ++ordersRefreshSequence;
       const button = root.querySelector('#dashRefreshOrders');
       if (manual && button) { button.disabled = true; button.textContent = 'جارٍ التحديث…'; }
       try {
         const latest = await listRestaurantOrders(client, restaurantId);
-        if (activeRestaurant?.id !== restaurantId || !root.querySelector('#dashRefreshOrders')) return;
+        if (requestSequence !== ordersRefreshSequence || activeRestaurant?.id !== restaurantId || !root.querySelector('#dashRefreshOrders')) return;
         const changes = diffOrderUpdates(orderStatusSnapshot, latest);
         orders = latest;
         orderStatusSnapshot = changes.snapshot;
@@ -295,6 +297,7 @@ export async function mountDashboard(client, root) {
 
     root.querySelector('#dashRefreshOrders')?.addEventListener('click', () => refresh({ notify: true, manual: true }));
     root.querySelectorAll('[data-order-status]').forEach(select => select.addEventListener('change', async () => {
+      stopOrdersPolling();
       const previous = orders.find(order => order.id === select.dataset.orderStatus)?.status;
       const nextStatus = select.value;
       select.disabled = true;
