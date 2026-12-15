@@ -52,18 +52,25 @@ Functions.
    Storage bucket state. Repository source cannot prove live settings.
 4. **Dependency reproducibility:** `package.json` uses caret ranges for Vite
    and `@supabase/supabase-js`, while no `package-lock.json` was present in the
-   reviewed repository tree. Pin direct versions, generate and review a lock
-   file, then change CI installation to `npm ci` and run dependency advisories.
+   reviewed repository tree. The website workflow currently uses `npm install`,
+   so dependency resolution is not locked between builds. Pin direct versions,
+   generate and review a lock file, then change CI installation to `npm ci` and
+   run dependency advisories.
 5. **Edge Function runtime tests:** Test configured and missing Origin values,
    unauthenticated and expired sessions, malformed/oversized bodies, DNS
    verification failures, invalid image payloads, and service-role failures.
-6. **Production build and browser tests:** Run only after approval; validate
+6. **Owner APK input validation:** The manual APK workflow now rejects non-HTTPS
+   URLs, credentials, paths, query strings, and fragments; it passes only the
+   normalized origin to Gradle. This is a source-level workflow safeguard, not
+   proof that the APK has been built or that the destination is production-ready.
+7. **Production build and browser tests:** Run only after approval; validate
    restaurant onboarding, dashboard role boundaries, storefront, ordering,
    staff invitations, subscription management, image uploads, and domain flow.
 
 ## Current status
 
 - Source review: performed for the areas listed above.
+- Owner APK workflow: HTTPS-origin input validation added; workflow not run.
 - Repository documentation: updated to include the atomic order-entitlement
   concurrency regression gate.
 - Live Supabase project for Ameer Restaurants: not identified in the connected
