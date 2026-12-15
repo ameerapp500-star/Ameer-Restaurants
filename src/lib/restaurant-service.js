@@ -1,4 +1,5 @@
 import { normalizeRestaurantSlug, validateRestaurantSlug } from './tenant.js';
+import { removeRestaurantAsset } from './storage-service.js';
 
 const DEFAULT_TEMPLATE = 'signature';
 const CURRENCIES = new Set(['IQD', 'USD', 'SAR', 'AED', 'KWD', 'EUR']);
@@ -235,6 +236,13 @@ export async function deleteMenuCategory(client, restaurantId, categoryId) {
 export async function deleteMenuItem(client, restaurantId, itemId) {
   requireClient(client);
   await currentUser(client);
+  // Remove the owned image first. If Storage refuses deletion, the helper
+  // restores image_path so the owner can retry instead of orphaning the file.
+  await removeRestaurantAsset(client, {
+    restaurantId,
+    kind: 'menu-item',
+    menuItemId: itemId
+  });
   return unwrap(await client.from('menu_items')
     .delete()
     .eq('restaurant_id', restaurantId)
