@@ -3,6 +3,10 @@ import { getRestaurantSlugFromPath } from './tenant.js';
 import { getPublicStorefront } from './restaurant-service.js';
 import { submitGuestOrder } from './order-service.js';
 
+function safeColor(value, fallback) {
+  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
+}
+
 export async function renderRestaurantRoute({ client, root = document.querySelector('#app'), pathname = window.location.pathname }) {
   const slug = getRestaurantSlugFromPath(pathname);
   if (!slug) return false;
