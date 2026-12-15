@@ -309,11 +309,11 @@ export async function deleteMenuItem(client, restaurantId, itemId) {
     .single());
 }
 
-export async function getPublicStorefront(client, slug) {
+export async function getPublicStorefront(client, slug, { preview = false } = {}) {
   if (!client?.functions?.invoke) throw new Error('اتصال خدمات الموقع غير مهيأ بعد.');
   const normalized = normalizeRestaurantSlug(slug);
   if (!normalized || normalized !== slug) throw new Error('رابط المطعم غير صالح.');
-  const { data, error } = await client.functions.invoke('public-storefront', { body: { slug: normalized } });
+  const { data, error } = await client.functions.invoke('public-storefront', { body: { slug: normalized, ...(preview ? { preview: true } : {}) } });
   if (error) throw new Error(error.message || 'تعذر تحميل موقع المطعم.');
   if (!data?.restaurant) return null;
   return { restaurant: data.restaurant, categories: data.categories || [], items: data.items || [] };
