@@ -64,3 +64,10 @@ Do not describe the platform as production-ready until the migration suite, auth
 ## Image upload failure cleanup
 
 - The image processor now attempts best-effort removal of the generated WebP path when Storage reports an upload error, covering ambiguous failures where the object may have persisted despite the error response.
+
+
+### Order update integrity
+
+- Migration `20261215360000_protect_order_updates.sql` adds a database trigger that restricts authenticated order updates to owner/manager status changes only.
+- The trigger rejects changes to tenant ownership, customer identity/contact/address/notes, currency, subtotal, delivery fee, total, creation timestamp, idempotency key, and request fingerprint. Existing database status-transition enforcement remains active.
+- Apply and test this migration on a disposable Supabase project with owner, manager, editor, unrelated user, and service-role sessions. Verify editor and unrelated-user updates fail, owner/manager status-only updates follow the lifecycle, and direct attempts to alter financial/customer/tenant fields fail.
