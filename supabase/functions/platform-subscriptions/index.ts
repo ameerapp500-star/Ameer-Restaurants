@@ -99,13 +99,30 @@ Deno.serve(async (request: Request) => {
     if (error instanceof RangeError && error.message === "too_large") return reply(413, { error: "Subscription request is too large" });
     return reply(400, { error: "Invalid request body" });
   }
-  if (body?.action === "save_plan") {
-    const id = body.id == null ? null : String(body.id);
-    const name = String(body.name || "").trim();
-    const code = String(body.code || "").trim().toLowerCase();
-    const description = String(body.description || "").trim();
+  if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.action !== "string") {
+    return reply(400, { error: "Invalid subscription action request" });
+  }
+
+  if (body.action === "save_plan") {
+    const allowedKeys = new Set(["action","id","name","code","description","billing_interval","currency","price_minor","max_menu_items","max_staff","custom_domain_enabled","features","is_active","sort_order"]);
+    if (Object.keys(body).some(key => !allowedKeys.has(key)) ||
+        (body.id !== undefined && body.id !== null && typeof body.id !== "string") ||
+        typeof body.name !== "string" || typeof body.code !== "string" ||
+        typeof body.description !== "string" || typeof body.billing_interval !== "string" ||
+        typeof body.currency !== "string" || typeof body.custom_domain_enabled !== "boolean" ||
+        typeof body.is_active !== "boolean" ||
+        (body.sort_order !== undefined && typeof body.sort_order !== "number") ||
+        (body.max_menu_items !== undefined && body.max_menu_items !== null && typeof body.max_menu_items !== "number") ||
+        (body.max_staff !== undefined && body.max_staff !== null && typeof body.max_staff !== "number") ||
+        (body.features !== undefined && !Array.isArray(body.features))) {
+      return reply(400, { error: "Plan fields must use their expected data types." });
+    }
+    const id = body.id ?? null;
+    const name = body.name.trim();
+    const code = body.code.trim().toLowerCase();
+    const description = body.description.trim();
     const interval = body.billing_interval;
-    const currency = String(body.currency || "").toUpperCase();
+    const currency = body.currency.toUpperCase();
     const price = body.price_minor;
     const maxItems = body.max_menu_items ?? null;
     const maxStaff = body.max_staff ?? null;
@@ -114,7 +131,6 @@ Deno.serve(async (request: Request) => {
         description.length > 500 || !["month", "year"].includes(interval) || !currencies.has(currency) ||
         !Number.isSafeInteger(price) || price < 0 || price > 100000000000 ||
         !validLimit(maxItems) || !validLimit(maxStaff) || !validFeatures(features) ||
-        typeof body.custom_domain_enabled !== "boolean" || typeof body.is_active !== "boolean" ||
         !Number.isInteger(body.sort_order ?? 0) || Math.abs(body.sort_order ?? 0) > 100000) {
       return reply(400, { error: "Plan data is invalid. Check name, code, interval, currency, price and limits." });
     }
@@ -129,8 +145,12 @@ Deno.serve(async (request: Request) => {
     return reply(200, { plan: saved.data });
   }
 
-  if (body?.action === "schedule_cancellation") {
-    const subscriptionId = String(body.subscription_id || "");
+  if (body.action === "schedule_cancellation") {
+    if (Object.keys(body).some(key => !["action","subscription_id"].includes(key)) ||
+        typeof body.subscription_id !== "string") {
+      return reply(400, { error: "Subscription cancellation fields are invalid" });
+    }
+    const subscriptionId = body.subscription_id;
     if (!uuid.test(subscriptionId)) return reply(400, { error: "Subscription identifier is invalid" });
     const cancelled = await db.rpc("platform_schedule_subscription_cancellation", {
       p_subscription_id: subscriptionId, p_actor_user_id: userId
@@ -139,9 +159,13 @@ Deno.serve(async (request: Request) => {
     return reply(200, { cancel_at_period_end: true, effective_at: cancelled.data });
   }
 
-  if (body?.action === "assign_trial") {
-    const restaurantId = String(body.restaurant_id || "");
-    const planId = String(body.plan_id || "");
+  if (body.action === "assign_trial") {
+    if (Object.keys(body).some(key => !["action","restaurant_id","plan_id","days"].includes(key)) ||
+        typeof body.restaurant_id !== "string" || typeof body.plan_id !== "string") {
+      return reply(400, { error: "Trial assignment fields are invalid" });
+    }
+    const restaurantId = body.restaurant_id;
+    const planId = body.plan_id;
     const days = body.days;
     if (!uuid.test(restaurantId) || !uuid.test(planId) || !Number.isInteger(days) || days < 1 || days > 90) {
       return reply(400, { error: "Trial assignment data is invalid" });
