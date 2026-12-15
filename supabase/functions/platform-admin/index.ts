@@ -101,8 +101,13 @@ Deno.serve(async (request: Request) => {
     if (error instanceof RangeError && error.message === "too_large") return reply(413, { error: "Platform request is too large" });
     return reply(400, { error: "Invalid request body" });
   }
-  const restaurantId = String(body?.restaurant_id || "");
-  const action = body?.action;
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).some(key => !["restaurant_id", "action"].includes(key)) ||
+      typeof body.restaurant_id !== "string" || typeof body.action !== "string") {
+    return reply(400, { error: "Platform action fields must use their expected data types" });
+  }
+  const restaurantId = body.restaurant_id;
+  const action = body.action;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(restaurantId)) {
     return reply(400, { error: "Invalid restaurant ID" });
   }
