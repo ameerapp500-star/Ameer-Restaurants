@@ -7,6 +7,7 @@ function categoryClient() {
   return {
     calls,
     auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
+    async rpc(name, args) { calls.push({ rpc: name, args }); return { data: true, error: null }; },
     from(table) {
       const query = { table, payload: null, filters: [] };
       const chain = {
@@ -68,4 +69,15 @@ test('rejects empty category names before writing', async () => {
     /اسم القسم/
   );
   assert.equal(client.calls.length, 0);
+});
+
+
+test('deletes only an empty category through the guarded tenant RPC', async () => {
+  const client = categoryClient();
+  const { deleteMenuCategory } = await import('../src/lib/restaurant-service.js');
+  assert.equal(await deleteMenuCategory(client, 'restaurant-1', 'category-1'), true);
+  assert.deepEqual(client.calls[0], {
+    rpc: 'delete_empty_menu_category',
+    args: { p_restaurant_id: 'restaurant-1', p_category_id: 'category-1' }
+  });
 });
