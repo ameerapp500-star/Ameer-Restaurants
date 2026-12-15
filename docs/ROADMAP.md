@@ -197,3 +197,9 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 
 - Restaurant publication now requires an explicit boolean, preventing truthy values such as the string `false` from accidentally publishing a storefront.
 - Regression coverage added for non-boolean values; execution remains pending.
+
+
+## Image upload failure hardening
+
+- Added best-effort cleanup for the generated WebP object when Storage returns an upload error, guarding against orphaned files after ambiguous upload failures.
+- Runtime verification remains pending.
