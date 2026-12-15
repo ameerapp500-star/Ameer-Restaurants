@@ -73,9 +73,13 @@ Deno.serve(async (request: Request) => {
     return response(400, { error: "Invalid JSON body" });
   }
 
-  // Reject objects, arrays, and numbers instead of silently coercing them
-  // into strings. This keeps the public API contract explicit and predictable.
+  // Accept only the documented request contract; ignore no client-supplied fields.
+  const allowedOrderFields = new Set([
+    "restaurant_slug", "customer_name", "customer_phone",
+    "delivery_address", "notes", "items", "idempotency_key",
+  ]);
   if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).some(key => !allowedOrderFields.has(key)) ||
       typeof body.restaurant_slug !== "string" ||
       typeof body.customer_name !== "string" ||
       typeof body.customer_phone !== "string" ||
