@@ -125,3 +125,10 @@ The Android source and manual workflow are committed. No Android build has been 
 - [ ] Reject non-string restaurant slug, customer name, customer phone, delivery address, notes, and idempotency key without coercion.
 - [ ] Reject non-string menu item IDs and non-number quantities.
 - [ ] Confirm valid strings and integer numeric quantities continue to submit only menu item IDs and quantities; never accept client-supplied prices.
+
+## Public storefront request validation
+
+- [ ] Reject missing, array, object, numeric, and boolean `slug` values with HTTP 400; do not coerce them to strings.
+- [ ] Accept only normalized restaurant slugs matching the 3–60 character lowercase slug contract.
+- [ ] Confirm a valid published restaurant returns only its visible categories and non-hidden items, with signed image URLs and no private storage paths in the response.
+- [ ] Confirm draft, suspended, or subscription-expired restaurants return no public storefront data.
