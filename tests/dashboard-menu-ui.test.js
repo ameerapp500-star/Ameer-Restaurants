@@ -27,3 +27,14 @@ test('existing menu items can replace their image through the authenticated imag
   assert.match(source, /kind:'menu-item',menuItemId:input\.dataset\.itemImage,file/);
   assert.match(source, /تم تغيير صورة الوجبة وحفظها/);
 });
+
+
+test('restaurant managers can add the suggested menu categories in one action', async () => {
+  const source = await readFile(new URL('../src/lib/dashboard-ui.js', import.meta.url), 'utf8');
+  assert.match(source, /id="dashAddSuggestedCategories"/);
+  assert.match(source, /const SUGGESTED_MENU_CATEGORIES = \['أكلات شرقية','أكلات غربية','مندي ومظبي','مشويات'/);
+  assert.match(source, /missingNames = SUGGESTED_MENU_CATEGORIES\.filter/);
+  assert.match(source, /saveMenuCategory\(client, activeRestaurant\.id/);
+  assert.match(source, /كل التصنيفات الجاهزة موجودة بالفعل/);
+  assert.match(source, /هسه تگدر تختار الصنف من قائمة إضافة الوجبة/);
+});
