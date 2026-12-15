@@ -41,6 +41,8 @@ This checklist is for the single private platform-owner APK. It is not an APK fo
 - [ ] Create a restaurant using USD and confirm menu item prices accept two decimal places.
 - [ ] Create a restaurant using KWD and confirm menu item prices accept three decimal places.
 - [ ] Edit an existing menu item in each currency and verify the saved minor-unit amount matches the displayed amount.
+- [ ] Verify empty, negative, non-finite and excessively large prices are rejected by the shared currency conversion helper.
+- [ ] Verify platform plan prices and restaurant menu prices both use the shared currency utility without changing their stored minor-unit values.
 - [ ] Confirm a restaurant currency cannot be changed after menu items exist.
 
 ## Release boundary
