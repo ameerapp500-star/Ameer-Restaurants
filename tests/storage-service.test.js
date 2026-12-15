@@ -60,6 +60,7 @@ test('clears the owned image pointer before deleting the matching storage object
   await removeRestaurantAsset(client, { restaurantId, kind: 'logo' });
   assert.equal(client.calls.length, 3);
   assert.deepEqual(client.calls[1].payload, { logo_path: null });
+  assert.ok(client.calls[1].filters.some(([column, value]) => column === 'logo_path' && value === path));
   assert.deepEqual(client.calls[2], { bucket: 'restaurant-assets', paths: [path] });
 });
 
