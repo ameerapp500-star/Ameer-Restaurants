@@ -179,3 +179,9 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 - Menu category and item helpers now validate description, visibility, status, and ordering types/ranges before database writes.
 - Domain registration and staff invitation helpers reject non-string hostname/email values rather than coercing them.
 - Added regression cases in `tests/restaurant-service.test.js`; execution remains pending.
+
+
+## Service payload allowlist hardening
+
+- Restaurant creation/profile and menu category/item helpers now reject malformed records and unknown fields before database writes, preventing accidental or hostile injection of tenant and privileged columns.
+- Regression coverage added for null/array payloads and unexpected keys; test execution remains pending.
