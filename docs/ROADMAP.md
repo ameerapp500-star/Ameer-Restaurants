@@ -135,3 +135,9 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 - Subscription plan saves, trial assignments, and cancellation requests now validate JSON field types explicitly rather than coercing identifiers and text values.
 - Each supported action rejects unexpected fields; malformed request bodies are rejected before service-role database operations.
 - Manual verification of valid owner-admin flows and denied non-admin access remains pending.
+
+## Platform admin and image upload request validation
+
+- Platform status actions now reject malformed JSON shapes, coerced identifiers/actions, and unexpected fields before privileged status changes.
+- Image processing now validates multipart field types, duplicate fields, and unknown keys before authorization and image decoding.
+- Runtime tests for valid and invalid requests, role boundaries, and storage cleanup remain outstanding.
