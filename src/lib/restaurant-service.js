@@ -164,6 +164,7 @@ export async function updateRestaurant(client, restaurantId, changes) {
 
 export async function setRestaurantPublished(client, restaurantId, published) {
   requireClient(client);
+  if (typeof published !== 'boolean') throw new Error('حالة نشر المطعم يجب أن تكون true أو false.');
   await currentUser(client);
   if (published) {
     const categoryResult = await client.from('menu_categories').select('id').eq('restaurant_id', restaurantId).eq('is_visible', true);
