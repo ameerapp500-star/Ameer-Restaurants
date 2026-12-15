@@ -171,3 +171,11 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 
 - The owner-side subscription client now constructs an explicit allowlisted plan payload and fixes the action to `save_plan`; caller-supplied action overrides and undocumented properties are rejected before network invocation.
 - Added focused regression tests for the fixed action, rejected extra properties, and successful response handling. Test execution remains pending.
+
+
+## Restaurant profile and menu input validation
+
+- Tightened client-side restaurant profile validation for currency, locale, and brand color types; invalid values are rejected instead of being coerced or silently defaulted.
+- Menu category and item helpers now validate description, visibility, status, and ordering types/ranges before database writes.
+- Domain registration and staff invitation helpers reject non-string hostname/email values rather than coercing them.
+- Added regression cases in `tests/restaurant-service.test.js`; execution remains pending.
