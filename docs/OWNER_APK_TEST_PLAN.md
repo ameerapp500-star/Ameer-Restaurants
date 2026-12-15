@@ -35,6 +35,14 @@ This checklist is for the single private platform-owner APK. It is not an APK fo
 - [ ] Same-origin `/dashboard`, `/r/:slug`, `/`, and other non-admin routes never render inside the APK; user-clicked links open in the system browser.
 - [ ] No service-role key, database password, access token or other privileged secret is present in the APK or logs.
 
+## Restaurant dashboard currency checks
+
+- [ ] Create a restaurant using IQD and confirm new menu item prices accept whole dinars only (step 1) and display without fractional dinars.
+- [ ] Create a restaurant using USD and confirm menu item prices accept two decimal places.
+- [ ] Create a restaurant using KWD and confirm menu item prices accept three decimal places.
+- [ ] Edit an existing menu item in each currency and verify the saved minor-unit amount matches the displayed amount.
+- [ ] Confirm a restaurant currency cannot be changed after menu items exist.
+
 ## Release boundary
 
 The debug APK artifact is only for controlled phone testing. Do not distribute it publicly. Public release requires a separately approved signing key, secure signing configuration, versioning and a release build. Never commit the signing key or its password to this repository.
