@@ -13,6 +13,34 @@ function reply(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers });
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+async function readBoundedBody(request: Request, maxBytes: number): Promise<string> {
+  if (!request.body) throw new Error("empty");
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel("request body too large");
+        throw new RangeError("too_large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
 
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
@@ -31,15 +59,16 @@ Deno.serve(async (request: Request) => {
   if (userError || !userData.user) return reply(401, { error: "Session is invalid or expired" });
 
   const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (!Number.isFinite(declaredLength) || declaredLength < 0) return reply(400, { error: "Invalid content length" });
   if (declaredLength > 4096) return reply(413, { error: "Domain request is too large" });
   let body: any;
   try {
-    const rawBody = await request.text();
-    if (new TextEncoder().encode(rawBody).byteLength > 4096) {
-      return reply(413, { error: "Domain request is too large" });
-    }
+    const rawBody = await readBoundedBody(request, 4096);
     body = JSON.parse(rawBody);
-  } catch { return reply(400, { error: "Invalid request body" }); }
+  } catch (error) {
+    if (error instanceof RangeError && error.message === "too_large") return reply(413, { error: "Domain request is too large" });
+    return reply(400, { error: "Invalid request body" });
+  }
   const restaurantId = String(body?.restaurant_id || "");
   if (!uuid.test(restaurantId)) return reply(400, { error: "Invalid restaurant ID" });
 
