@@ -29,9 +29,37 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build owner-only debug APK
+      - name: Validate approved HTTPS origin
+        id: validate-origin
         env:
           ADMIN_BASE_URL: ${{ inputs.admin_base_url }}
+        run: |
+          node <<'NODE'
+          const raw = process.env.ADMIN_BASE_URL || "";
+          let parsed;
+          try {
+            parsed = new URL(raw);
+          } catch {
+            throw new Error("ADMIN_BASE_URL must be a valid HTTPS origin.");
+          }
+          if (
+            parsed.protocol !== "https:" ||
+            !parsed.hostname ||
+            parsed.username ||
+            parsed.password ||
+            parsed.pathname !== "/" ||
+            parsed.search ||
+            parsed.hash ||
+            ![parsed.origin, parsed.origin + "/"].includes(raw)
+          ) {
+            throw new Error("Provide only an HTTPS origin (no credentials, path, query, or fragment).");
+          }
+          require("node:fs").appendFileSync(process.env.GITHUB_OUTPUT, `origin=${parsed.origin}\\n`);
+          NODE
+
+      - name: Build owner-only debug APK
+        env:
+          ADMIN_BASE_URL: ${{ steps.validate-origin.outputs.origin }}
         run: |
           gradle --no-daemon -p android :app:assembleDebug "-PADMIN_BASE_URL=$ADMIN_BASE_URL"
 
