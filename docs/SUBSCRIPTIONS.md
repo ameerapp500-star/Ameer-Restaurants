@@ -33,6 +33,7 @@
 
 - `20261215250000_atomic_trial_assignment.sql` adds a dedicated service-role-only trial RPC. It locks per restaurant, marks already-ended periods expired with an audit event, and refuses to overwrite any still-current trial, active, or past-due subscription. The Edge Function no longer relies on the 500-row overview response to decide whether a trial can be assigned.
 - `20261215260000_enforce_subscription_on_order_insert.sql` adds a database trigger that rechecks current subscription entitlement inside the order transaction, using the same per-restaurant advisory lock as subscription changes. This supplements the Edge Function precheck.
+- `20261215370000_limit_subscription_guard_to_new_orders.sql` keeps that entitlement check on INSERT only. Owners and managers can continue updating the status of already accepted orders after a subscription expires; tenant authorization and status-only update protection remain enforced.
 
 ## Additional transaction safeguards
 
