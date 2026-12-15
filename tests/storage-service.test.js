@@ -8,7 +8,6 @@ const menuItemId = '123e4567-e89b-42d3-a456-426614174002';
 
 function removalClient(path) {
   const calls = [];
-  let reads = 0;
   return {
     calls,
     from(table) {
@@ -19,7 +18,7 @@ function removalClient(path) {
         eq(column, value) { query.filters.push([column, value]); return chain; },
         async maybeSingle() {
           calls.push({ ...query });
-          if (!query.operation) return { data: { logo_path: path }, error: null };
+          if (!query.operation) return { data: { [query.select]: path }, error: null };
           return { data: { id: restaurantId }, error: null };
         }
       };
@@ -61,4 +60,19 @@ test('clears the owned image pointer before deleting the matching storage object
   assert.equal(client.calls.length, 3);
   assert.deepEqual(client.calls[1].payload, { logo_path: null });
   assert.deepEqual(client.calls[2], { bucket: 'restaurant-assets', paths: [path] });
+});
+
+
+test('scopes menu image lookup to the selected restaurant before refusing a foreign path', async () => {
+  const foreignPath = `${otherRestaurantId}/items/${menuItemId}/123e4567-e89b-42d3-a456-426614174003.webp`;
+  const client = removalClient(foreignPath);
+  await assert.rejects(
+    removeRestaurantAsset(client, { restaurantId, kind: 'menu-item', menuItemId }),
+    /لا يطابق المطعم/
+  );
+  assert.deepEqual(client.calls[0].filters, [
+    ['id', menuItemId],
+    ['restaurant_id', restaurantId]
+  ]);
+  assert.equal(client.calls.length, 1);
 });
