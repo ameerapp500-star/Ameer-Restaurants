@@ -158,3 +158,10 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 ## Storage client identifier boundary
 
 - Browser storage helpers now require restaurant and menu-item identifiers to be UUID strings; they no longer coerce numbers, arrays, or objects into identifiers before upload/removal validation. Server-side membership and tenant checks remain authoritative.
+
+
+## Guest order and image processor request boundaries
+
+- Guest order endpoint now rejects undocumented top-level request properties before restaurant lookup or privileged RPC execution.
+- Image processor now rejects invalid declared content-length values (non-finite or negative) in addition to enforcing the streamed request byte ceiling.
+- Runtime regression checks and deployment verification remain pending.
