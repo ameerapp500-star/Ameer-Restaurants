@@ -16,3 +16,27 @@ test('a successfully recorded order clears the previous checkout before WhatsApp
   assert.match(source.slice(submitAt, whatsappAt), /form\.reset\(\)/);
   assert.match(source.slice(submitAt, whatsappAt), /pendingOrderKey\s*=\s*null/);
 });
+
+
+test('a completed checkout is cleared again if the browser restores the page from WhatsApp', async () => {
+  const source = await readFile(new URL('../src/lib/storefront.js', import.meta.url), 'utf8');
+
+  assert.match(source, /<form id="storeCheckout" autocomplete="off">/);
+  assert.match(source, /sessionStorage\.setItem\(checkoutCompletedKey, '1'\)/);
+  assert.match(source, /window\.addEventListener\('pageshow'/);
+  assert.match(source, /sessionStorage\.removeItem\(checkoutCompletedKey\)/);
+  assert.match(source, /localStorage\.removeItem\(checkoutStorageKey\)/);
+  assert.match(source, /field\.value = ''/);
+  assert.match(source, /cart\.clear\(\)/);
+});
+
+test('failed order submission keeps the checkout details and cart', async () => {
+  const source = await readFile(new URL('../src/lib/storefront.js', import.meta.url), 'utf8');
+  const submitAt = source.indexOf('const order=await submitGuestOrder(');
+  const catchAt = source.indexOf('}catch(error){result.textContent=', submitAt);
+  const failureHandler = source.slice(catchAt, source.indexOf('finally{button.disabled=false;}', catchAt));
+
+  assert.notEqual(submitAt, -1);
+  assert.notEqual(catchAt, -1);
+  assert.doesNotMatch(failureHandler, /cart\.clear\(\)|form\.reset\(\)|removeItem\(checkoutStorageKey\)/);
+});
