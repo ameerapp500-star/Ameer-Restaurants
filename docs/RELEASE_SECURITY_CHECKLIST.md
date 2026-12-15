@@ -54,3 +54,8 @@ This checklist records the security boundaries that must be verified before a pr
 ## Release gate
 
 Do not describe the platform as production-ready until the migration suite, authorization matrix, image pipeline, custom-domain routing decision, deployed Edge Function tests, and end-to-end browser tests have passed. Build/CI success alone is insufficient.
+
+
+### Image processor orphan cleanup
+
+- If an image object is uploaded but its database pointer is not committed, verify the processor attempts to remove the unreferenced object. If the pointer commit succeeds, cleanup must not remove the active image.
