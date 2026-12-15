@@ -66,7 +66,10 @@ function isExpectedUploadedPath(path, restaurantId, kind, menuItemId = null) {
   if (typeof path !== 'string') return false;
   const file = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.webp';
   const folder = kind === 'logo' ? 'logo' : kind === 'cover' ? 'cover' : `items/${menuItemId}`;
-  return new RegExp('^' + restaurantId + '/' + folder + '/' + file + '(client, { restaurantId, kind, file, menuItemId = null }) {
+  return new RegExp('^' + restaurantId + '/' + folder + '/' + file + '$', 'i').test(path);
+}
+
+export async function uploadRestaurantAsset(client, { restaurantId, kind, file, menuItemId = null }) {
   if (!client?.functions?.invoke) throw new Error('خدمة معالجة الصور غير مهيأة بعد.');
   validateAssetTarget({ restaurantId, kind, menuItemId });
   await validateImage(file);
