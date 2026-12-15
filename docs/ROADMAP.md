@@ -210,3 +210,10 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 - Migration `20261215360000_protect_order_updates.sql` closes a database authorization gap: authenticated users can no longer alter order ownership, customer details, item totals, currency, idempotency metadata, or other server-calculated fields through direct table updates.
 - Only restaurant owners and managers may update an order, and their authenticated updates may change the status column only. The existing lifecycle trigger still validates each status transition. Service-role guest-order creation remains separate.
 - Added source regression coverage in `tests/order-update-security.test.js`. This is source-level coverage only; the Node test suite and disposable-project role tests have not yet been run.
+
+
+## Owner Android app boundary
+
+- The Android owner app is a restricted WebView shell for the platform operator route only; restaurant-owner dashboard and public restaurant storefronts remain website routes and are not rendered inside the APK.
+- The WebView accepts only the configured HTTPS host and `/platform-admin` route, blocks mixed content and local file/content access, and opens user-requested external HTTPS links outside the app.
+- Added static regression coverage in `tests/android-admin-surface.test.js`. Android build and device validation remain pending until the production HTTPS origin and backend are configured and the owner approves a build.
