@@ -62,6 +62,65 @@ async function prepareImageForUpload(file) {
   }
 }
 
+function isExpectedUploadedPath(path, restaurantId, kind, menuItemId = null) {
+  if (typeof path !== 'string') return false;
+  const file = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.webp';
+  const folder = kind === 'logo' ? 'logo' : kind === 'cover' ? 'cover' : `items/${menuItemId}`;
+  return new RegExp('^' + restaurantId + '/' + folder + '/' + file + '(client, { restaurantId, kind, file, menuItemId = null }) {
+  if (!client?.functions?.invoke) throw new Error('خدمة معالجة الصور غير مهيأة بعد.');
+  validateAssetTarget({ restaurantId, kind, menuItemId });
+  await validateImage(file);
+  const preparedFile = await prepareImageForUpload(file);
+  if (preparedFile.size > MAX_IMAGE_BYTES) throw new Error('الصورة بعد تجهيزها أكبر من 5 ميغابايت.');
+
+  const form = new FormData();
+  form.append('restaurant_id', restaurantId);
+  form.append('kind', kind);
+  if (menuItemId) form.append('menu_item_id', menuItemId);
+  form.append('file', preparedFile, preparedFile.name || 'restaurant-image.webp');
+
+  const { data, error } = await client.functions.invoke('process-restaurant-image', { body: form });
+  if (error) throw new Error(error.message || 'تعذرت معالجة الصورة على الخادم.');
+  if (data?.content_type !== 'image/webp' ||
+      !isExpectedUploadedPath(data?.path, restaurantId, kind, menuItemId)) {
+    throw new Error('مسار الصورة المعالجة لا يطابق المطعم أو نوع الصورة المطلوب.');
+  }
+  return data.path;
+}
+
+export async function removeRestaurantAsset(client, { restaurantId, kind, menuItemId = null }) {
+  if (!client?.storage || !client?.from) throw new Error('اتصال التخزين غير مهيأ بعد.');
+  validateAssetTarget({ restaurantId, kind, menuItemId });
+  const table = kind === 'menu-item' ? 'menu_items' : 'restaurants';
+  const id = kind === 'menu-item' ? menuItemId : restaurantId;
+  const column = kind === 'logo' ? 'logo_path' : kind === 'cover' ? 'cover_path' : 'image_path';
+  let readQuery = client.from(table).select(column).eq('id', id);
+  if (table === 'menu_items') readQuery = readQuery.eq('restaurant_id', restaurantId);
+  const { data, error } = await readQuery.maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data?.[column]) return;
+  if (!isOwnedAssetPath(data[column], restaurantId, kind, menuItemId)) {
+    throw new Error('مسار الصورة لا يطابق المطعم أو السجل المحدد؛ لم يتم حذف أي ملف.');
+  }
+  // Compare-and-swap: never clear a newer image uploaded after the read above.
+  let updateQuery = client.from(table).update({ [column]: null }).eq('id', id).eq(column, data[column]);
+  if (table === 'menu_items') updateQuery = updateQuery.eq('restaurant_id', restaurantId);
+  const { data: updated, error: updateError } = await updateQuery.select('id').maybeSingle();
+  if (updateError || !updated) throw new Error(updateError?.message || 'تغيرت الصورة أثناء الحذف؛ حدّث الصفحة وحاول مرة ثانية.');
+  const { error: removeError } = await client.storage.from('restaurant-assets').remove([data[column]]);
+  if (removeError) {
+    // Restore the pointer when Storage deletion fails so the object remains
+    // discoverable and a later retry can clean it up safely.
+    let restoreQuery = client.from(table).update({ [column]: data[column] }).eq('id', id).is(column, null);
+    if (table === 'menu_items') restoreQuery = restoreQuery.eq('restaurant_id', restaurantId);
+    const { error: restoreError } = await restoreQuery.select('id').maybeSingle();
+    if (restoreError) throw new Error(`${removeError.message}; تعذرت استعادة رابط الصورة: ${restoreError.message}`);
+    throw new Error(removeError.message);
+  }
+}
+, 'i').test(path);
+}
+
 export async function uploadRestaurantAsset(client, { restaurantId, kind, file, menuItemId = null }) {
   if (!client?.functions?.invoke) throw new Error('خدمة معالجة الصور غير مهيأة بعد.');
   validateAssetTarget({ restaurantId, kind, menuItemId });
