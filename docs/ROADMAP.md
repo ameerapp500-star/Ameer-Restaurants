@@ -89,3 +89,8 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 ## Guest checkout validation
 
 - Guest checkout phone numbers are now validated on both the browser service and the `submit-order` Edge Function: phone characters only, with 5–20 digits; international formatting remains supported.
+
+
+## Storage ownership safeguards
+
+- Storage asset deletion now validates strict UUID targets and verifies that the stored WebP object path belongs to the exact restaurant and asset kind before clearing its database pointer or deleting the object; cross-tenant and malformed paths are refused.
