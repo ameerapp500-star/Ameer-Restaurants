@@ -64,7 +64,8 @@ Functions.
    normalized origin to Gradle. This is a source-level workflow safeguard, not
    proof that the APK has been built or that the destination is production-ready.
 7. **Unit test coverage:** Added Node's built-in test runner with focused tests
-   for restaurant slug/route handling and guest-order client validation. The
+   for restaurant slug/route handling, guest-order client validation (including
+strict UUID checks for menu item identifiers), and authentication flows. The
    manual website build workflow now runs `npm test` before `npm run build`.
    These tests have been committed but were not executed in this review.
 8. **Production build and browser tests:** Run only after approval; validate
