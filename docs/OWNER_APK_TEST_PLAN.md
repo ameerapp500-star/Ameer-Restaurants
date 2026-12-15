@@ -66,3 +66,8 @@ The debug APK artifact is only for controlled phone testing. Do not distribute i
 ## Current state
 
 The Android source and manual workflow are committed. No Android build has been run and none of these runtime checks are claimed as passed. The website/backend remain inactive until the dedicated Supabase project and deployment gates are completed.
+
+
+## Guest checkout contact validation
+
+- [ ] Guest checkout rejects alphabetic phone values and phone numbers outside 5–20 digits; accepts formatted international numbers.
