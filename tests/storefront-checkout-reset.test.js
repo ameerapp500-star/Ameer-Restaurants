@@ -44,3 +44,13 @@ test('failed order submission keeps the checkout details and cart', async () => 
   assert.notEqual(catchAt, -1);
   assert.doesNotMatch(failureHandler, /cart\.clear\(\)|form\.reset\(\)|removeItem\(checkoutStorageKey\)/);
 });
+
+test('a completed checkout is cleared when Android returns from WhatsApp without a pageshow event', async () => {
+  const source = await readFile(new URL('../src/lib/storefront.js', import.meta.url), 'utf8');
+
+  assert.match(source, /window\.addEventListener\('focus', clearCompletedCheckoutOnReturn\)/);
+  assert.match(source, /document\.addEventListener\('visibilitychange'/);
+  assert.match(source, /document\.visibilityState === 'visible'/);
+  assert.match(source, /window\.setTimeout\(\(\) => \{/);
+  assert.match(source, /field\.defaultValue = ''/);
+});
