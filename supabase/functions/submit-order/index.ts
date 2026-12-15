@@ -19,6 +19,34 @@ async function sha256(value: string) {
   return Array.from(new Uint8Array(digest)).map(v => v.toString(16).padStart(2, "0")).join("");
 }
 
+async function readBoundedBody(request: Request, maxBytes: number): Promise<string> {
+  if (!request.body) throw new Error("empty");
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel("request body too large");
+        throw new RangeError("too_large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
 Deno.serve(async (request: Request) => {
   if (!allowedOrigin) return response(503, { error: "Order service is not configured" });
   const requestOrigin = request.headers.get("origin");
@@ -34,13 +62,16 @@ Deno.serve(async (request: Request) => {
   }
 
   const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (!Number.isFinite(declaredLength) || declaredLength < 0) return response(400, { error: "Invalid content length" });
   if (declaredLength > 64 * 1024) return response(413, { error: "Order request is too large" });
   let body: any;
   try {
-    const rawBody = await request.text();
-    if (new TextEncoder().encode(rawBody).byteLength > 64 * 1024) return response(413, { error: "Order request is too large" });
+    const rawBody = await readBoundedBody(request, 64 * 1024);
     body = JSON.parse(rawBody);
-  } catch { return response(400, { error: "Invalid JSON body" }); }
+  } catch (error) {
+    if (error instanceof RangeError && error.message === "too_large") return response(413, { error: "Order request is too large" });
+    return response(400, { error: "Invalid JSON body" });
+  }
 
   const slug = String(body?.restaurant_slug || "").trim().toLowerCase();
   const name = String(body?.customer_name || "").trim();
