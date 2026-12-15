@@ -10,6 +10,7 @@ export function currencyFractionDigits(currency) {
 }
 
 export function toMinorUnits(amount, currency) {
+  if (amount === null || amount === undefined || String(amount).trim() === '') throw new RangeError('أدخل سعراً صحيحاً غير سالب.');
   const value = Number(amount);
   if (!Number.isFinite(value) || value < 0) throw new RangeError('أدخل سعراً صحيحاً غير سالب.');
   const minor = Math.round(value * (10 ** currencyFractionDigits(currency)));
