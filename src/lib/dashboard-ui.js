@@ -247,7 +247,7 @@ export async function mountDashboard(client, root) {
       orderStatusSnapshot = new Map(orders.map(order => [order.id, order.status]));
     }
 
-    const refresh = async ({ notify = false, manual = false } = {}) => {
+    const refresh = async ({ manual = false } = {}) => {
       if (ordersPollInFlight) return;
       ordersPollInFlight = true;
       const requestSequence = ++ordersRefreshSequence;
@@ -295,7 +295,7 @@ export async function mountDashboard(client, root) {
       }
     };
 
-    root.querySelector('#dashRefreshOrders')?.addEventListener('click', () => refresh({ notify: true, manual: true }));
+    root.querySelector('#dashRefreshOrders')?.addEventListener('click', () => refresh({ manual: true }));
     root.querySelectorAll('[data-order-status]').forEach(select => select.addEventListener('change', async () => {
       stopOrdersPolling();
       const previous = orders.find(order => order.id === select.dataset.orderStatus)?.status;
@@ -303,7 +303,9 @@ export async function mountDashboard(client, root) {
       select.disabled = true;
       try {
         await updateRestaurantOrderStatus(client, restaurantId, select.dataset.orderStatus, nextStatus, previous);
-        orders = await listRestaurantOrders(client, restaurantId);
+        const latestOrders = await listRestaurantOrders(client, restaurantId);
+        if (activeRestaurant?.id !== restaurantId || !root.querySelector('#dashRefreshOrders')) return;
+        orders = latestOrders;
         orderSnapshotRestaurantId = restaurantId;
         orderStatusSnapshot = new Map(orders.map(order => [order.id, order.status]));
         root.querySelector('#dashEditorContent').innerHTML = ordersView();
@@ -315,7 +317,7 @@ export async function mountDashboard(client, root) {
         status('تعذر تحديث حالة الطلب: ' + error.message);
       } finally {
         if (ordersPollTimer === null && activeRestaurant?.id === restaurantId && root.querySelector('#dashRefreshOrders')) {
-          ordersPollTimer = window.setInterval(() => refresh({ notify: true }), 15000);
+          ordersPollTimer = window.setInterval(() => refresh(), 15000);
         }
       }
     }));
