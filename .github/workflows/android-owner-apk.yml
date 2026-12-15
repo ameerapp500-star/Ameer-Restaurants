@@ -54,7 +54,7 @@ jobs:
           ) {
             throw new Error("Provide only an HTTPS origin (no credentials, path, query, or fragment).");
           }
-          require("node:fs").appendFileSync(process.env.GITHUB_OUTPUT, `origin=${parsed.origin}\\n`);
+          require("node:fs").appendFileSync(process.env.GITHUB_OUTPUT, `origin=${parsed.origin}\n`);
           NODE
 
       - name: Build owner-only debug APK
