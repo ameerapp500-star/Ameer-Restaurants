@@ -255,7 +255,12 @@ Deno.serve(async (request: Request) => {
     const { error: uploadError } = await db.storage.from("restaurant-assets").upload(path, normalized, {
       contentType: "image/webp", cacheControl: "3600", upsert: false,
     });
-    if (uploadError) return reply(500, { error: "Could not save processed image" });
+    if (uploadError) {
+      // Storage may report a transport failure after the object was persisted.
+      // Remove the generated path defensively to avoid an orphaned WebP object.
+      try { await db.storage.from("restaurant-assets").remove([path]); } catch { /* best-effort cleanup */ }
+      return reply(500, { error: "Could not save processed image" });
+    }
 
     // Compare-and-swap the image pointer so concurrent uploads cannot overwrite
     // a newer upload based on a stale read or delete another request's active file.
