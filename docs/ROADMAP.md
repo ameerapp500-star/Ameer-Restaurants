@@ -84,3 +84,8 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 - Owners and managers can now edit each category's name, description, visibility on the public storefront, and display order from the restaurant dashboard. This uses the existing tenant-scoped category update policy; no database migration is needed.
 - Empty category deletion is now available through migration `20261215340000_safe_empty_category_delete.sql` and `delete_empty_menu_category`, a tenant-role-checked RPC that locks the category row and rejects deletion while any menu items remain. This prevents the schema's cascading foreign key from silently deleting dishes; the dashboard disables the action for non-empty categories and the server rechecks atomically.
 - Added unit coverage for category create/update payloads, tenant-scoped update filters and the guarded delete RPC in `tests/restaurant-service.test.js`. The test suite has not been run as part of this source-only change.
+
+
+## Guest checkout validation
+
+- Guest checkout phone numbers are now validated on both the browser service and the `submit-order` Edge Function: phone characters only, with 5–20 digits; international formatting remains supported.
