@@ -36,14 +36,39 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     const visibleCategories = categories
       .map(category => ({ ...category, menuItems: itemsByCategory.get(category.id) || [] }))
       .filter(category => category.menuItems.length);
-    const categorySections = visibleCategories.map(category => {
-      return `<section class="store-category" id="category-${safe(category.id)}"><h2>${safe(category.name)}</h2>${category.description ? `<p>${safe(category.description)}</p>` : ''}<div class="store-items">${category.menuItems.map(item => `<article class="store-item">${item.image_url ? `<img loading="lazy" decoding="async" width="108" height="108" src="${safe(item.image_url)}" alt="${safe(item.name)}">` : '<div class="store-item-image-placeholder" aria-hidden="true">✦</div>'}<div class="store-item-info"><h3>${safe(item.name)}</h3>${item.description ? `<p>${safe(item.description)}</p>` : ''}<div class="store-item-action"><strong>${money(item.price_minor, item.currency)}</strong>${item.status === 'sold_out' ? '<small>نفدت الكمية</small>' : `<button class="store-add" type="button" data-add-item="${safe(item.id)}">أضف للسلة <span aria-hidden="true">+</span></button>`}</div></div></article>`).join('')}</div></section>`;
+    const categoryCards = visibleCategories.map(category => {
+      const image = category.menuItems.find(item => item.image_url)?.image_url;
+      return `<a class="store-category-card" href="#category-${safe(category.id)}">${image ? `<img loading="lazy" decoding="async" src="${safe(image)}" alt="">` : '<span class="store-category-placeholder" aria-hidden="true">✦</span>'}<span class="store-category-shade"></span><span class="store-category-frame"></span><strong>${safe(category.name)}</strong></a>`;
     }).join('');
-    const categoryNavigation = visibleCategories.length > 1
-      ? `<nav class="store-category-nav" aria-label="أقسام قائمة الطعام">${visibleCategories.map(category => `<a href="#category-${safe(category.id)}">${safe(category.name)}</a>`).join('')}</nav>`
-      : '';
-    const safeColor = (value, fallback) => /^#[0-9a-fA-F]{6}$/.test(String(value || '')) ? value : fallback;
-    root.innerHTML = `<main class="restaurant-site theme-signature" dir="${restaurant.locale === 'en' ? 'ltr' : 'rtl'}" style="--restaurant-primary:${safeColor(restaurant.brand_primary, '#24211c')};--restaurant-accent:${safeColor(restaurant.brand_accent, '#c7a36b')}"><header class="restaurant-header">${restaurant.logo_url ? `<img src="${safe(restaurant.logo_url)}" width="64" height="64" decoding="async" alt="">` : ''}<div><h1>${safe(restaurant.name)}</h1><p>${safe(restaurant.description)}</p></div></header>${restaurant.cover_url ? `<img class="restaurant-cover" width="1100" height="413" fetchpriority="high" decoding="async" src="${safe(restaurant.cover_url)}" alt="">` : ''}<nav class="restaurant-nav"><a href="#menu">القائمة</a>${restaurant.phone ? `<a href="tel:${safe(restaurant.phone)}">اتصل بنا</a>` : ''}${restaurant.whatsapp ? `<a href="https://wa.me/${safe(restaurant.whatsapp.replace(/\D/g,''))}" target="_blank" rel="noopener">واتساب</a>` : ''}</nav><div id="menu" class="restaurant-menu">${categoryNavigation}${categorySections || '<p>قائمة الطعام قيد التجهيز.</p>'}</div><footer>Powered by Ameer Restaurants</footer><div class="store-cart-bar"><span>سلتك: <b id="storeCartCount">0</b> وجبة · <strong id="storeCartTotal">${money(0,restaurant.currency)}</strong></span><button id="storeOpenCart" type="button">عرض السلة وإكمال الطلب</button></div><section class="store-cart-modal" id="storeCartModal" hidden><div class="store-cart-card"><button type="button" id="storeCloseCart" class="store-cart-close" aria-label="إغلاق">×</button><h2>سلة الطلب</h2><div id="storeCartLines"></div><div class="store-cart-total">المجموع: <strong id="storeModalTotal"></strong></div><form id="storeCheckout"><label>الاسم<input name="customer_name" required minlength="2" maxlength="100"></label><label>رقم الهاتف<input name="customer_phone" required minlength="5" maxlength="30" type="tel"></label><label>عنوان التوصيل<textarea name="delivery_address" maxlength="500"></textarea></label><label>ملاحظات<textarea name="notes" maxlength="1000"></textarea></label><button class="store-checkout-submit" type="submit">تأكيد الطلب وإرساله عبر واتساب</button><p class="store-payment-note">الدفع نقداً عند الاستلام — لا يوجد دفع إلكتروني.</p><p id="storeCheckoutResult" role="status"></p></form><small>يُعاد احتساب الأسعار والتوفر من قاعدة بيانات المطعم عند إرسال الطلب.</small></div></section></main>`;
+    const categorySections = visibleCategories.map(category => {
+      return `<section class="store-category" id="category-${safe(category.id)}"><div class="store-section-heading"><div><h2>${safe(category.name)}</h2>${category.description ? `<p>${safe(category.description)}</p>` : ''}</div><a href="#menu-top">للأعلى ↑</a></div><div class="store-items">${category.menuItems.map(item => `<article class="store-item" data-store-search="${safe((item.name+' '+(item.description||'')+' '+category.name).toLowerCase())}">${item.image_url ? `<img loading="lazy" decoding="async" width="108" height="108" src="${safe(item.image_url)}" alt="${safe(item.name)}">` : '<div class="store-item-image-placeholder" aria-hidden="true">✦</div>'}<div class="store-item-info"><h3>${safe(item.name)}</h3>${item.description ? `<p>${safe(item.description)}</p>` : ''}<div class="store-item-action"><strong>${money(item.price_minor, item.currency)}</strong>${item.status === 'sold_out' ? '<small>نفدت الكمية</small>' : `<button class="store-add" type="button" data-add-item="${safe(item.id)}">أضف للسلة <span aria-hidden="true">+</span></button>`}</div></div></article>`).join('')}</div></section>`;
+    }).join('');
+    const coverStyle = restaurant.cover_url ? '' : 'store-hero-no-cover';
+    const phoneLink = restaurant.phone ? `<a href="tel:${safe(restaurant.phone)}"><span aria-hidden="true">☎</span> اتصال</a>` : '';
+    const whatsappLink = restaurant.whatsapp ? `<a href="https://wa.me/${safe(restaurant.whatsapp.replace(/\\D/g,''))}" target="_blank" rel="noopener"><span aria-hidden="true">◉</span> واتساب</a>` : '';
+    const addressLink = restaurant.address ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(restaurant.address)}" target="_blank" rel="noopener">الطريق إلينا</a>` : '';
+    root.innerHTML = `<main class="restaurant-site theme-olive-menu" dir="${restaurant.locale === 'en' ? 'ltr' : 'rtl'}" style="--restaurant-primary:${safeColor(restaurant.brand_primary, '#46583d')};--restaurant-accent:${safeColor(restaurant.brand_accent, '#c5a15b')}">
+      <div class="store-brand-strip" id="menu-top"><span class="store-brand-mark">A</span><span><b>AMEER</b><small>RESTAURANTS</small></span><span class="store-brand-spacer"></span><span class="store-brand-tag">مساحة رقمية تليق بمذاقك</span></div>
+      <header class="store-hero ${coverStyle}">
+        ${restaurant.cover_url ? `<img class="store-hero-image" src="${safe(restaurant.cover_url)}" width="1400" height="620" fetchpriority="high" decoding="async" alt="">` : ''}
+        <div class="store-hero-overlay"></div>
+        <div class="store-hero-actions">
+          <div class="store-hero-buttons"><button class="store-glass-btn" type="button" id="storeHeroCart" aria-label="السلة">🛒<span id="storeHeroCartCount" hidden>0</span></button><button class="store-glass-btn" type="button" id="storeSearchToggle" aria-label="بحث">⌕</button></div>
+          <span class="store-hero-pill">قائمة الطعام</span>
+        </div>
+        <div class="store-hero-copy">${restaurant.logo_url ? `<img class="store-hero-logo" src="${safe(restaurant.logo_url)}" width="70" height="70" decoding="async" alt="">` : ''}<h1>${safe(restaurant.name)}</h1><p>${safe(restaurant.description || 'اكتشفوا أشهى أطباقنا واطلبوا بسهولة')}</p><a href="#menu-categories" class="store-hero-cta">اكتشف تجربة المنيو <span aria-hidden="true">↗</span></a></div>
+      </header>
+      <div class="store-quick-actions">${phoneLink}${whatsappLink}${addressLink || '<a href="#menu-categories">تصفح القائمة</a>'}</div>
+      <div class="store-search-wrap" id="storeSearchWrap" hidden><input id="storeSearchInput" type="search" placeholder="ابحث عن وجبة أو قسم..." autocomplete="off"></div>
+      <div class="store-menu-content" id="menu">
+        <section class="store-categories-block" id="menu-categories"><div class="store-main-heading"><div><h2>قائمة الطعام</h2><span></span></div><a href="#all-menu-items">تصفح الأصناف ↓</a></div><div class="store-category-grid">${categoryCards || '<p>قائمة الطعام قيد التجهيز.</p>'}</div></section>
+        <div id="all-menu-items">${categorySections}</div>
+      </div>
+      <footer class="storefront-footer"><b>${safe(restaurant.name)}</b><span>تم إنشاء الموقع بواسطة Ameer Restaurants</span></footer>
+      <div class="store-cart-bar"><span>سلتك: <b id="storeCartCount">0</b> وجبة · <strong id="storeCartTotal">${money(0,restaurant.currency)}</strong></span><button id="storeOpenCart" type="button" disabled>عرض السلة وإكمال الطلب</button></div>
+      <section class="store-cart-modal" id="storeCartModal" hidden><div class="store-cart-card"><button type="button" id="storeCloseCart" class="store-cart-close" aria-label="إغلاق">×</button><h2>سلة الطلب</h2><div id="storeCartLines"></div><div class="store-cart-total">المجموع: <strong id="storeModalTotal"></strong></div><form id="storeCheckout"><label>الاسم<input name="customer_name" required minlength="2" maxlength="100"></label><label>رقم الهاتف<input name="customer_phone" required minlength="5" maxlength="30" type="tel"></label><label>عنوان التوصيل<textarea name="delivery_address" maxlength="500"></textarea></label><label>ملاحظات<textarea name="notes" maxlength="1000"></textarea></label><button class="store-checkout-submit" type="submit">تأكيد الطلب وإرساله عبر واتساب</button><p class="store-payment-note">الدفع نقداً عند الاستلام — لا يوجد دفع إلكتروني.</p><p id="storeCheckoutResult" role="status"></p></form><small>يُعاد احتساب الأسعار والتوفر من قاعدة بيانات المطعم عند إرسال الطلب.</small></div></section>
+    </main>`;
+
 
     const itemMap = new Map(items.map(item => [item.id, item]));
     const cart = new Map();
@@ -56,6 +81,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     function renderCart() {
       const count = [...cart.values()].reduce((sum,qty)=>sum+qty,0);
       root.querySelector('#storeCartCount').textContent = String(count);
+      const heroCount=root.querySelector('#storeHeroCartCount');heroCount.textContent=String(count);heroCount.hidden=count===0;
       root.querySelector('#storeCartTotal').textContent = money(cartTotal(),restaurant.currency);
       root.querySelector('#storeModalTotal').textContent = money(cartTotal(),restaurant.currency);
       cartLines.innerHTML = [...cart.entries()].map(([id,qty]) => {
@@ -75,6 +101,23 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       if(remove){pendingOrderKey=null;cart.delete(remove.dataset.cartRemove);renderCart();}
     });
     root.querySelector('#storeOpenCart').addEventListener('click',()=>{cartModal.hidden=false;});
+    root.querySelector('#storeHeroCart').addEventListener('click',()=>{if(cart.size)cartModal.hidden=false;else root.querySelector('#menu-categories').scrollIntoView({behavior:'smooth'});});
+    root.querySelector('#storeSearchToggle').addEventListener('click',()=>{
+      const wrap=root.querySelector('#storeSearchWrap');
+      wrap.hidden=!wrap.hidden;
+      if(!wrap.hidden) root.querySelector('#storeSearchInput').focus();
+      else { root.querySelector('#storeSearchInput').value=''; filterStoreItems(''); }
+    });
+    function filterStoreItems(value){
+      const term=String(value||'').trim().toLocaleLowerCase();
+      root.querySelectorAll('.store-item[data-store-search]').forEach(card=>{card.hidden=!!term&&!card.dataset.storeSearch.includes(term);});
+      root.querySelectorAll('.store-category').forEach(section=>{section.hidden=!!term&&!section.querySelector('.store-item:not([hidden])');});
+      root.querySelectorAll('.store-category-card').forEach(card=>{
+        const target=root.querySelector(card.getAttribute('href'));
+        card.hidden=!!term&&(!target||target.hidden);
+      });
+    }
+    root.querySelector('#storeSearchInput').addEventListener('input',event=>filterStoreItems(event.target.value));
     root.querySelector('#storeCloseCart').addEventListener('click',()=>{cartModal.hidden=true;});
     cartModal.addEventListener('click',event=>{if(event.target===cartModal)cartModal.hidden=true;});
     root.querySelector('#storeCheckout').addEventListener('input',()=>{pendingOrderKey=null;});
