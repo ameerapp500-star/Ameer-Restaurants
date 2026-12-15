@@ -129,3 +129,62 @@ test('does not delete a storage object when its database pointer changed before 
   assert.equal(calls.length, 2);
   assert.equal(calls.some(call => call.bucket === 'restaurant-assets'), false);
 });
+
+function uploadClient() {
+  const calls = [];
+  return {
+    calls,
+    functions: {
+      async invoke(name, options) {
+        calls.push({ name, options });
+        return { data: { path: `${restaurantId}/logo/123e4567-e89b-42d3-a456-426614174003.webp`, content_type: 'image/webp' }, error: null };
+      }
+    }
+  };
+}
+
+test('rejects image uploads with unsupported MIME types or mismatched file signatures', async () => {
+  const client = uploadClient();
+  await assert.rejects(
+    uploadRestaurantAsset(client, {
+      restaurantId, kind: 'logo', file: new Blob(['not an image'], { type: 'text/html' })
+    }),
+    /JPG أو PNG أو WebP/
+  );
+  await assert.rejects(
+    uploadRestaurantAsset(client, {
+      restaurantId, kind: 'logo', file: new Blob(['not png data'], { type: 'image/png' })
+    }),
+    /لا يطابق نوع الصورة/
+  );
+  assert.equal(client.calls.length, 0);
+});
+
+test('rejects empty and over-limit image uploads before invoking the processor', async () => {
+  const client = uploadClient();
+  await assert.rejects(
+    uploadRestaurantAsset(client, {
+      restaurantId, kind: 'logo', file: new Blob([], { type: 'image/png' })
+    }),
+    /حجم الصورة/
+  );
+  await assert.rejects(
+    uploadRestaurantAsset(client, {
+      restaurantId, kind: 'logo', file: new Blob([new Uint8Array(5 * 1024 * 1024 + 1)], { type: 'image/png' })
+    }),
+    /حجم الصورة/
+  );
+  assert.equal(client.calls.length, 0);
+});
+
+test('forwards a PNG with a matching signature to the authenticated image processor', async () => {
+  const client = uploadClient();
+  const pngHeader = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const path = await uploadRestaurantAsset(client, {
+    restaurantId, kind: 'logo', file: new Blob([pngHeader], { type: 'image/png' })
+  });
+  assert.equal(path, `${restaurantId}/logo/123e4567-e89b-42d3-a456-426614174003.webp`);
+  assert.equal(client.calls.length, 1);
+  assert.equal(client.calls[0].name, 'process-restaurant-image');
+  assert.equal(client.calls[0].options.body instanceof FormData, true);
+});
