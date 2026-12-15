@@ -44,6 +44,13 @@ This checklist records the security boundaries that must be verified before a pr
 - Perform browser tests for storefront rendering, dashboard roles, invitations, order-to-WhatsApp flow, and admin actions.
 - Review hosting response headers (CSP, HSTS, frame protections, content-type sniffing, referrer policy) at the deployed origin; HTML meta tags do not replace all HTTP response headers.
 
+### Auth configuration and dependency supply chain
+
+- Verify the live Supabase Auth Site URL and exact allowed redirect URLs for the production origin, `/dashboard`, and the invitation-confirmation redirect that preserves the `staff_invite` query parameter. Confirm that unapproved origins and redirect targets are rejected.
+- Verify the live email-confirmation and password-recovery templates, link expiry settings, SMTP sender/domain authentication, and delivery/return links using real test accounts. Repository source cannot prove these hosted Auth settings.
+- The current repository tree has no npm lockfile, while `package.json` uses caret dependency ranges for Vite and `@supabase/supabase-js`. Before release, pin reviewed dependency versions, generate and commit the appropriate lockfile, switch CI installation to `npm ci`, and review dependency advisories. Do not treat `npm install` without a committed lockfile as a reproducible release install.
+- Record the deployed Supabase Auth, Postgres, and Edge Runtime versions and check applicable Supabase breaking changes/security notices before production activation.
+
 ## Release gate
 
 Do not describe the platform as production-ready until the migration suite, authorization matrix, image pipeline, custom-domain routing decision, deployed Edge Function tests, and end-to-end browser tests have passed. Build/CI success alone is insufficient.
