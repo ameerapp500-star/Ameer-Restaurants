@@ -159,6 +159,13 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         pendingOrderKey ||= crypto.randomUUID();
         persistCheckout();
         const order=await submitGuestOrder(client,{restaurantSlug:slug,...details,items:orderItems,idempotencyKey:pendingOrderKey,preview});
+        // A confirmed order is complete: never carry its cart or customer details into the next order.
+        cart.clear();
+        form.reset();
+        pendingOrderKey=null;
+        savedCheckout=null;
+        try { localStorage.removeItem(checkoutStorageKey); } catch {}
+        renderCart();
         const lines=Array.isArray(order.items)&&order.items.length?order.items.map(item=>`• ${item.name} × ${item.quantity} — ${money(item.line_total_minor,order.currency || restaurant.currency)}`).join('\n'):orderItems.map(({menu_item_id,quantity})=>`• ${itemMap.get(menu_item_id)?.name || 'وجبة'} × ${quantity}`).join('\n');
         const total=money(order.total_minor ?? cartTotal(),order.currency || restaurant.currency);
         const message=[
@@ -175,7 +182,6 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         const notes=details.notes || '';
         if(notes) message.push(`ملاحظات: ${notes}`);
         message.push(`رابط الموقع: ${window.location.origin}${window.location.pathname}${window.location.search}`);
-        persistCheckout();
         const whatsapp=String(restaurant.whatsapp || '').replace(/\D/g,'');
         if(whatsapp.length>=8 && whatsapp.length<=15){
           result.textContent='تم تسجيل طلبك. جارٍ فتح واتساب لإرساله إلى المطعم…';
