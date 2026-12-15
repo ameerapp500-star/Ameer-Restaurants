@@ -71,3 +71,12 @@ Do not describe the platform as production-ready until the migration suite, auth
 - Migration `20261215360000_protect_order_updates.sql` adds a database trigger that restricts authenticated order updates to owner/manager status changes only.
 - The trigger rejects changes to tenant ownership, customer identity/contact/address/notes, currency, subtotal, delivery fee, total, creation timestamp, idempotency key, and request fingerprint. Existing database status-transition enforcement remains active.
 - Apply and test this migration on a disposable Supabase project with owner, manager, editor, unrelated user, and service-role sessions. Verify editor and unrelated-user updates fail, owner/manager status-only updates follow the lifecycle, and direct attempts to alter financial/customer/tenant fields fail.
+
+
+### Android owner APK
+
+- Verify the APK is configured with the exact production HTTPS origin and that the origin serves `/platform-admin`; do not use a guessed host.
+- Verify navigation stays on the configured host and platform-admin route. Restaurant dashboards and public storefront routes must not render inside the APK.
+- Verify no cleartext, mixed content, local file/content access, broad storage permissions, or embedded service-role credentials.
+- Build and install the APK only after the production origin and backend settings are ready; test sign-in, session persistence, logout, retry, external-link handling, and denied-origin redirects on a physical Android device.
+- The Android build workflow is manual-only and must not be run without explicit owner approval.
