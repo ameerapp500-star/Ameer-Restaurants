@@ -124,3 +124,8 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 
 - The browser order client now rejects non-string customer/order fields and non-number item quantities rather than coercing arbitrary values before submission.
 - Regression coverage includes malformed field types and confirms rejection before network invocation. Runtime tests have not yet been executed.
+
+## Public storefront request boundary
+
+- The public storefront Edge Function now requires the incoming `slug` to be a string before trimming or normalization, and enforces the database slug length/format contract.
+- Manual test-plan coverage records malformed request types and public tenant/subscription visibility checks. Runtime verification remains pending.
