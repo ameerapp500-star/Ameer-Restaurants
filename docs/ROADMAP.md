@@ -165,3 +165,9 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 - Guest order endpoint now rejects undocumented top-level request properties before restaurant lookup or privileged RPC execution.
 - Image processor now rejects invalid declared content-length values (non-finite or negative) in addition to enforcing the streamed request byte ceiling.
 - Runtime regression checks and deployment verification remain pending.
+
+
+## Subscription plan client action integrity
+
+- The owner-side subscription client now constructs an explicit allowlisted plan payload and fixes the action to `save_plan`; caller-supplied action overrides and undocumented properties are rejected before network invocation.
+- Added focused regression tests for the fixed action, rejected extra properties, and successful response handling. Test execution remains pending.
