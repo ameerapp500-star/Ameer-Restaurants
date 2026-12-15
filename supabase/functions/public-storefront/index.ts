@@ -12,6 +12,34 @@ const headers = {
 function reply(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers });
 }
+async function readBoundedBody(request: Request, maxBytes: number): Promise<string> {
+  if (!request.body) throw new Error("empty");
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel("request body too large");
+        throw new RangeError("too_large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
 
 Deno.serve(async (request: Request) => {
   if (!allowedOrigin) return reply(503, { error: "Storefront service is not configured" });
@@ -25,15 +53,16 @@ Deno.serve(async (request: Request) => {
   if (!url || !key) return reply(503, { error: "Storefront service is not configured" });
 
   const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (!Number.isFinite(declaredLength) || declaredLength < 0) return reply(400, { error: "Invalid content length" });
   if (declaredLength > 4096) return reply(413, { error: "Storefront request is too large" });
   let body: any;
   try {
-    const rawBody = await request.text();
-    if (new TextEncoder().encode(rawBody).byteLength > 4096) {
-      return reply(413, { error: "Storefront request is too large" });
-    }
+    const rawBody = await readBoundedBody(request, 4096);
     body = JSON.parse(rawBody);
-  } catch { return reply(400, { error: "Invalid request" }); }
+  } catch (error) {
+    if (error instanceof RangeError && error.message === "too_large") return reply(413, { error: "Storefront request is too large" });
+    return reply(400, { error: "Invalid request" });
+  }
   const slug = String(body?.slug || "").trim().toLowerCase();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length < 3 || slug.length > 60) {
     return reply(400, { error: "Invalid restaurant link" });
