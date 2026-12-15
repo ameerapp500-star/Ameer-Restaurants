@@ -10,5 +10,7 @@ export function validateRestaurantSlug(value) {
 }
 export function getRestaurantSlugFromPath(pathname=window.location.pathname) {
  const parts=pathname.split('/').filter(Boolean);
- return parts[0]==='r'&&parts[1]?normalizeRestaurantSlug(parts[1]):null;
+ if(parts[0]!=='r'||!parts[1]) return null;
+ try { return normalizeRestaurantSlug(decodeURIComponent(parts[1])); }
+ catch { return null; }
 }
