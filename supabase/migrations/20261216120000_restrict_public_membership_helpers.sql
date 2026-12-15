@@ -66,5 +66,7 @@ create policy "restaurant editors delete menu items"
   on public.menu_items for delete to authenticated
   using (public.has_restaurant_role(restaurant_id, array['owner','manager','editor']::public.restaurant_member_role[]));
 
-revoke all on function public.has_restaurant_role(uuid, public.restaurant_member_role[]) from anon;
-revoke all on function public.is_restaurant_member(uuid) from anon;
+-- Revoke both the global PUBLIC grant and the explicit anon grant.
+-- Keep the existing authenticated grant because RLS policies call these helpers.
+revoke all on function public.has_restaurant_role(uuid, public.restaurant_member_role[]) from public, anon;
+revoke all on function public.is_restaurant_member(uuid) from public, anon;
