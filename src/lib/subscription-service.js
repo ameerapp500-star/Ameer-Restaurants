@@ -76,6 +76,19 @@ export async function scheduleSubscriptionCancellation(client, subscriptionId) {
 }
 
 export async function recordSubscriptionPayment(client, payment) {
+  const allowedKeys = new Set(['subscription_id', 'amount_minor', 'currency', 'payment_method', 'reference', 'notes']);
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const currencies = new Set(['IQD', 'USD', 'SAR', 'AED', 'KWD', 'EUR']);
+  const methods = new Set(['cash', 'bank_transfer', 'zaincash', 'other']);
+  if (!payment || typeof payment !== 'object' || Array.isArray(payment) ||
+      Object.keys(payment).some(key => !allowedKeys.has(key)) ||
+      typeof payment.subscription_id !== 'string' || !uuid.test(payment.subscription_id) ||
+      !Number.isSafeInteger(payment.amount_minor) || payment.amount_minor <= 0 ||
+      !currencies.has(payment.currency) || !methods.has(payment.payment_method) ||
+      (payment.reference != null && (typeof payment.reference !== 'string' || payment.reference.length > 120)) ||
+      (payment.notes != null && (typeof payment.notes !== 'string' || payment.notes.length > 500))) {
+    throw new Error('بيانات الدفعة غير صالحة.');
+  }
   const { data, error } = await client.functions.invoke('platform-subscriptions', { method: 'POST', body: { action: 'record_payment', ...payment } });
   if (error) { let message = error.message || 'تعذر تسجيل الدفعة.'; try { const body = await error.context?.json?.(); if (body?.error) message = body.error; } catch {} throw new Error(message); }
   if (data?.error) throw new Error(data.error);
