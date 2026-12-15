@@ -1,0 +1,27 @@
+plugins {
+    id 'com.android.application'
+}
+
+def adminBaseUrl = (project.findProperty("ADMIN_BASE_URL") ?: "").toString().trim()
+if (adminBaseUrl) {
+    def parsed = java.net.URI.create(adminBaseUrl)
+    if (parsed.scheme != "https" || !parsed.host || parsed.userInfo || (parsed.path && parsed.path != "/") || parsed.query || parsed.fragment) {
+        throw new GradleException("ADMIN_BASE_URL must be an HTTPS origin only, without path, query or fragment.")
+    }
+}
+
+android {
+    namespace 'com.ameerrestaurants.owner'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.ameerrestaurants.owner'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'ADMIN_BASE_URL', '"' + adminBaseUrl.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    }
+
+    buildFeatures { buildConfig true }
+}
