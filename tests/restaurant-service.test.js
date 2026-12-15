@@ -210,3 +210,62 @@ test('rejects string menu prices and non-text currency before database writes', 
   }), /عملة الوجبة يجب أن تكون نصاً/);
   assert.equal(writes, 0);
 });
+
+
+test('rejects invalid restaurant currency, locale and brand types without writes', async () => {
+  const { updateRestaurant } = await import('../src/lib/restaurant-service.js');
+  for (const changes of [
+    { currency: { code: 'IQD' } },
+    { locale: 'fr' },
+    { brand_primary: 123 },
+    { brand_accent: [] }
+  ]) {
+    const client = profileClient();
+    await assert.rejects(updateRestaurant(client, 'restaurant-1', changes));
+    assert.equal(client.calls.length, 0);
+  }
+});
+
+test('rejects invalid category description, ordering and visibility types', async () => {
+  for (const category of [
+    { name: 'قسم', description: { text: 'bad' } },
+    { name: 'قسم', sort_order: '2' },
+    { name: 'قسم', sort_order: -1 },
+    { name: 'قسم', is_visible: 'false' }
+  ]) {
+    const client = categoryClient();
+    await assert.rejects(saveMenuCategory(client, 'restaurant-1', category));
+    assert.equal(client.calls.length, 0);
+  }
+});
+
+test('rejects unsupported menu item status and invalid sort order before writes', async () => {
+  const { saveMenuItem } = await import('../src/lib/restaurant-service.js');
+  for (const invalid of [{ status: 'published' }, { sort_order: -1 }, { sort_order: '3' }]) {
+    let writes = 0;
+    const client = {
+      auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
+      from() {
+        return {
+          select() { return this; },
+          eq() { return this; },
+          async single() { return { data: { currency: 'IQD' }, error: null }; },
+          insert() { writes++; return this; },
+          update() { writes++; return this; }
+        };
+      }
+    };
+    await assert.rejects(saveMenuItem(client, 'restaurant-1', {
+      category_id: 'category-1', name: 'وجبة اختبار', price_minor: 1000, ...invalid
+    }));
+    assert.equal(writes, 0);
+  }
+});
+
+test('rejects non-text domain hostnames and staff invitation emails before RPC calls', async () => {
+  const { registerRestaurantDomain, createRestaurantStaffInvitation } = await import('../src/lib/restaurant-service.js');
+  const client = categoryClient();
+  await assert.rejects(registerRestaurantDomain(client, 'restaurant-1', { hostname: 'example.com' }));
+  await assert.rejects(createRestaurantStaffInvitation(client, 'restaurant-1', 123, 'editor'));
+  assert.equal(client.calls.length, 0);
+});
