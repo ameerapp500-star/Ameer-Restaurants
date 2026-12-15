@@ -6,7 +6,7 @@ export async function submitGuestOrder(client, {
   customerPhone,
   customer_name,
   customer_phone,
-  deliveryAddress = '',
+  deliveryAddress,
   delivery_address,
   notes = '',
   items,
@@ -26,7 +26,7 @@ export async function submitGuestOrder(client, {
   const phone = rawPhone.trim();
   const address = rawAddress.trim();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error('رابط المطعم غير صالح.');
-  const requestKey = String(idempotencyKey || '').trim();
+  const requestKey = idempotencyKey.trim();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestKey)) throw new Error('معرّف الطلب غير صالح.');
   if (name.length < 2 || name.length > 100) throw new Error('اكتب اسماً صحيحاً.');
   if (!/^[+0-9().\s-]+$/.test(phone) || phone.replace(/\D/g, '').length < 5 || phone.replace(/\D/g, '').length > 20) {
@@ -58,7 +58,7 @@ export async function submitGuestOrder(client, {
       customer_name: name,
       customer_phone: phone,
       delivery_address: address.slice(0,500),
-      notes: String(notes || '').trim().slice(0,1000),
+      notes: notes.trim().slice(0,1000),
       items: normalizedItems
     }
   });
