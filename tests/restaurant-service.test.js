@@ -81,3 +81,85 @@ test('deletes only an empty category through the guarded tenant RPC', async () =
     args: { p_restaurant_id: 'restaurant-1', p_category_id: 'category-1' }
   });
 });
+
+
+function profileClient() {
+  const calls = [];
+  return {
+    calls,
+    auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
+    from(table) {
+      const query = { table, payload: null, filters: [] };
+      const chain = {
+        update(payload) { query.operation = 'update'; query.payload = payload; return chain; },
+        eq(column, value) { query.filters.push([column, value]); return chain; },
+        select() { return chain; },
+        async single() { calls.push(query); return { data: { id: 'restaurant-1', ...query.payload }, error: null }; }
+      };
+      return chain;
+    }
+  };
+}
+
+test('validates restaurant contact fields and HTTPS image URLs before database writes', async () => {
+  const { updateRestaurant } = await import('../src/lib/restaurant-service.js');
+  const invalidCases = [
+    { whatsapp: '12345' },
+    { phone: 'abc123456' },
+    { description: 'x'.repeat(1001) },
+    { address: 'x'.repeat(251) },
+    { logo_url: 'javascript:alert(1)' },
+    { cover_url: 'http://example.com/cover.png' },
+    { logo_url: 'https://user:pass@example.com/logo.png' }
+  ];
+  for (const changes of invalidCases) {
+    const client = profileClient();
+    await assert.rejects(updateRestaurant(client, 'restaurant-1', changes));
+    assert.equal(client.calls.length, 0);
+  }
+});
+
+test('normalizes valid restaurant profile fields and accepts HTTPS image URLs', async () => {
+  const { updateRestaurant } = await import('../src/lib/restaurant-service.js');
+  const client = profileClient();
+  const result = await updateRestaurant(client, 'restaurant-1', {
+    name: ' مطعم النخيل ',
+    description: '  أكلات عراقية  ',
+    phone: '+964 33 123 4567',
+    whatsapp: '+964 770 123 4567',
+    address: ' بغداد ',
+    logo_url: 'https://cdn.example.com/logo.webp'
+  });
+  assert.equal(result.name, 'مطعم النخيل');
+  assert.equal(result.description, 'أكلات عراقية');
+  assert.equal(result.phone, '+964 33 123 4567');
+  assert.equal(result.whatsapp, '+964 770 123 4567');
+  assert.equal(result.address, 'بغداد');
+  assert.equal(result.logo_url, 'https://cdn.example.com/logo.webp');
+  assert.deepEqual(client.calls[0].filters, [['id', 'restaurant-1']]);
+});
+
+test('rejects unsafe external menu image URLs before saving a menu item', async () => {
+  const { saveMenuItem } = await import('../src/lib/restaurant-service.js');
+  let writes = 0;
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
+    from(table) {
+      const chain = {
+        select() { return chain; },
+        eq() { return chain; },
+        async single() { return { data: { currency: 'IQD' }, error: null }; },
+        insert() { writes++; return chain; },
+        update() { writes++; return chain; }
+      };
+      return chain;
+    }
+  };
+  await assert.rejects(saveMenuItem(client, 'restaurant-1', {
+    category_id: 'category-1',
+    name: 'وجبة اختبار',
+    price_minor: 1000,
+    image_url: 'data:text/html,<script>alert(1)</script>'
+  }), /HTTPS/);
+  assert.equal(writes, 0);
+});
