@@ -153,3 +153,8 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 - Restaurant profile text, phone, and image URL validators now reject non-string values instead of coercing them.
 - Menu category names require text; menu item prices require safe integer minor-unit numbers; optional item currency must be text.
 - Added regression cases for invalid types and verified the changes are present in the repository. Full test execution and dashboard runtime checks remain pending.
+
+
+## Storage client identifier boundary
+
+- Browser storage helpers now require restaurant and menu-item identifiers to be UUID strings; they no longer coerce numbers, arrays, or objects into identifiers before upload/removal validation. Server-side membership and tenant checks remain authoritative.
