@@ -22,8 +22,8 @@ function optionalText(value, label, max) {
 function normalizePhone(value, label, minimumDigits, maximumDigits) {
   const clean = String(value ?? '').trim();
   if (!clean) return null;
-  if (!/^[+0-9().\\s-]+$/.test(clean)) throw new Error(`${label}: استخدم الأرقام وعلامات الهاتف فقط.`);
-  const digits = clean.replace(/\\D/g, '');
+  if (!/^[+0-9().\s-]+$/.test(clean)) throw new Error(`${label}: استخدم الأرقام وعلامات الهاتف فقط.`);
+  const digits = clean.replace(/\D/g, '');
   if (digits.length < minimumDigits || digits.length > maximumDigits) {
     throw new Error(`${label}: عدد الأرقام غير صحيح.`);
   }
