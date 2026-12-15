@@ -320,19 +320,11 @@ export async function getPublicStorefront(client, slug, { preview = false } = {}
 }
 
 const ORDER_STATUSES = new Set(['new','confirmed','preparing','ready','completed','cancelled']);
-const ORDER_STATUS_TRANSITIONS = {
-  new: new Set(['confirmed', 'cancelled']),
-  confirmed: new Set(['preparing', 'cancelled']),
-  preparing: new Set(['ready', 'cancelled']),
-  ready: new Set(['completed', 'cancelled']),
-  completed: new Set(),
-  cancelled: new Set()
-};
-
 export function isValidOrderStatusTransition(previousStatus, nextStatus) {
+  // Statuses may be corrected in either direction by an authorized restaurant manager.
   return ORDER_STATUSES.has(previousStatus) &&
     ORDER_STATUSES.has(nextStatus) &&
-    ORDER_STATUS_TRANSITIONS[previousStatus].has(nextStatus);
+    previousStatus !== nextStatus;
 }
 
 export async function listRestaurantStaff(client, restaurantId) {
