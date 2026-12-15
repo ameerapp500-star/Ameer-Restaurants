@@ -82,9 +82,9 @@ Deno.serve(async (request: Request) => {
   const idempotencyKey = String(body?.idempotency_key || "").trim();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return response(400, { error: "Invalid restaurant link" });
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) return response(400, { error: "Invalid order request key" });
-  const phoneDigits = phone.replace(/\\D/g, "");
+  const phoneDigits = phone.replace(/\D/g, "");
   if (name.length < 2 || name.length > 100 ||
-      !/^[+0-9().\\s-]+$/.test(phone) ||
+      !/^[+0-9().\s-]+$/.test(phone) ||
       phoneDigits.length < 5 || phoneDigits.length > 20) {
     return response(400, { error: "Customer details are invalid" });
   }
