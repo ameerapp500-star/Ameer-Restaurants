@@ -64,8 +64,9 @@ Deno.serve(async (request: Request) => {
     return reply(400, { error: "Invalid request" });
   }
   if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).some(key => key !== "slug") ||
       typeof body.slug !== "string") {
-    return reply(400, { error: "Restaurant link must be valid text" });
+    return reply(400, { error: "Storefront request must contain only a text restaurant link" });
   }
   const slug = body.slug.trim().toLowerCase();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length < 3 || slug.length > 60) {
