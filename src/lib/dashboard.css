@@ -69,12 +69,12 @@
 .dash-notifications{margin:16px 0;padding:16px;background:#211f1b;border:1px solid #5d4c35}.dash-notifications h3{margin:0 0 10px;color:#e7d4b5;font-size:14px}.dash-notification{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #514532}.dash-notification strong{font-size:12px;color:#e6c98f}.dash-notification p{margin:5px 0;color:#bdb3a4;font-size:11px;line-height:1.8}.dash-notification small{color:#938a7d;font-size:10px}.dash-notification button{flex:0 0 auto;border:1px solid #c7a36b;background:transparent;color:#e6c98f;padding:8px 10px;font:inherit;font-size:10px;cursor:pointer}.dash-notification.is-read{opacity:.65}@media(max-width:560px){.dash-notification{align-items:flex-start;flex-direction:column}.dash-notification button{width:100%}}
 
 /* Keep dashboard feedback visible where the user is working, even on long order lists. */
-.dash-status:empty{display:none}.dash-status:not(:empty){position:fixed;z-index:1000;left:50%;bottom:18px;transform:translateX(-50%);width:min(92vw,520px);max-width:520px;margin:0;padding:13px 16px;background:#252117;border:1px solid #c7a36b;border-radius:8px;box-shadow:0 8px 28px #0009;text-align:center;color:#f0d9ad;font-size:13px;line-height:1.6;pointer-events:none}
+
 
 
 /* Persistent viewport toast: feedback stays visible without scrolling to the page top. */
 .dash-status:empty{display:none}
-.dash-status.is-visible{position:fixed;z-index:1000;right:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(50%);width:max-content;max-width:min(92vw,560px);margin:0;padding:13px 20px;background:#2c281f;border:1px solid #c7a36b;border-radius:10px;color:#f5dfb7;font-size:13px;line-height:1.6;text-align:center;box-shadow:0 10px 35px #0009;pointer-events:none;animation:dash-toast-in .18s ease-out}
+.dash-status.is-visible{position:fixed;z-index:1000;left:50%;right:auto;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(92vw,560px);margin:0;padding:13px 20px;background:#2c281f;border:1px solid #c7a36b;border-radius:10px;color:#f5dfb7;font-size:13px;line-height:1.6;text-align:center;box-shadow:0 10px 35px #0009;pointer-events:none;animation:dash-toast-in .18s ease-out}
 .dash-status.is-visible.is-error{background:#351f1c;border-color:#d97869;color:#ffe0da}
-@keyframes dash-toast-in{from{opacity:0;transform:translate(50%,8px)}to{opacity:1;transform:translate(50%,0)}}
+@keyframes dash-toast-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){.dash-status.is-visible{animation:none}}
