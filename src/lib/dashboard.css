@@ -54,3 +54,14 @@
 .dash-menu-image strong{color:#d6b57d;font-size:12px}
 .dash-menu-image input{max-width:100%;font-size:11px}
 @media(max-width:650px){.dash-menu-list article.dash-menu-item{grid-template-columns:1fr}.dash-menu-edit{grid-template-columns:1fr}.dash-menu-edit textarea,.dash-menu-actions{grid-column:auto}}
+
+/* Restaurant category management */
+.dash-category-edit{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:9px;padding:12px;margin:0 0 14px;background:#211f1b;border:1px solid #40392e;border-radius:8px}
+.dash-category-title{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dash-category-title h4{margin:0;color:#d6b57d;font-size:12px}
+.dash-category-title small{font-size:10px;color:#aaa196}
+.dash-category-edit input:not([type=checkbox]),.dash-category-edit textarea{width:100%;min-width:0;background:#11110f;border:1px solid #51483d;padding:9px;color:#f4eee5;border-radius:7px;font:inherit;font-size:12px}
+.dash-category-edit textarea{grid-column:1/-1;min-height:48px;resize:vertical}
+.dash-category-visible{display:flex;align-items:center;gap:8px;font-size:11px;color:#c9c0b4}
+.dash-category-edit button{justify-self:start}
+@media(max-width:560px){.dash-category-edit{grid-template-columns:1fr}.dash-category-title,.dash-category-edit textarea{grid-column:auto}}
