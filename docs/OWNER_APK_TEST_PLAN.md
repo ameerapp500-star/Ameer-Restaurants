@@ -103,3 +103,11 @@ The Android source and manual workflow are committed. No Android build has been 
 - [ ] Managers/editors cannot change staff roles or remove members; owners can assign only manager/editor roles.
 - [ ] Staff capacity is enforced under concurrent invitations/acceptances and does not count an owner as a staff slot.
 - [ ] Changing manager to editor (or editor to manager) in the same restaurant does not consume another staff slot.
+
+## Restaurant image upload client validation
+
+- [ ] Reject unsupported MIME types before invoking the image processor.
+- [ ] Reject file contents whose JPEG/PNG/WebP signature does not match the declared MIME type.
+- [ ] Reject empty images and images larger than 5 MiB before network access.
+- [ ] Confirm a correctly signed supported image is forwarded as multipart form data to `process-restaurant-image`.
+- [ ] On the deployed function, verify malformed/truncated image decoding, dimensions, role authorization, upload cleanup after database compare-and-swap conflicts, and old-image cleanup failures.
