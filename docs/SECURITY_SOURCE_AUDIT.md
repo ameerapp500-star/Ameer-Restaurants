@@ -1,0 +1,77 @@
+# Security source audit — 2026-12-15
+
+## Scope
+
+This is a source review of the repository at commit
+`a48e6ef45c909bfbb181a024d946032035a7dd5c`. It is not a penetration test,
+a live Supabase assessment, or proof that migrations have been applied.
+
+Reviewed areas include the multi-tenant schema and RLS policies, subscription
+entitlement and capacity triggers, order submission, staff invitations and
+membership RPCs, private Storage policies, public storefront, image processing,
+custom-domain verification, and platform administration/subscription Edge
+Functions.
+
+## Controls observed in source
+
+- Restaurant ownership is bootstrapped from the authenticated creator and
+  protected from reassignment; the owner membership is protected and uniquely
+  constrained.
+- Staff membership writes are revoked from direct authenticated table access
+  and routed through owner-checked RPCs. Invitation tokens are stored as
+  digests, expire, are single-use, and acceptance checks the confirmed account
+  email.
+- Public storefront data is served through a dedicated Edge Function after
+  checking publication and current subscription status. Direct anonymous
+  table reads are revoked in the later migrations.
+- Guest orders are submitted through a service-role-only RPC. It recalculates
+  prices from database rows, validates item ownership/availability, applies
+  rate limiting, and uses idempotency keys and request fingerprints.
+- Restaurant media is stored in a private bucket. The image processor verifies
+  the caller token and tenant membership, bounds request size and dimensions,
+  decodes and re-encodes image data, and updates the active path with a
+  compare-and-swap check.
+- Platform administration endpoints validate the bearer token and call the
+  platform-admin membership check before using the service role.
+- Sensitive SQL functions reviewed use a fixed empty search_path and explicit
+  execution grants where appropriate.
+
+## Important release blockers / checks still required
+
+1. **Migration execution and PostgreSQL behavior:** The subscription/order
+   advisory-lock protocol and trigger behavior must be exercised against a
+   disposable PostgreSQL/Supabase environment, including concurrent order
+   insertion, cancellation/expiry, trial assignment, plan-limit edits, and
+   staff/menu capacity races.
+2. **RLS verification:** Run positive and negative tests with anon, unrelated
+   authenticated users, owner, manager, and editor accounts. Confirm cross-
+   restaurant reads/writes fail and each role's intended operations succeed.
+3. **Supabase project configuration:** Confirm the intended project, deployed
+   migration history, Edge Function deployment/configuration, JWT verification,
+   secrets, Auth Site URL/redirect allow-list, email templates, SMTP, and
+   Storage bucket state. Repository source cannot prove live settings.
+4. **Dependency reproducibility:** `package.json` uses caret ranges for Vite
+   and `@supabase/supabase-js`, while no `package-lock.json` was present in the
+   reviewed repository tree. Pin direct versions, generate and review a lock
+   file, then change CI installation to `npm ci` and run dependency advisories.
+5. **Edge Function runtime tests:** Test configured and missing Origin values,
+   unauthenticated and expired sessions, malformed/oversized bodies, DNS
+   verification failures, invalid image payloads, and service-role failures.
+6. **Production build and browser tests:** Run only after approval; validate
+   restaurant onboarding, dashboard role boundaries, storefront, ordering,
+   staff invitations, subscription management, image uploads, and domain flow.
+
+## Current status
+
+- Source review: performed for the areas listed above.
+- Repository documentation: updated to include the atomic order-entitlement
+  concurrency regression gate.
+- Live Supabase project for Ameer Restaurants: not identified in the connected
+  project list during this review; no live database was inspected.
+- Migrations applied: no.
+- GitHub Actions/build triggered: no.
+- Edge Functions deployed: no.
+- Runtime, RLS, concurrency, and production tests: not run.
+
+Do not mark the release ready until the blockers above have evidence attached
+to the release checklist.
