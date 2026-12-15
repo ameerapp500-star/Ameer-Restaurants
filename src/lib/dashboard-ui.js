@@ -354,12 +354,8 @@ export async function mountDashboard(client, root) {
       const categoryId=button.dataset.categoryDelete;
       const categoryItems=menu.items.filter(item=>item.category_id===categoryId);
       let targetId=root.querySelector('[data-category-move="'+categoryId+'"]')?.value || '';
-      if(categoryItems.length && targetId.startsWith('__new_category__:')){
-        const categoryName=targetId.slice('__new_category__:'.length);
-        const createdCategory=await saveMenuCategory(client,activeRestaurant.id,{name:categoryName,sort_order:menu.categories.length});
-        targetId=createdCategory.id;
-      }
-      if(categoryItems.length && !menu.categories.some(category=>category.id===targetId && category.id!==categoryId) && !targetId){
+      const isSuggestedTarget=targetId.startsWith('__new_category__:');
+      if(categoryItems.length && !isSuggestedTarget && !menu.categories.some(category=>category.id===targetId && category.id!==categoryId)){
         status('اختر قسماً بديلاً لنقل الوجبات إليه قبل حذف هذا القسم.');
         return;
       }
@@ -369,6 +365,12 @@ export async function mountDashboard(client, root) {
       if(!confirm(message)) return;
       button.disabled=true;
       try{
+        if(categoryItems.length && isSuggestedTarget){
+          const categoryName=targetId.slice('__new_category__:'.length);
+          let createdCategory=menu.categories.find(category=>String(category.name||'').trim().toLocaleLowerCase()===categoryName.toLocaleLowerCase());
+          if(!createdCategory) createdCategory=await saveMenuCategory(client,activeRestaurant.id,{name:categoryName,sort_order:menu.categories.length});
+          targetId=createdCategory.id;
+        }
         for(const item of categoryItems){
           await saveMenuItem(client,activeRestaurant.id,{
             id:item.id,
