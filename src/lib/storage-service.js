@@ -3,10 +3,10 @@ const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function validateAssetTarget({ restaurantId, kind, menuItemId = null }) {
-  if (!UUID.test(String(restaurantId || ''))) throw new Error('معرّف المطعم غير صالح.');
+  if (typeof restaurantId !== 'string' || !UUID.test(restaurantId)) throw new Error('معرّف المطعم غير صالح.');
   if (!['logo', 'cover', 'menu-item'].includes(kind)) throw new Error('نوع الصورة غير صالح.');
   if (kind === 'menu-item') {
-    if (!UUID.test(String(menuItemId || ''))) throw new Error('احفظ الوجبة أولاً ثم ارفع صورتها.');
+    if (typeof menuItemId !== 'string' || !UUID.test(menuItemId)) throw new Error('احفظ الوجبة أولاً ثم ارفع صورتها.');
   } else if (menuItemId != null) {
     throw new Error('لا يمكن ربط صورة الشعار أو الغلاف بوجبة.');
   }
@@ -18,7 +18,7 @@ function isOwnedAssetPath(path, restaurantId, kind, menuItemId = null) {
   if (!UUID.test(filename)) return false;
   if (kind === 'logo') return path.startsWith(`${restaurantId}/logo/`) && path.split('/').length === 3;
   if (kind === 'cover') return path.startsWith(`${restaurantId}/cover/`) && path.split('/').length === 3;
-  return kind === 'menu-item' && UUID.test(String(menuItemId || '')) &&
+  return kind === 'menu-item' && typeof menuItemId === 'string' && UUID.test(menuItemId) &&
     path.startsWith(`${restaurantId}/items/${menuItemId}/`) && path.split('/').length === 4;
 }
 
