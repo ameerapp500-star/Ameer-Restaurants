@@ -79,19 +79,12 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     const cart = new Map();
     const checkoutStorageKey = `ameer-storefront-checkout:${slug}`;
     const checkoutCompletedKey = `${checkoutStorageKey}:completed`;
-    // A completed order must never be restored from a browser's back-forward cache or saved form state.
-    let completedCheckoutOnLoad = false;
-    try {
-      completedCheckoutOnLoad = sessionStorage.getItem(checkoutCompletedKey) === '1';
-      if (completedCheckoutOnLoad) localStorage.removeItem(checkoutStorageKey);
-    } catch {}
     let savedCheckout = null;
     try { savedCheckout = JSON.parse(localStorage.getItem(checkoutStorageKey) || 'null'); } catch {}
     let pendingOrderKey = savedCheckout?.idempotencyKey || null;
     function persistCheckout() {
-      const form = root.querySelector('#storeCheckout');
-      const details = form ? Object.fromEntries(new FormData(form)) : (savedCheckout?.details || {});
-      try { localStorage.setItem(checkoutStorageKey, JSON.stringify({ cart: [...cart.entries()], details, idempotencyKey: pendingOrderKey })); } catch {}
+      // Persist the cart only. Customer details must never survive into a later visit/order.
+      try { localStorage.setItem(checkoutStorageKey, JSON.stringify({ cart: [...cart.entries()], idempotencyKey: pendingOrderKey })); } catch {}
     }
     if (Array.isArray(savedCheckout?.cart)) {
       for (const entry of savedCheckout.cart) {
@@ -146,23 +139,18 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     root.querySelector('#storeCloseCart').addEventListener('click',()=>{cartModal.hidden=true;});
     cartModal.addEventListener('click',event=>{if(event.target===cartModal)cartModal.hidden=true;});
     const checkoutForm = root.querySelector('#storeCheckout');
-    if (savedCheckout?.details && !completedCheckoutOnLoad) {
-      for (const [name, value] of Object.entries(savedCheckout.details)) {
-        const field = checkoutForm.elements.namedItem(name);
-        if (field && typeof value === 'string') field.value = value;
+    // Ignore legacy saved customer details from older versions and clear browser-restored form values.
+    checkoutForm.reset();
+    for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
+      const field = checkoutForm.elements.namedItem(fieldName);
+      if (field) {
+        field.value = '';
+        field.defaultValue = '';
       }
     }
-    if (completedCheckoutOnLoad) {
-      checkoutForm.reset();
-      for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
-        const field = checkoutForm.elements.namedItem(fieldName);
-        if (field) field.value = '';
-      }
-      try { sessionStorage.removeItem(checkoutCompletedKey); } catch {}
-      savedCheckout = null;
-      pendingOrderKey = null;
-      persistCheckout();
-    }
+    try { sessionStorage.removeItem(checkoutCompletedKey); } catch {}
+    savedCheckout = { cart: [...cart.entries()], idempotencyKey: pendingOrderKey };
+    persistCheckout();
     // Prevent Android/Chrome autofill from silently restoring the previous customer's details.
     // Fields become editable only after the customer deliberately focuses them.
     checkoutForm.querySelectorAll('input[name], textarea[name]').forEach(field => {
