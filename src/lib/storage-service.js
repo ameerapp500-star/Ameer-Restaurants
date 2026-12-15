@@ -102,5 +102,13 @@ export async function removeRestaurantAsset(client, { restaurantId, kind, menuIt
   const { data: updated, error: updateError } = await updateQuery.select('id').maybeSingle();
   if (updateError || !updated) throw new Error(updateError?.message || 'ليست لديك صلاحية حذف صورة هذا السجل.');
   const { error: removeError } = await client.storage.from('restaurant-assets').remove([data[column]]);
-  if (removeError) throw new Error(removeError.message);
+  if (removeError) {
+    // Restore the pointer when Storage deletion fails so the object remains
+    // discoverable and a later retry can clean it up safely.
+    let restoreQuery = client.from(table).update({ [column]: data[column] }).eq('id', id).is(column, null);
+    if (table === 'menu_items') restoreQuery = restoreQuery.eq('restaurant_id', restaurantId);
+    const { error: restoreError } = await restoreQuery.select('id').maybeSingle();
+    if (restoreError) throw new Error(`${removeError.message}; تعذرت استعادة رابط الصورة: ${restoreError.message}`);
+    throw new Error(removeError.message);
+  }
 }
