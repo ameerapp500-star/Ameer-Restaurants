@@ -32,8 +32,8 @@ test('rejects empty, negative, non-finite and unsafe prices', () => {
 });
 
 test('formats menu and platform prices from stored minor units', () => {
-  assert.match(formatMenuPrice(1234, 'USD'), /12[.,]34/);
-  assert.match(formatMenuPrice(1234, 'KWD'), /1[.,]234/);
+  assert.match(formatMenuPrice(1234, 'USD', 'en-US'), /12[.,]34/);
+  assert.match(formatMenuPrice(1234, 'KWD', 'en-US'), /1[.,]234/);
   assert.doesNotThrow(() => formatCurrencyAmount(1234, 'IQD'));
   assert.doesNotThrow(() => formatCurrencyAmount(1234, 'USD'));
 });
