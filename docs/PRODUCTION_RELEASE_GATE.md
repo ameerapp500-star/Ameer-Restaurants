@@ -1,0 +1,86 @@
+# Ameer Restaurants production release gate
+
+This is a release checklist, not evidence that production is configured. Do not mark a gate complete until it has been performed against the selected live project and recorded.
+
+## Product boundaries
+
+- One private Android APK belongs only to the platform owner.
+- Restaurant owners and staff use `/dashboard` in a browser.
+- Customers use `/r/:slug`, place orders through the WhatsApp handoff, and pay cash on delivery.
+- All surfaces use the same application and the same dedicated Supabase project.
+
+## Gate 1 — infrastructure approval
+
+- [ ] Owner explicitly selects the dedicated Supabase project for Ameer Restaurants.
+- [ ] Owner approves the final production HTTPS frontend origin.
+- [ ] Hosting provider is selected and SPA fallback is configured for `/`, `/dashboard`, `/platform-admin`, and `/r/:slug`.
+- [ ] No unrelated app's Supabase project, credentials, or database is reused.
+- [ ] Production environment contains only the public frontend URL and publishable/anon key; privileged keys remain server-side.
+
+## Gate 2 — database and backend activation
+
+Perform only after explicit owner approval.
+
+- [ ] Review and apply every SQL migration in timestamp order from `supabase/migrations`.
+- [ ] Configure Supabase Auth, email confirmation and exact redirect URLs.
+- [ ] Deploy `public-storefront`, `submit-order`, `process-restaurant-image`, `platform-admin`, `platform-subscriptions`, and `restaurant-domains`.
+- [ ] Configure each function's exact allowed HTTPS origin and required server-side secrets.
+- [ ] Set `PLATFORM_ADMIN_ALLOWED_ORIGIN`, `STOREFRONT_ALLOWED_ORIGIN`, `ORDER_ALLOWED_ORIGIN`, `IMAGE_PROCESSOR_ALLOWED_ORIGIN`, and `RESTAURANT_DOMAINS_ALLOWED_ORIGIN` to the intended origin where applicable.
+- [ ] Verify that no service-role key is present in frontend assets, Android source, APK configuration, or browser responses.
+
+## Gate 3 — authorization and tenant isolation
+
+- [ ] Signed-out users cannot access private dashboard or platform data.
+- [ ] Restaurant A owner/staff cannot read or modify Restaurant B data.
+- [ ] Restaurant owners cannot access platform administration, platform subscription controls, or another restaurant's records.
+- [ ] A normal restaurant account receives HTTP 403 from both platform Edge Functions.
+- [ ] Only the bootstrapped account in `private.platform_admins` can use platform administration.
+- [ ] Direct anonymous reads of tenant tables and private storage are denied.
+- [ ] Public storefront returns only published, currently entitled restaurant data and only that restaurant's visible categories/items.
+- [ ] A suspended, expired, or non-entitled restaurant cannot serve its public menu or accept orders.
+- [ ] Restaurant images are delivered through the signed URL flow and cannot be used to enumerate another tenant's private files.
+
+## Gate 4 — core restaurant workflows
+
+- [ ] Owner can register, sign in and create a restaurant.
+- [ ] Owner can edit name, logo, colors, phone/WhatsApp, address and menu content.
+- [ ] Owner can create/edit categories and items, update prices/availability and upload images.
+- [ ] Staff roles and invitations enforce the documented owner/manager/editor permissions.
+- [ ] Publishing requires a valid current subscription and the single Ameer Signature template.
+- [ ] Customer can open a published restaurant route directly, browse its menu, build a cart and submit a valid order.
+- [ ] Server recalculates all prices and snapshots the order; client-supplied prices are never trusted.
+- [ ] Duplicate idempotency key does not create a duplicate order.
+- [ ] Invalid item, unavailable item, expired subscription, invalid restaurant and rate-limited order are rejected.
+- [ ] WhatsApp handoff contains the confirmed order summary; customer payment remains cash on delivery.
+
+## Gate 5 — platform administration and subscriptions
+
+- [ ] Platform owner can view totals, latest restaurant records and audit history.
+- [ ] Suspend action blocks public storefront and new orders.
+- [ ] Restore action returns a restaurant to draft, never directly to published.
+- [ ] Plan creation/editing validates currency, interval, price and entitlements.
+- [ ] Plan limit reductions below current subscribed usage are rejected.
+- [ ] Trial assignment is atomic, limited to 1–90 days, and cannot replace a current subscription.
+- [ ] Cancellation is scheduled at period end and creates an event record.
+- [ ] Subscription expiry and entitlement checks behave correctly at period boundaries.
+
+## Gate 6 — website direct-route checks
+
+- [ ] Open `/platform-admin` in a fresh browser tab; it loads without first visiting the homepage.
+- [ ] Open `/dashboard` in a fresh browser tab; it loads without a server 404.
+- [ ] Open a real `/r/:slug` route in a fresh browser tab.
+- [ ] Refresh each route and verify it remains on the intended application screen.
+- [ ] Verify the website works on mobile viewport and Arabic RTL layout.
+
+## Gate 7 — owner APK
+
+- [ ] Verify the website admin console and authorization before building Android.
+- [ ] Build only after the owner explicitly requests it and approves the exact HTTPS origin.
+- [ ] Install the debug APK on the owner's Android phone.
+- [ ] Verify login, session persistence, logout, Back, keyboard resize, network retry and TLS rejection.
+- [ ] Verify external hosts never render inside the WebView.
+- [ ] Keep the debug artifact private; a public release needs a separately protected signing key and release build.
+
+## Current repository status
+
+The repository contains implementation code and the Android shell. The project has not been connected to a selected live Supabase project, its migrations have not been applied here, Edge Functions have not been deployed, and no website, order, APK, or phone runtime test is claimed as passed. A successful Git commit is not a production deployment.
