@@ -89,7 +89,7 @@ export async function mountPlatformAdmin(client, root) {
           <h3>منح فترة تجريبية لمطعم</h3>
           <label>المطعم<select name="restaurant_id" required>${overview.restaurants.map(r => `<option value="${r.id}">${esc(r.name)} · ${esc(r.slug)}</option>`).join('')}</select></label>
           <label>الخطة<select name="plan_id" required>${(subscriptionData?.plans || []).filter(p => p.is_active).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
-          <label>عدد الأيام<input name="days" type="number" min="1" max="90" value="14" required></label>
+          <label>عدد الأيام<input name="days" type="number" min="1" max="90" value="7" required></label>
           <button type="submit" ${!(subscriptionData?.plans || []).some(p => p.is_active) || !overview.restaurants.length ? 'disabled' : ''}>منح تجربة</button>
         </form>
         <h3>الاشتراكات الحالية</h3>
