@@ -96,3 +96,6 @@
 .dash-menu-list article.dash-menu-item{align-items:flex-start}
 .dash-menu-edit input:focus,.dash-menu-edit textarea:focus,.dash-menu-edit select:focus,.dash-category-edit input:focus,.dash-category-edit textarea:focus{outline:1px solid #c7a36b}
 @media(max-width:560px){.dash-menu-list article.dash-menu-item{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.dash-menu-image{max-width:none;width:100%}.dash-menu-actions,.dash-category-actions{align-items:stretch}.dash-menu-actions button,.dash-category-actions button{flex:1}.dash-menu-edit,.dash-category-edit{width:100%}}
+
+/* Category reassignment before safe deletion. */
+.dash-category-move{display:grid;gap:6px;min-width:min(100%,220px);color:#d4c7b4;font-size:12px}.dash-category-move select{box-sizing:border-box;width:100%;min-width:0;background:#11110f;border:1px solid #51483d;padding:10px;color:#f4eee5;font:inherit;border-radius:2px}
