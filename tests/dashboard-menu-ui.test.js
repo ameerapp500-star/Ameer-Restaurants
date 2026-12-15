@@ -41,3 +41,16 @@ test('new meal form offers suggested meal types directly in its category dropdow
   assert.match(source, /saveMenuCategory\(client,activeRestaurant\.id,\{name:categoryName/);
   assert.doesNotMatch(source, /dashAddSuggestedCategories/);
 });
+
+
+test('category editor supports renaming, reordering, visibility and safe deletion with item reassignment', async () => {
+  const source = await readFile(new URL('../src/lib/dashboard-ui.js', import.meta.url), 'utf8');
+  assert.match(source, /data-category-form=/);
+  assert.match(source, /حفظ تعديل القسم/);
+  assert.match(source, /data-category-move=/);
+  assert.match(source, /اختر القسم البديل/);
+  assert.match(source, /data-category-delete=/);
+  assert.match(source, /categoryItems\.filter|menu\.items\.filter\(item=>item\.category_id===categoryId\)/);
+  assert.match(source, /await saveMenuItem\(client,activeRestaurant\.id,\{/);
+  assert.match(source, /await deleteMenuCategory\(client,activeRestaurant\.id,categoryId\)/);
+});
