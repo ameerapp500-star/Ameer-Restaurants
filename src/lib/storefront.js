@@ -71,13 +71,21 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       </div>
       <footer class="storefront-footer"><b>${safe(restaurant.name)}</b><span>تم إنشاء الموقع بواسطة Ameer Restaurants</span></footer>
       <div class="store-cart-bar"><span>سلتك: <b id="storeCartCount">0</b> وجبة · <strong id="storeCartTotal">${money(0,restaurant.currency)}</strong></span><button id="storeOpenCart" type="button" disabled>عرض السلة وإكمال الطلب</button></div>
-      <section class="store-cart-modal" id="storeCartModal" hidden><div class="store-cart-card"><button type="button" id="storeCloseCart" class="store-cart-close" aria-label="إغلاق">×</button><h2>سلة الطلب</h2><div id="storeCartLines"></div><div class="store-cart-total">المجموع: <strong id="storeModalTotal"></strong></div><form id="storeCheckout"><label>الاسم<input name="customer_name" required minlength="2" maxlength="100"></label><label>رقم الهاتف<input name="customer_phone" required minlength="5" maxlength="30" type="tel"></label><label>عنوان التوصيل<textarea name="delivery_address" maxlength="500"></textarea></label><label>ملاحظات<textarea name="notes" maxlength="1000"></textarea></label><button class="store-checkout-submit" type="submit">تأكيد الطلب وإرساله عبر واتساب</button><p class="store-payment-note">الدفع نقداً عند الاستلام — لا يوجد دفع إلكتروني.</p><p id="storeCheckoutResult" role="status"></p></form><small>يُعاد احتساب الأسعار والتوفر من قاعدة بيانات المطعم عند إرسال الطلب.</small></div></section>
+      <section class="store-cart-modal" id="storeCartModal" hidden><div class="store-cart-card"><button type="button" id="storeCloseCart" class="store-cart-close" aria-label="إغلاق">×</button><h2>سلة الطلب</h2><div id="storeCartLines"></div><div class="store-cart-total">المجموع: <strong id="storeModalTotal"></strong></div><form id="storeCheckout" autocomplete="off"><label>الاسم<input name="customer_name" required minlength="2" maxlength="100"></label><label>رقم الهاتف<input name="customer_phone" required minlength="5" maxlength="30" type="tel"></label><label>عنوان التوصيل<textarea name="delivery_address" maxlength="500"></textarea></label><label>ملاحظات<textarea name="notes" maxlength="1000"></textarea></label><button class="store-checkout-submit" type="submit">تأكيد الطلب وإرساله عبر واتساب</button><p class="store-payment-note">الدفع نقداً عند الاستلام — لا يوجد دفع إلكتروني.</p><p id="storeCheckoutResult" role="status"></p></form><small>يُعاد احتساب الأسعار والتوفر من قاعدة بيانات المطعم عند إرسال الطلب.</small></div></section>
     </main>`;
 
 
     const itemMap = new Map(items.map(item => [item.id, item]));
     const cart = new Map();
     const checkoutStorageKey = `ameer-storefront-checkout:${slug}`;
+    const checkoutCompletedKey = `${checkoutStorageKey}:completed`;
+    // A completed order must never be restored from a browser's back-forward cache or saved form state.
+    try {
+      if (sessionStorage.getItem(checkoutCompletedKey) === '1') {
+        localStorage.removeItem(checkoutStorageKey);
+        sessionStorage.removeItem(checkoutCompletedKey);
+      }
+    } catch {}
     let savedCheckout = null;
     try { savedCheckout = JSON.parse(localStorage.getItem(checkoutStorageKey) || 'null'); } catch {}
     let pendingOrderKey = savedCheckout?.idempotencyKey || null;
@@ -146,6 +154,27 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       }
     }
     checkoutForm.addEventListener('input',()=>{pendingOrderKey=null;persistCheckout();});
+    // Returning from WhatsApp can restore the old page from BFCache; clear it again only after a confirmed order.
+    window.addEventListener('pageshow', () => {
+      let completed = false;
+      try {
+        completed = sessionStorage.getItem(checkoutCompletedKey) === '1';
+        if (completed) {
+          sessionStorage.removeItem(checkoutCompletedKey);
+          localStorage.removeItem(checkoutStorageKey);
+        }
+      } catch {}
+      if (!completed) return;
+      cart.clear();
+      form.reset();
+      for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
+        const field = form.elements.namedItem(fieldName);
+        if (field) field.value = '';
+      }
+      pendingOrderKey = null;
+      savedCheckout = null;
+      renderCart();
+    });
     root.querySelector('#storeCheckout').addEventListener('submit',async event=>{
       event.preventDefault();
       const form=event.currentTarget;
@@ -162,6 +191,10 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         // A confirmed order is complete: never carry its cart or customer details into the next order.
         cart.clear();
         form.reset();
+        for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
+          const field = form.elements.namedItem(fieldName);
+          if (field) field.value = '';
+        }
         pendingOrderKey=null;
         savedCheckout=null;
         try { localStorage.removeItem(checkoutStorageKey); } catch {}
@@ -186,6 +219,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         if(whatsapp.length>=8 && whatsapp.length<=15){
           result.textContent='تم تسجيل طلبك. جارٍ فتح واتساب لإرساله إلى المطعم…';
           const url=`https://wa.me/${whatsapp}?text=${encodeURIComponent(message.join('\n'))}`;
+          try { sessionStorage.setItem(checkoutCompletedKey, '1'); } catch {}
           window.location.assign(url);
         }else{
           result.textContent=`تم تسجيل طلبك بنجاح. رقم الطلب: ${order.order_id}. المطعم لم يضف رقم واتساب صالحاً بعد؛ تواصل معه هاتفياً.`;
