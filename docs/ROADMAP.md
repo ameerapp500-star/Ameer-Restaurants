@@ -103,3 +103,9 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 ## Guest order API type safety
 
 - The `submit-order` Edge Function now rejects non-object request bodies and non-string values for slug, customer name/phone, idempotency key, address, and notes rather than coercing arrays, objects, or numbers into text. Optional address and notes may be omitted; all other required text fields must be strings. Runtime verification remains pending.
+
+## Staff authorization verification gate
+
+- Staff invitations and membership writes are implemented through owner-checked RPCs; invitation acceptance requires a confirmed matching email and a single-use token.
+- Role changes are restricted to manager/editor, and owners cannot be demoted or removed through the staff-management RPCs.
+- Before release, verify invitation expiry/revocation/reissue, concurrent acceptance, role boundaries, direct table-write denial, and concurrent staff-capacity enforcement against a disposable Supabase project. These runtime checks have not been run.
