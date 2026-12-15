@@ -147,3 +147,9 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 - Domain verification now rejects coerced restaurant IDs, malformed JSON shapes, and unexpected request fields before checking owner membership.
 - Public storefront lookup now accepts only the documented `slug` field and rejects unexpected request properties.
 - DNS ownership verification, owner authorization, publication status, and subscription checks remain server-enforced; runtime validation is still pending.
+
+## Restaurant profile and menu input hardening
+
+- Restaurant profile text, phone, and image URL validators now reject non-string values instead of coercing them.
+- Menu category names require text; menu item prices require safe integer minor-unit numbers; optional item currency must be text.
+- Added regression cases for invalid types and verified the changes are present in the repository. Full test execution and dashboard runtime checks remain pending.
