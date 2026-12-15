@@ -159,9 +159,22 @@ Deno.serve(async (request: Request) => {
     return reply(400, { error: "Invalid image form" });
   }
 
-  const restaurantId = String(form.get("restaurant_id") || "");
-  const kind = String(form.get("kind") || "");
-  const menuItemIdValue = String(form.get("menu_item_id") || "");
+  const allowedFormFields = new Set(["restaurant_id", "kind", "menu_item_id", "file"]);
+  const entries = [...form.entries()];
+  if (entries.some(([key]) => !allowedFormFields.has(key)) ||
+      ["restaurant_id", "kind", "file"].some(key => form.getAll(key).length !== 1) ||
+      form.getAll("menu_item_id").length > 1) {
+    return reply(400, { error: "Invalid image form fields" });
+  }
+  const restaurantIdValue = form.get("restaurant_id");
+  const kindValue = form.get("kind");
+  const menuItemIdValue = form.get("menu_item_id");
+  if (typeof restaurantIdValue !== "string" || typeof kindValue !== "string" ||
+      (menuItemIdValue !== null && typeof menuItemIdValue !== "string")) {
+    return reply(400, { error: "Image target fields must be text values" });
+  }
+  const restaurantId = restaurantIdValue;
+  const kind = kindValue;
   const menuItemId = menuItemIdValue || null;
   const file = form.get("file");
   if (!UUID.test(restaurantId) || !["logo", "cover", "menu-item"].includes(kind)) {
