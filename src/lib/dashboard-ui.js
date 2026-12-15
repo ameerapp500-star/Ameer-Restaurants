@@ -228,7 +228,7 @@ export async function mountDashboard(client, root) {
       const previous = orders.find(order=>order.id===select.dataset.orderStatus)?.status;
       select.disabled = true;
       try {
-        await updateRestaurantOrderStatus(client,activeRestaurant.id,select.dataset.orderStatus,select.value);
+        await updateRestaurantOrderStatus(client,activeRestaurant.id,select.dataset.orderStatus,select.value,previous);
         orders = await listRestaurantOrders(client, activeRestaurant.id);
         root.querySelector('#dashEditorContent').innerHTML = ordersView();
         bindOrders();
