@@ -114,3 +114,8 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 
 - Added regression tests for unsupported MIME types, MIME/signature mismatches, empty and over-5-MiB files, and forwarding a valid PNG signature to the authenticated image processor.
 - These tests complement (but do not replace) the server-side decode, dimension, authorization, cleanup, and deployed-runtime checks in the release security checklist. The test suite has not been executed in this work session.
+
+## Processed image path tenant validation
+
+- The browser upload client now validates the returned WebP object path against the requested restaurant and asset folder before returning it to callers.
+- Regression tests cover cross-restaurant paths, wrong asset folders, and malformed object filenames. These tests have been added but not executed in this work session.
