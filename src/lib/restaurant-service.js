@@ -8,6 +8,15 @@ const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 function requireClient(client) {
   if (!client?.from || !client?.auth) throw new Error('اتصال قاعدة البيانات غير مهيأ بعد.');
 }
+function requireRecord(value, label) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${label}: يجب إرسال بيانات صحيحة.`);
+  }
+}
+function rejectUnknownKeys(value, allowed, label) {
+  const unknown = Object.keys(value).filter(key => !allowed.includes(key));
+  if (unknown.length) throw new Error(`${label}: توجد حقول غير مسموحة: ${unknown.join(', ')}.`);
+}
 function requireText(value, label, min = 1, max = 100) {
   if (typeof value !== 'string') throw new Error(`${label}: يجب إدخال نص صحيح.`);
   const clean = value.trim();
@@ -65,6 +74,8 @@ async function currentUser(client) {
 
 export async function createRestaurant(client, input) {
   requireClient(client);
+  requireRecord(input, 'بيانات المطعم');
+  rejectUnknownKeys(input, ['name','slug','currency','brand_primary','brand_accent','locale','description','phone','whatsapp','address'], 'بيانات المطعم');
   const user = await currentUser(client);
   const name = requireText(input.name, 'اسم المطعم', 2, 100);
   if (input.slug !== undefined && input.slug !== null && typeof input.slug !== 'string') throw new Error('رابط المطعم يجب أن يكون نصاً صحيحاً.');
@@ -117,6 +128,8 @@ export async function listMyRestaurants(client) {
 
 export async function updateRestaurant(client, restaurantId, changes) {
   requireClient(client);
+  requireRecord(changes, 'تعديلات المطعم');
+  rejectUnknownKeys(changes, ['name','description','logo_url','cover_url','brand_primary','brand_accent','currency','locale','phone','whatsapp','address'], 'تعديلات المطعم');
   await currentUser(client);
   const allowed = ['name','description','logo_url','cover_url','brand_primary','brand_accent','currency','locale','phone','whatsapp','address'];
   const update = {};
@@ -212,6 +225,8 @@ export async function listMenu(client, restaurantId) {
 
 export async function saveMenuCategory(client, restaurantId, category) {
   requireClient(client);
+  requireRecord(category, 'بيانات القسم');
+  rejectUnknownKeys(category, ['id','name','description','sort_order','is_visible'], 'بيانات القسم');
   await currentUser(client);
   if (category.description !== undefined && category.description !== null && typeof category.description !== 'string') throw new Error('وصف القسم يجب أن يكون نصاً صحيحاً.');
   if (category.sort_order !== undefined && (!Number.isSafeInteger(category.sort_order) || category.sort_order < 0)) throw new Error('ترتيب القسم غير صالح.');
@@ -231,6 +246,8 @@ export async function saveMenuCategory(client, restaurantId, category) {
 
 export async function saveMenuItem(client, restaurantId, item) {
   requireClient(client);
+  requireRecord(item, 'بيانات الوجبة');
+  rejectUnknownKeys(item, ['id','category_id','name','description','image_url','price_minor','currency','status','sort_order'], 'بيانات الوجبة');
   await currentUser(client);
   if (typeof item.price_minor !== 'number') throw new Error('السعر يجب أن يُرسل كرقم وليس كنص.');
   const price = item.price_minor;
