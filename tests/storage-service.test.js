@@ -94,3 +94,38 @@ test('restores the database image pointer when storage deletion fails', async ()
     ['logo_path', null]
   ]);
 });
+
+test('does not delete a storage object when its database pointer changed before compare-and-swap', async () => {
+  const path = `${restaurantId}/logo/123e4567-e89b-42d3-a456-426614174003.webp`;
+  const calls = [];
+  const client = {
+    from(table) {
+      const query = { table, filters: [] };
+      const chain = {
+        select(columns) { query.select = columns; return chain; },
+        update(payload) { query.operation = 'update'; query.payload = payload; return chain; },
+        eq(column, value) { query.filters.push([column, value]); return chain; },
+        is(column, value) { query.filters.push([column, value]); return chain; },
+        async maybeSingle() {
+          calls.push({ ...query });
+          if (!query.operation) return { data: { [query.select]: path }, error: null };
+          // Simulate another upload replacing the image after the initial read.
+          return { data: null, error: null };
+        }
+      };
+      return chain;
+    },
+    storage: {
+      from(bucket) {
+        return { async remove(paths) { calls.push({ bucket, paths }); return { error: null }; } };
+      }
+    }
+  };
+
+  await assert.rejects(
+    removeRestaurantAsset(client, { restaurantId, kind: 'logo' }),
+    /تغيرت الصورة أثناء الحذف/
+  );
+  assert.equal(calls.length, 2);
+  assert.equal(calls.some(call => call.bucket === 'restaurant-assets'), false);
+});
