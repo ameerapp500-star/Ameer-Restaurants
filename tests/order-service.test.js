@@ -74,6 +74,21 @@ test('rejects invalid quantities and idempotency keys', async () => {
   assert.equal(client.calls.length, 0);
 });
 
+test('rejects malformed UUID-shaped menu item identifiers before contacting the server', async () => {
+  const client = mockClient();
+  await assert.rejects(
+    submitGuestOrder(client, {
+      restaurantSlug: 'my-restaurant',
+      customerName: 'Customer',
+      customerPhone: '07700000000',
+      idempotencyKey: uuid,
+      items: [{ menu_item_id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', quantity: 1 }]
+    }),
+    /الوجبات والكميات/
+  );
+  assert.equal(client.calls.length, 0);
+});
+
 test('requires a confirmed order identifier in the server response', async () => {
   const client = { functions: { invoke: async () => ({ data: { order: {} }, error: null }) } };
   await assert.rejects(
