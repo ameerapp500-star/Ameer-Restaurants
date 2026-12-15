@@ -1,4 +1,5 @@
 const CURRENCIES = new Set(['IQD','USD','SAR','AED','KWD','EUR']);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function submitGuestOrder(client, {
   restaurantSlug,
@@ -27,7 +28,7 @@ export async function submitGuestOrder(client, {
     menu_item_id: String(item.menu_item_id || ''),
     quantity: Number(item.quantity)
   }));
-  if (normalizedItems.some(item => !/^[0-9a-f-]{36}$/i.test(item.menu_item_id) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 50)) {
+  if (normalizedItems.some(item => !UUID.test(item.menu_item_id) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 50)) {
     throw new Error('تأكد من الوجبات والكميات.');
   }
   if (new Set(normalizedItems.map(item => item.menu_item_id)).size !== normalizedItems.length) {
