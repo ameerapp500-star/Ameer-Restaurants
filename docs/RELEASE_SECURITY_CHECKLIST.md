@@ -59,3 +59,8 @@ Do not describe the platform as production-ready until the migration suite, auth
 ### Image processor orphan cleanup
 
 - If an image object is uploaded but its database pointer is not committed, verify the processor attempts to remove the unreferenced object. If the pointer commit succeeds, cleanup must not remove the active image.
+
+
+## Image upload failure cleanup
+
+- The image processor now attempts best-effort removal of the generated WebP path when Storage reports an upload error, covering ambiguous failures where the object may have persisted despite the error response.
