@@ -97,10 +97,11 @@ export async function removeRestaurantAsset(client, { restaurantId, kind, menuIt
   if (!isOwnedAssetPath(data[column], restaurantId, kind, menuItemId)) {
     throw new Error('مسار الصورة لا يطابق المطعم أو السجل المحدد؛ لم يتم حذف أي ملف.');
   }
-  let updateQuery = client.from(table).update({ [column]: null }).eq('id', id);
+  // Compare-and-swap: never clear a newer image uploaded after the read above.
+  let updateQuery = client.from(table).update({ [column]: null }).eq('id', id).eq(column, data[column]);
   if (table === 'menu_items') updateQuery = updateQuery.eq('restaurant_id', restaurantId);
   const { data: updated, error: updateError } = await updateQuery.select('id').maybeSingle();
-  if (updateError || !updated) throw new Error(updateError?.message || 'ليست لديك صلاحية حذف صورة هذا السجل.');
+  if (updateError || !updated) throw new Error(updateError?.message || 'تغيرت الصورة أثناء الحذف؛ حدّث الصفحة وحاول مرة ثانية.');
   const { error: removeError } = await client.storage.from('restaurant-assets').remove([data[column]]);
   if (removeError) {
     // Restore the pointer when Storage deletion fails so the object remains
