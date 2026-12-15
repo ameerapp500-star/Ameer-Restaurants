@@ -13,6 +13,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Run source unit tests
+        run: npm test
       - name: Build production site
         run: npm run build
       - name: Upload build output
