@@ -3,7 +3,7 @@
 ## Scope
 
 This is a source review of the repository at commit
-`d2b2c6b0219f730bef987e05d27e70018434955a`. It is not a penetration test,
+`6a77abf11cf2b2f81c02b5cd3b23790bdd3c68a6`. It is not a penetration test,
 a live Supabase assessment, or proof that migrations have been applied.
 
 Reviewed areas include the multi-tenant schema and RLS policies, subscription
@@ -24,9 +24,11 @@ Functions.
 - Public storefront data is served through a dedicated Edge Function after
   checking publication and current subscription status. Direct anonymous
   table reads are revoked in the later migrations.
-- Guest orders are submitted through a service-role-only RPC. It recalculates
-  prices from database rows, validates item ownership/availability, applies
-  rate limiting, and uses idempotency keys and request fingerprints.
+- Guest orders are submitted through the current eight-argument, service-role-only
+  RPC. It recalculates prices from database rows, validates item ownership and
+  availability, applies rate limiting, and uses idempotency keys with request
+  fingerprints. The idempotency migration explicitly drops the legacy six-argument
+  overload, avoiding an accidentally callable older submission path.
 - Restaurant media is stored in a private bucket. The image processor verifies
   the caller token and tenant membership, bounds request size and dimensions,
   decodes and re-encodes image data, and updates the active path with a
@@ -77,7 +79,7 @@ strict UUID checks and malformed cart-entry rejection), and authentication flows
 
 ## Current status
 
-- Source review: performed for the areas listed above.
+- Source review: performed for the areas listed above at the repository HEAD recorded in Scope.
 - Owner APK workflow: HTTPS-origin input validation added; workflow not run.
 - Unit tests: three test files added and wired to `npm test`; not executed.
 - Guest-order client helper now rejects null, primitive, and array cart entries
