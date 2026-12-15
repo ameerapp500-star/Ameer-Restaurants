@@ -69,7 +69,12 @@ Deno.serve(async (request: Request) => {
     if (error instanceof RangeError && error.message === "too_large") return reply(413, { error: "Domain request is too large" });
     return reply(400, { error: "Invalid request body" });
   }
-  const restaurantId = String(body?.restaurant_id || "");
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).some(key => key !== "restaurant_id") ||
+      typeof body.restaurant_id !== "string") {
+    return reply(400, { error: "Domain request fields must use their expected data types" });
+  }
+  const restaurantId = body.restaurant_id;
   if (!uuid.test(restaurantId)) return reply(400, { error: "Invalid restaurant ID" });
 
   const caller = createClient(url, anonKey, {
