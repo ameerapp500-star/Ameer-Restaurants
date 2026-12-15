@@ -30,8 +30,10 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build owner-only debug APK
+        env:
+          ADMIN_BASE_URL: ${{ inputs.admin_base_url }}
         run: |
-          gradle --no-daemon -p android :app:assembleDebug -PADMIN_BASE_URL="${{ inputs.admin_base_url }}"
+          gradle --no-daemon -p android :app:assembleDebug "-PADMIN_BASE_URL=$ADMIN_BASE_URL"
 
       - name: Upload APK for phone testing
         uses: actions/upload-artifact@v4
