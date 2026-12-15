@@ -4,3 +4,5 @@
 @media(max-width:560px){.platform-plan-form{grid-template-columns:1fr}}
 
 .platform-plan>button{justify-self:start;padding:8px 12px;background:#29251f;color:#e4c58e;border:1px solid #8b744e;border-radius:5px;font-size:11px}.platform-plan-form-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.platform-plan-form-actions button.muted{background:#34302a;color:#eee5d8}.platform-plan-form-actions button[hidden]{display:none}
+
+.platform-subscription-stats{margin:18px 0 10px}.platform-revenue-note{margin:8px 0 18px;padding:12px 14px;border:1px solid #d8d4cc;border-radius:12px;color:#68645d;font-size:.9rem;line-height:1.7}
