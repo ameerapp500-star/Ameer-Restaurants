@@ -21,7 +21,11 @@ test('a successfully recorded order clears the previous checkout before WhatsApp
 test('a completed checkout is cleared again if the browser restores the page from WhatsApp', async () => {
   const source = await readFile(new URL('../src/lib/storefront.js', import.meta.url), 'utf8');
 
-  assert.match(source, /<form id="storeCheckout" autocomplete="off">/);
+  assert.match(source, /<form id="storeCheckout" autocomplete="off" data-form-type="other">/);
+  assert.match(source, /autocomplete="new-password" data-lpignore="true"/);
+  assert.match(source, /completedCheckoutOnLoad = sessionStorage\.getItem\(checkoutCompletedKey\) === '1'/);
+  assert.match(source, /savedCheckout\?\.details && !completedCheckoutOnLoad/);
+  assert.match(source, /if \(completedCheckoutOnLoad\) \{/);
   assert.match(source, /sessionStorage\.setItem\(checkoutCompletedKey, '1'\)/);
   assert.match(source, /window\.addEventListener\('pageshow'/);
   assert.match(source, /sessionStorage\.removeItem\(checkoutCompletedKey\)/);
