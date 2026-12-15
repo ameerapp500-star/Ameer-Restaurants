@@ -99,3 +99,5 @@
 
 /* Category reassignment before safe deletion. */
 .dash-category-move{display:grid;gap:6px;min-width:min(100%,220px);color:#d4c7b4;font-size:12px}.dash-category-move select{box-sizing:border-box;width:100%;min-width:0;background:#11110f;border:1px solid #51483d;padding:10px;color:#f4eee5;font:inherit;border-radius:2px}
+
+.dash-category-delete-row{display:flex;justify-content:flex-start;margin:8px 0 16px}.dash-category-delete-row button{min-width:132px;min-height:42px}@media(max-width:560px){.dash-category-delete-row button{width:100%}}
