@@ -313,6 +313,10 @@ export async function mountDashboard(client, root) {
         if (previous) select.value = previous;
         select.disabled = false;
         status('تعذر تحديث حالة الطلب: ' + error.message);
+      } finally {
+        if (ordersPollTimer === null && activeRestaurant?.id === restaurantId && root.querySelector('#dashRefreshOrders')) {
+          ordersPollTimer = window.setInterval(() => refresh({ notify: true }), 15000);
+        }
       }
     }));
 
