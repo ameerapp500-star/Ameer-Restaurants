@@ -202,3 +202,8 @@ The Android source and manual workflow are committed. No Android build has been 
 ## Checkout compatibility regression
 
 - [ ] Guest checkout forwards `delivery_address` when the camelCase `deliveryAddress` field is omitted; verify both supported input naming styles preserve the address.
+
+
+## Restaurant publication input validation
+
+- [ ] Publish and unpublish actions accept only explicit boolean values; strings, numbers, null, objects and arrays must be rejected before database reads or writes.
