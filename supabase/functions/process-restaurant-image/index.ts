@@ -138,7 +138,11 @@ Deno.serve(async (request: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !serviceKey) return reply(503, { error: "Image processing service is not configured" });
 
-  const declaredLength = Number(request.headers.get("content-length") || 0);
+  const declaredLengthHeader = request.headers.get("content-length");
+  const declaredLength = declaredLengthHeader === null ? 0 : Number(declaredLengthHeader);
+  if (!Number.isFinite(declaredLength) || declaredLength < 0) {
+    return reply(400, { error: "Invalid content length" });
+  }
   if (declaredLength > MAX_REQUEST_BYTES) return reply(413, { error: "Image request is too large" });
 
   let rawBody: Uint8Array;
