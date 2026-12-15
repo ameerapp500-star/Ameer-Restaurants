@@ -74,3 +74,116 @@
  .store-cart-bar button{font-size:11px;padding:11px 14px}
 }
 @media(prefers-reduced-motion:reduce){.restaurant-site *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Ameer Restaurants — calm olive, cream and gold storefront refresh.
+   Scoped to restaurant pages only; no platform dashboard or landing-page styles. */
+.restaurant-site{
+  background:#f7f5ee;
+  color:#292f27;
+  --restaurant-accent:#c5a15b;
+  --store-olive:#46583d;
+  --store-olive-dark:#303e2b;
+}
+.restaurant-header{
+  background:transparent;
+  padding:clamp(24px,5vw,48px) 6% 22px;
+}
+.restaurant-header h1{color:var(--store-olive);letter-spacing:-.4px}
+.restaurant-header p{color:#77796e}
+.restaurant-header img{
+  border:2px solid #e5dcc9;
+  box-shadow:0 5px 18px #303e2b12;
+}
+.restaurant-cover{
+  width:min(calc(100% - 32px),1100px);
+  max-height:360px;
+  aspect-ratio:16/7;
+  border-radius:20px;
+  box-shadow:0 12px 34px #303e2b16;
+}
+.restaurant-nav{
+  width:min(calc(100% - 32px),1100px);
+  margin:18px auto 0;
+  padding:14px 18px;
+  justify-content:center;
+  gap:clamp(18px,4vw,34px);
+  border:1px solid #e8e3d7;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 4px 18px #303e2b08;
+}
+.restaurant-nav a{color:var(--store-olive);font-weight:700}
+.restaurant-menu{padding-top:26px}
+.store-category h2{color:var(--store-olive);font-weight:800}
+.store-category h2:after{
+  content:"";
+  display:block;
+  width:38px;
+  height:3px;
+  margin-top:9px;
+  border-radius:9px;
+  background:#c5a15b;
+}
+.store-category-nav{background:#f7f5ee}
+.store-category-nav a{
+  border-color:#e2e4d9;
+  color:#46583d;
+}
+.store-category-nav a:focus-visible{
+  outline:2px solid #46583d;
+  outline-offset:3px;
+}
+.store-item{
+  border:1px solid #e8e7de;
+  border-radius:16px;
+  background:#fff;
+  box-shadow:0 4px 16px #303e2b08;
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+.store-item img,.store-item-image-placeholder{border-radius:12px}
+.store-item-info h3{color:#30372e}
+.store-item p{color:#77796e}
+.store-item strong{color:#77602f}
+.store-add{
+  background:var(--store-olive);
+  color:#fff;
+  border-radius:999px;
+  padding:9px 14px;
+}
+.store-add:hover{background:var(--store-olive-dark)}
+.store-cart-bar{
+  background:var(--store-olive-dark);
+  border-top-color:#c5a15b;
+}
+.store-cart-bar strong{color:#e5c98d}
+.store-cart-bar button,.store-checkout-submit{
+  background:#d7b875;
+  color:#293326;
+  font-weight:800;
+}
+.store-cart-bar button:hover,.store-checkout-submit:hover{background:#e2c98f}
+.store-cart-card{border-color:#e5dcc9}
+.store-cart-card h2,.store-cart-total strong{color:var(--store-olive)}
+.store-cart-line button{border-color:#d9dfd2;color:var(--store-olive)}
+.store-cart-card input:focus,.store-cart-card textarea:focus{
+  outline:2px solid #718367;
+  outline-offset:1px;
+}
+.restaurant-site footer{color:#77796e;border-color:#e7e3d8}
+@media(hover:hover) and (min-width:701px){
+  .store-item:hover{
+    transform:translateY(-2px);
+    box-shadow:0 9px 24px #303e2b12;
+  }
+}
+@media(max-width:700px){
+  .restaurant-header{padding:22px 5% 16px}
+  .restaurant-cover{border-radius:14px;aspect-ratio:16/8}
+  .restaurant-nav{margin-top:12px;border-radius:12px}
+  .restaurant-menu{padding-top:18px}
+  .store-item{border-radius:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  .store-item{transition:none}
+}
+
