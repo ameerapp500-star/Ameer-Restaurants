@@ -133,3 +133,15 @@ test('selected template styles override the default olive storefront skin', asyn
   assert.match(styles, /\.restaurant-site\.theme-olive-menu\[data-template\] \.store-cart-bar\{/);
   assert.match(styles, /\.restaurant-site\.theme-olive-menu\[data-template="luxury"\]/);
 });
+
+
+test('order alerts poll while owners and managers use other dashboard tabs and show a new-order badge', async () => {
+  const source = await readFile(new URL('../src/lib/dashboard-ui.js', import.meta.url), 'utf8');
+  const styles = await readFile(new URL('../src/lib/dashboard.css', import.meta.url), 'utf8');
+  assert.match(source, /function startOrderAlerts\(\)/);
+  assert.match(source, /window\.setInterval\(\(\) => refreshOrderAlerts\(restaurantId\), 15000\)/);
+  assert.match(source, /data-order-alert-badge/);
+  assert.match(source, /renderOrderAlertBadge\(\)/);
+  assert.match(source, /وصل طلب جديد/);
+  assert.match(styles, /\.dash-order-alert-badge/);
+});
