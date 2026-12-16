@@ -133,3 +133,13 @@ test('selected template styles override the default olive storefront skin', asyn
   assert.match(styles, /\.restaurant-site\.theme-olive-menu\[data-template\] \.store-cart-bar\{/);
   assert.match(styles, /\.restaurant-site\.theme-olive-menu\[data-template="luxury"\]/);
 });
+
+
+test('order alert polling exposes a persistent offline warning and clears it after recovery', async () => {
+  const source = await readFile(new URL('../src/lib/dashboard-ui.js', import.meta.url), 'utf8');
+  assert.match(source, /تعذر الاتصال لتحديث الطلبات تلقائياً/);
+  assert.match(source, /orderAlertsOffline = true/);
+  assert.match(source, /const recoveredConnection = orderAlertsOffline/);
+  assert.match(source, /عاد الاتصال بالإنترنت/);
+  assert.match(source, /orderAlertsOffline = false/);
+});

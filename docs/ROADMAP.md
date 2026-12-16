@@ -27,7 +27,7 @@
 - Staff permission hardening: editors can manage menus but cannot change order status; order status updates are owner/manager-only and client updates are restricted to the status column. Order lifecycle transitions are now checked in the dashboard service and enforced again by a database trigger: new → confirmed → preparing → ready → completed, with cancellation allowed before completion; stale updates must still match the previously read status. Owner-only staff directory, role changes and access removal through restricted RPCs; direct browser writes to membership rows are revoked. Seven-day single-use invitation links, confirmed-email acceptance and invitation revocation are implemented; automatic invitation email delivery remains optional future work.
 - Security and architecture documentation.
 - Public storefront hardening: backend error strings are no longer injected into HTML, and brand colors are revalidated before CSS use.
-- Restaurant order inbox has manual refresh, a new-order count, and status changes followed by a fresh server read.
+- Restaurant order inbox has manual refresh, a new-order count, and status changes followed by a fresh server read. Owners and managers also receive dashboard alerts while using other tabs: the inbox is checked every 15 seconds, the new-order badge updates, and temporary connectivity failures remain visible until a successful retry. This is dashboard-session polling, not push notifications while the browser is closed.
 - Staff invitation hashing calls pgcrypto functions through the `extensions` schema to work with locked-down function search paths.
 
 ## Release security gate
@@ -38,7 +38,7 @@ See [RELEASE_SECURITY_CHECKLIST.md](./RELEASE_SECURITY_CHECKLIST.md) for the req
 2. Configure Auth redirects, email confirmation and frontend environment variables.
 3. Deploy the latest order Edge Function and apply the idempotent-order migration before enabling checkout; configure `ORDER_ALLOWED_ORIGIN` to the exact frontend origin (scheme + hostname, no path or trailing slash), plus `ORDER_RATE_LIMIT_SALT` and service secrets; test duplicate retries, key reuse with changed payloads, price tampering, unavailable items and rate limiting.
 4. Apply the private-storage migration, deploy `process-restaurant-image` and `public-storefront`, configure `IMAGE_PROCESSOR_ALLOWED_ORIGIN` and `STOREFRONT_ALLOWED_ORIGIN` to their exact origins, and verify normalized image uploads, signed-image delivery and cross-tenant isolation. The order and storefront functions reject requests unless the `Origin` header exactly matches the configured value; configure `PLATFORM_ADMIN_ALLOWED_ORIGIN` and `RESTAURANT_DOMAINS_ALLOWED_ORIGIN` for their respective functions. Never use `*`.
-5. Add restaurant-level order notifications after selecting a verified delivery mechanism; current order inbox uses manual refresh and does not claim real-time notifications. Optionally configure automatic invitation email delivery after selecting an email provider; staff invitation links can currently be copied and shared manually.
+5. Dashboard-session order alerts are implemented using a 15-second polling fallback while an owner/manager is signed in; this is not background push/email/SMS delivery. Optionally configure automatic invitation email delivery after selecting an email provider; staff invitation links can currently be copied and shared manually.
 6. Apply the platform-admin migration, deploy the `platform-admin` Edge Function, bootstrap the first administrator using `docs/PLATFORM_ADMIN_SECURITY.md`, and verify unauthorized access is denied.
 7. Deploy the subscription, domain-verification and storefront/order functions; apply the entitlement and domain migrations; test plan enforcement, expiry, and DNS ownership verification.
 8. Select a frontend hosting provider that supports tenant custom hostnames and managed TLS; implement hostname-to-restaurant routing, domain activation/removal, and certificate lifecycle tests. At that stage, replace the current single-origin storefront/order CORS setting with a strict dynamic allowlist resolved only from verified `restaurant_domains` records; reflect only the exact verified request origin and never use `*`. Add analytics after routing is stable. Customer order payments remain cash on delivery; do not add online checkout.
@@ -59,7 +59,7 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 
 ## Storefront template enforcement
 
-- The storefront offers one template only: Ameer Signature. Migration `20261215220000_enforce_signature_template.sql` also normalizes legacy rows and enforces `template = 'signature'` at the database layer.
+- The current deployed schema and source now support eight selectable templates (Signature, Minimal, Vibrant, Modern, Classic, Luxury, Rustic, Fresh), each sharing the same tenant-safe menu/cart/checkout behavior. The earlier single-template enforcement migration was superseded by the later template-library migration; verify the complete migration chain on a disposable project before production.
 
 
 ## Custom-domain launch gate

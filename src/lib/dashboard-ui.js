@@ -50,6 +50,7 @@ export async function mountDashboard(client, root) {
   let ordersPollInFlight = false;
   let orderAlertTimer = null;
   let orderAlertInFlight = false;
+  let orderAlertsOffline = false;
   let ordersRefreshSequence = 0;
   let orderSnapshotRestaurantId = null;
   let orderStatusSnapshot = new Map();
@@ -352,17 +353,22 @@ export async function mountDashboard(client, root) {
         return;
       }
       const changes = diffOrderUpdates(orderStatusSnapshot, latest);
+      const recoveredConnection = orderAlertsOffline;
+      orderAlertsOffline = false;
       orders = latest;
       orderStatusSnapshot = changes.snapshot;
       renderOrderAlertBadge();
       if (changes.updates.length) {
         const newCount = changes.updates.filter(change => change.type === 'new').length;
         const statusCount = changes.updates.filter(change => change.type === 'status').length;
-        status(newCount && !statusCount ? (newCount === 1 ? 'وصل طلب جديد — افتح تبويب الطلبات للتفاصيل.' : 'وصلت ' + newCount + ' طلبات جديدة — افتح تبويب الطلبات للتفاصيل.') : 'وصل تحديث جديد على حالة أحد الطلبات.');
+        const message = newCount && !statusCount ? (newCount === 1 ? 'وصل طلب جديد — افتح تبويب الطلبات للتفاصيل.' : 'وصلت ' + newCount + ' طلبات جديدة — افتح تبويب الطلبات للتفاصيل.') : 'وصل تحديث جديد على حالة أحد الطلبات.';
+        status(recoveredConnection ? 'عاد الاتصال بالإنترنت. ' + message : message);
+      } else if (recoveredConnection) {
+        status('عاد الاتصال بالإنترنت، وتحديث الطلبات يعمل الآن.');
       }
     } catch (error) {
-      // Keep the dashboard usable during a temporary network outage; manual refresh
-      // in the orders tab reports the actionable error to the owner.
+      if (!orderAlertsOffline) status('تعذر الاتصال لتحديث الطلبات تلقائياً. تحقق من الإنترنت؛ ستتم إعادة المحاولة تلقائياً.', { duration: 0 });
+      orderAlertsOffline = true;
     } finally {
       orderAlertInFlight = false;
     }
@@ -614,7 +620,7 @@ export async function mountDashboard(client, root) {
   async function loadRestaurants(){restaurants=await listMyRestaurants(client);if(activeRestaurant){activeRestaurant=restaurants.find(r=>r.id===activeRestaurant.id)||null;if(!activeRestaurant)activeRole=null;}}
   async function loadSubscriptionStatus(){subscriptionStatus=null;if(!activeRestaurant)return;const {data,error}=await client.rpc('my_restaurant_subscription_status');if(error)throw error;subscriptionStatus=(data||[]).find(row=>row.restaurant_id===activeRestaurant.id)||null;}
   async function loadSubscriptionNotifications(){subscriptionNotifications=[];if(!activeRestaurant)return;const {data,error}=await client.from('subscription_notifications').select('id,notification_type,title,message,period_end,read_at,created_at').eq('restaurant_id',activeRestaurant.id).order('created_at',{ascending:false}).limit(10);if(error)throw error;subscriptionNotifications=data||[];}
-  async function selectRestaurant(id){try{stopOrderAlerts();stopOrdersPolling();orders=[];orderSnapshotRestaurantId=null;orderStatusSnapshot=new Map();activeRestaurant=restaurants.find(r=>r.id===id)||null;activeRole=null;staffInviteLink='';if(activeRestaurant){activeRole=await getMyRestaurantRole(client,activeRestaurant.id);if(!['owner','manager','editor'].includes(activeRole))throw new Error('حسابك لا يملك عضوية فعّالة في هذا المطعم.');menu=await listMenu(client,activeRestaurant.id);await loadSubscriptionStatus();await loadSubscriptionNotifications();}workspace();}catch(error){status(error.message);}}
+  async function selectRestaurant(id){try{stopOrderAlerts();stopOrdersPolling();orders=[];orderSnapshotRestaurantId=null;orderStatusSnapshot=new Map();orderAlertsOffline=false;activeRestaurant=restaurants.find(r=>r.id===id)||null;activeRole=null;staffInviteLink='';if(activeRestaurant){activeRole=await getMyRestaurantRole(client,activeRestaurant.id);if(!['owner','manager','editor'].includes(activeRole))throw new Error('حسابك لا يملك عضوية فعّالة في هذا المطعم.');menu=await listMenu(client,activeRestaurant.id);await loadSubscriptionStatus();await loadSubscriptionNotifications();}workspace();}catch(error){status(error.message);}}
   async function render(){let renderNotice='';try{user=await getCurrentUser(client);if(!user){authView();return;}if(passwordRecoveryRequested){passwordRecoveryView();return;}await loadRestaurants();if(pendingStaffInviteToken){const accepted=await acceptRestaurantStaffInvitation(client,pendingStaffInviteToken);pendingStaffInviteToken=null;onboardingRequested=false;await loadRestaurants();activeRestaurant=restaurants.find(r=>r.id===accepted.restaurant_id)||null;renderNotice='تم قبول الدعوة وإضافة حسابك إلى المطعم.';}if(onboardingRequested&&!restaurants.length){workspace();createForm();return;}if(onboardingRequested&&restaurants.length){onboardingRequested=false;}if(activeRestaurant){activeRole=await getMyRestaurantRole(client,activeRestaurant.id);if(!['owner','manager','editor'].includes(activeRole))throw new Error('حسابك لا يملك عضوية فعّالة في هذا المطعم.');menu=await listMenu(client,activeRestaurant.id);await loadSubscriptionStatus();await loadSubscriptionNotifications();}workspace();if(renderNotice)status(renderNotice);}catch(e){shell('<section class="dash-empty"><h2>تعذر تحميل لوحة التحكم</h2><p>'+esc(e.message)+'</p><button id="dashRetry" class="dash-primary">إعادة المحاولة</button></section>');root.querySelector('#dashRetry')?.addEventListener('click',render);}}
   client.auth.onAuthStateChange((event, session) => {
     if (event !== 'PASSWORD_RECOVERY') return;
