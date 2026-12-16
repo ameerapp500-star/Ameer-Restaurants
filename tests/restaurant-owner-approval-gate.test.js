@@ -49,7 +49,7 @@ test('platform admin reviews applications through the protected Edge Function', 
   assert.match(adminUi,/data-reject-application/);
 });
 test('reviews record reviewer and timestamp and reject non-pending requests', () => {
-  assert.match(migration,/if p_action is null or p_action not in \\('approve','reject'\\)/i);
+  assert.match(migration,/if p_action is null or p_action not in \('approve','reject'\)/i);
   assert.match(migration,/reviewed_by\s*=\s*p_actor_user_id/);
   assert.match(migration,/reviewed_at\s*=\s*now\(\)/);
   assert.match(migration,/Only pending applications can be reviewed/);
