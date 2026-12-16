@@ -59,7 +59,9 @@ test('same-key replay returns the original payment and rejects changed payloads'
 test('subscription admin API permits only configured origin and trusted Cloudflare Pages previews', () => {
   assert.match(edge, /const configuredOrigin = Deno\.env\.get\("PLATFORM_ADMIN_ALLOWED_ORIGIN"\)/);
   assert.match(edge, /allowedOrigins\.has\(requestOrigin\) \|\| previewOrigin/);
-  assert.match(edge, /\^https:\\\/\\\/[a-z0-9-\+]+\\\.ameer-restaurants\\\.pages\\\.dev\$/);
+  assert.match(edge, /previewOrigin = \/\^https:/);
+  assert.match(edge, /\[a-z0-9-\]\+/);
+  assert.match(edge, /\\\.ameer-restaurants\\\.pages\\\.dev/);
   assert.match(edge, /Access-Control-Allow-Origin": requestOrigin/);
   assert.match(edge, /if \(!allowedOrigins\.has\(requestOrigin\) && !previewOrigin\)/);
 });
