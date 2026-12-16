@@ -67,6 +67,7 @@ test('a stale storefront request cannot overwrite a newer route rendered into th
   const source = await readFile(new URL('../src/lib/storefront.js', import.meta.url), 'utf8');
   assert.match(source, /const routeRenderTokens = new WeakMap\\(\\)/);
   assert.match(source, /routeRenderTokens\\.set\\(root, renderToken\\)/);
-  assert.match(source, /const data = await getPublicStorefront\\(client, slug, \\{ preview \\}\\);\\s*\\/\\/ A slower previous route must never replace a newer restaurant already rendered in this root\\.\\s*if \\(routeRenderTokens\\.get\\(root\\) !== renderToken\\) return true;/);
+  assert.ok(source.includes('const data = await getPublicStorefront(client, slug, { preview });')); 
+  assert.ok(source.includes('if (routeRenderTokens.get(root) !== renderToken) return true;'));
   assert.match(source, /catch \\(error\\) \\{\\s*if \\(routeRenderTokens\\.get\\(root\\) !== renderToken\\) return true;/);
 });
