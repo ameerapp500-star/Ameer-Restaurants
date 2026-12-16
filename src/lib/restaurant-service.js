@@ -110,21 +110,57 @@ export async function createRestaurant(client, input) {
   const brandAccent = input.brand_accent ?? '#c7a36b';
   if (!HEX_COLOR.test(brandPrimary) || !HEX_COLOR.test(brandAccent)) throw new Error('لون الهوية غير صالح.');
   if (input.locale !== undefined && !['ar', 'en'].includes(input.locale)) throw new Error('لغة المطعم غير مدعومة.');
-  return unwrap(await client.from('restaurants').insert({
-    owner_user_id: user.id,
-    name,
-    slug: slugCheck.slug,
-    description: optionalText(input.description, 'وصف المطعم', 1000) || '',
-    template,
-    currency,
-    locale: input.locale ?? 'ar',
-    brand_primary: brandPrimary,
-    brand_accent: brandAccent,
-    phone: normalizePhone(input.phone, 'رقم الهاتف', 5, 20),
-    whatsapp: normalizePhone(input.whatsapp, 'رقم واتساب', 8, 15),
-    address: optionalText(input.address, 'عنوان المطعم', 250),
-    status: 'draft'
-  }).select('*').single());
+  const result = unwrap(await client.rpc('create_restaurant_from_approved_application', {
+    p_name: name,
+    p_slug: slugCheck.slug,
+    p_description: optionalText(input.description, 'وصف المطعم', 1000) || '',
+    p_currency: currency,
+    p_brand_primary: brandPrimary,
+    p_brand_accent: brandAccent,
+    p_locale: input.locale ?? 'ar',
+    p_phone: normalizePhone(input.phone, 'رقم الهاتف', 5, 20),
+    p_whatsapp: normalizePhone(input.whatsapp, 'رقم واتساب', 8, 15),
+    p_address: optionalText(input.address, 'عنوان المطعم', 250)
+  }));
+  return result;
+
+}
+
+export async function getMyRestaurantApplication(client) {
+  requireClient(client);
+  const user = await currentUser(client);
+  return unwrap(await client.from('restaurant_applications')
+    .select('id,business_name,business_type,city,address,phone,evidence_url,proof_notes,status,review_note,reviewed_at,created_at')
+    .eq('owner_user_id', user.id)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle());
+}
+
+export async function submitRestaurantApplication(client, input) {
+  requireClient(client);
+  requireRecord(input, 'طلب إثبات المطعم');
+  rejectUnknownKeys(input, ['business_name','business_type','city','address','phone','evidence_url','proof_notes'], 'طلب إثبات المطعم');
+  await currentUser(client);
+  const businessName = requireText(input.business_name, 'اسم المطعم', 2, 100);
+  const businessType = requireText(input.business_type, 'نوع النشاط', 2, 80);
+  const city = requireText(input.city, 'المدينة', 2, 100);
+  const address = requireText(input.address, 'عنوان المطعم', 5, 250);
+  const phone = normalizePhone(input.phone, 'رقم الهاتف', 5, 20);
+  if (!phone) throw new Error('رقم هاتف المطعم مطلوب للتحقق.');
+  const evidenceUrl = optionalText(input.evidence_url, 'رابط الإثبات', 2048);
+  if (evidenceUrl) {
+    let parsed;
+    try { parsed = new URL(evidenceUrl); } catch { throw new Error('رابط الإثبات غير صالح.'); }
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw new Error('رابط الإثبات يجب أن يكون HTTPS آمناً.');
+  }
+  const proofNotes = requireText(input.proof_notes, 'تفاصيل إثبات النشاط', 10, 1000);
+  const { data, error } = await client.rpc('submit_restaurant_application', {
+    p_business_name: businessName, p_business_type: businessType, p_city: city,
+    p_address: address, p_phone: phone, p_evidence_url: evidenceUrl, p_proof_notes: proofNotes
+  });
+  if (error) throw new Error(error.message || 'تعذر إرسال طلب المراجعة.');
+  return data;
 }
 
 export async function getMyRestaurantRole(client, restaurantId) {
