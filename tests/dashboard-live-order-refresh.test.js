@@ -33,3 +33,15 @@ test('switching restaurant alert polling clears the previous offline state', () 
   const end = source.indexOf('function bindOrders', start);
   assert.match(source.slice(start, end), /const restaurantId = activeRestaurant\.id;\s*orderAlertsOffline = false;/);
 });
+
+
+test('dashboard mobile controls meet comfortable touch sizing and prevent small-input zoom', () => {
+  const css = source.replace("import './dashboard.css';", '');
+  assert.ok(css.length >= 0);
+  return readFile(new URL('../src/lib/dashboard.css', import.meta.url), 'utf8').then(styles => {
+    assert.match(styles, /@media\(max-width:560px\)[\s\S]*?\.dash-tabs button\{min-height:44px/);
+    assert.match(styles, /\.dash-order select\{width:100%;min-height:44px;font-size:16px\}/);
+    assert.match(styles, /\.dash-auth input,[\s\S]*?font-size:16px/);
+    assert.match(styles, /\.dash-primary,.dash-quiet,.dash-link\{min-height:44px\}/);
+  });
+});

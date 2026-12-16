@@ -162,3 +162,14 @@
 .dash-template-preview-link:hover{background:#3d4630}
 .dash-template-option:has(input:checked) b{color:#3d4630}
 .dash-template-option input:disabled{opacity:.55}
+
+@media(max-width:560px){
+  .dash-tabs button{min-height:44px;padding:12px 14px}
+  .dash-order label{align-items:stretch;flex-direction:column;gap:8px}
+  .dash-order select{width:100%;min-height:44px;font-size:16px}
+  .dash-staff-row select{min-height:44px;max-width:100%}
+  .dash-primary,.dash-quiet,.dash-link{min-height:44px}
+  .dash-auth input,.dash-form-grid input,.dash-form-grid textarea,.dash-form-grid select,.dash-domain input{font-size:16px}
+  .dash-order{padding:13px}
+  .dash-order-head small{width:100%;margin-right:0}
+}
