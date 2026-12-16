@@ -6,15 +6,16 @@ async function storefrontSource() {
   return readFile(new URL('../src/lib/storefront.js', import.meta.url), 'utf8');
 }
 
-test('a successfully recorded order keeps the editable cart and checkout details before WhatsApp handoff', async () => {
+test('a successfully recorded order clears the cart while preserving customer details before WhatsApp handoff', async () => {
   const source = await storefrontSource();
   const submitAt = source.indexOf('const order=await submitGuestOrder(');
-  const persistAt = source.indexOf('persistCheckout();', submitAt);
+  const clearAt = source.indexOf('cart.clear()', submitAt);
+  const persistAt = source.indexOf('persistCheckout();', clearAt);
   const whatsappAt = source.indexOf('window.location.assign(url)', submitAt);
-  assert.ok(submitAt >= 0 && persistAt > submitAt && whatsappAt > persistAt);
-  assert.ok(!source.slice(submitAt, whatsappAt).includes('cart.clear()'));
-  assert.ok(!source.slice(submitAt, whatsappAt).includes('removeItem(checkoutStorageKey)'));
-  assert.ok(source.slice(submitAt, whatsappAt).includes('hasSubmittedOrder = true'));
+  assert.ok(submitAt >= 0 && clearAt > submitAt && persistAt > clearAt && whatsappAt > persistAt);
+  assert.ok(!source.slice(submitAt, whatsappAt).includes('checkoutForm.reset()'));
+  assert.ok(source.slice(submitAt, whatsappAt).includes('customerDetails'));
+  assert.ok(source.slice(submitAt, whatsappAt).includes('hasSubmittedOrder = false'));
 });
 
 test('checkout persistence stores cart, retry key, customer details and submitted-order state', async () => {
