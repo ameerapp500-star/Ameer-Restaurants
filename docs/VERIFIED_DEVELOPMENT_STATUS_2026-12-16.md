@@ -98,3 +98,19 @@ Keep all ongoing work on `storefront-olive-refresh`. Do not merge to `main`, dep
 - GitHub Actions push run `49793398774` for commit `01f44dc175662ce655c8fb6e10e52b431411aba6` completed successfully: `npm audit` found 0 vulnerabilities, 202/202 tests passed, and production build succeeded.
 - Vercel status for that commit is `failure` with target indicating `build-rate-limit`; this is an account/build quota restriction, not a GitHub CI failure. No new preview deployment is confirmed.
 - No hosted Edge Function was deployed and no database migration was applied during this review.
+
+
+## Re-verified live snapshot — 2026-12-16 (latest handoff)
+
+- Confirmed the exact development branch head is `d2bc2d7f4eedc748904123ba30e4eb3f147ee96b`; comparing this SHA with `storefront-olive-refresh` returns identical (0 ahead / 0 behind).
+- Confirmed `main` remains the common base at `60d3bc7cc57d4e485bb9a3f6969edb1ba7c31992`; development is ahead by 177 commits and 0 behind.
+- PR #1 is still open, unmerged, and Draft; base `main`, head `storefront-olive-refresh`, head SHA matches the verified development head.
+- Push workflow run [49793740814](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49793740814) and PR workflow run [49793751930](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49793751930) both completed successfully. The verify job completed dependency installation, high/critical npm audit, automated tests, and Vite production build. This run metadata does not expose the exact test count.
+- The Vercel status context on the exact development head is `failure`, with target URL indicating `build-rate-limit`. Treat this as a hosting quota blocker; no successful current preview deployment is confirmed.
+- Supabase project `pmfjecfmmhdoqkrfchng` is `ACTIVE_HEALTHY`. All six expected Edge Functions are ACTIVE at the previously recorded versions: image v5, subscriptions v6, submit-order v8, platform-admin v5, public-storefront v8, domains v5.
+- Live migration history ends at `20261216102426_enable_storefront_template_library`; `20261216150000_idempotent_subscription_payment_recording` is not applied. Live `private.subscription_payments` has no `idempotency_key` column. Existing payment rows: 0. Do not accept manual subscription payments until the matching migration and Edge Function are deployed together under explicit owner approval.
+- Read-only live counts: 1 restaurant, 9 orders, 1 subscription, 0 subscription payment records, and 0 staff invitations. The only restaurant `ameer-test` remains `draft` (not published), with template `fresh`. Do not delete or modify its data.
+- RLS is enabled on every table in the exposed `public` schema. The private staff-invitation and order-rate-limit tables do not have RLS, but they are in the non-exposed `private` schema; their grants and all call paths still require separate review. Private payment/subscription tables have RLS enabled.
+- Supabase security checks report the leaked-password protection warning (deferred until budget permits) and 13 authenticated-executable SECURITY DEFINER functions. The live privilege matrix shows no anonymous execution on those functions; reviewed staff/domain/order/admin functions enforce their own actor/role checks, while several privileged platform RPCs are service-role-only. Do not blindly revoke authenticated execution because RLS policies depend on the membership helper functions. Continue function-by-function review and keep the advisor finding visible until resolved or documented.
+- The earlier statement that Vercel status was successful applies only to an older commit and is superseded by the current build-rate-limit failure above.
+- No live SQL, migration, Edge Function, Vercel deployment, restaurant publication, merge, or data mutation was performed in this review.
