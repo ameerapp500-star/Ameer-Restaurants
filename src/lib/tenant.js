@@ -9,7 +9,7 @@ export function validateRestaurantSlug(value) {
  return {valid:true,slug,reason:''};
 }
 export function getRestaurantSlugFromPath(pathname=window.location.pathname) {
- if (typeof pathname !== 'string' || pathname.startsWith('//') || pathname.includes('//') || pathname.includes('\\')) return null;
+ if (typeof pathname !== 'string' || !pathname.startsWith('/') || pathname.startsWith('//') || pathname.includes('//') || pathname.includes('\\')) return null;
  const parts=pathname.split('/').filter(Boolean);
  if(parts.length!==2 || parts[0]!=='r' || !parts[1]) return null;
  try {
