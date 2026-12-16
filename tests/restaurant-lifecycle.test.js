@@ -9,6 +9,10 @@ function createClient({ visibleCategories = [], availableItems = 0 } = {}) {
   return {
     calls,
     auth: { getUser: async () => ({ data: { user }, error: null }) },
+    async rpc(name, payload) {
+      calls.push({ table: 'rpc', operation: name, payload, filters: [] });
+      return { data: { id: '123e4567-e89b-42d3-a456-426614174010', owner_user_id: user.id, name: payload.p_name, status: 'draft', currency: payload.p_currency, locale: payload.p_locale, template: 'signature' }, error: null };
+    },
     from(table) {
       const query = { table, operation: null, payload: null, filters: [] };
       const chain = {
@@ -51,7 +55,10 @@ test('new restaurants are always created as private drafts with safe defaults an
   assert.equal(restaurant.locale, 'ar');
   assert.equal(restaurant.template, 'signature');
   assert.equal(client.calls.length, 1);
-  assert.equal(client.calls[0].operation, 'insert');
+  assert.equal(client.calls[0].table, 'rpc');
+  assert.equal(client.calls[0].operation, 'create_restaurant_from_approved_application');
+  assert.equal(client.calls[0].payload.p_name, 'مطعم النخيل');
+  assert.equal(client.calls[0].payload.p_slug, 'nakheel');
 });
 
 test('invalid restaurant currency is rejected before creating any database record', async () => {
