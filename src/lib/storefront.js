@@ -170,7 +170,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       const tokens=text.split(/\s+/).filter(Boolean);
       if(tokens.some(token=>token.includes(word)||word.includes(token)))return true;
       if(word.length<4)return false;
-      return tokens.some(token=>editDistance(word,token)<=(word.length>=7?4:word.length>=6?3:word.length>=5?2:1));
+      return tokens.some(token=>editDistance(word,token)<=(word.length>=6?4:word.length>=5?2:1));
     }
     function filterStoreItems(value){
       const raw=String(value||'').trim();
