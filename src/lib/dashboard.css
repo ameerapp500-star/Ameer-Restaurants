@@ -183,3 +183,15 @@
 .dash-application-rejection{padding:10px;background:#fff1ef;border:1px solid #f0d1ca;border-radius:8px;color:#8d392e!important}
 .dash-application-form{margin-top:18px}.dash-application-notes{grid-column:1/-1}
 @media(max-width:600px){.dash-application{padding:18px}.dash-application dl{grid-template-columns:1fr;gap:4px}.dash-application-notes{grid-column:auto}}
+
+/* Owner order correction controls */
+.dash-order-editor{margin:14px 0;padding:14px;background:#191815;border:1px solid #66563d;border-radius:9px}
+.dash-order-editor[hidden]{display:none}
+.dash-order-editor-rows{display:grid;gap:9px}
+.dash-order-edit-row{display:grid;grid-template-columns:minmax(0,1fr) 82px auto;gap:8px;align-items:center}
+.dash-order-edit-row select,.dash-order-edit-row input{box-sizing:border-box;width:100%;min-width:0;background:#11110f;border:1px solid #51483d;padding:10px;color:#f4eee5;border-radius:5px;font:inherit;font-size:12px}
+.dash-order-editor-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.dash-order-editor small{display:block;margin-top:10px;color:#aaa196;font-size:10px}
+.dash-order-editor .dash-danger{border:1px solid #754b43;background:transparent;color:#e6a69a;padding:9px 10px;border-radius:6px}
+.dash-order-whatsapp{display:inline-flex;margin:10px 0 0;padding:9px 12px;border:1px solid #557b59;border-radius:7px;color:#c5e3c6;text-decoration:none;font-size:11px}
+@media(max-width:560px){.dash-order-edit-row{grid-template-columns:minmax(0,1fr) 68px}.dash-order-edit-row .dash-danger{grid-column:1/-1}.dash-order-editor-actions>*{flex:1}.dash-order-editor-actions button{min-height:44px}}
