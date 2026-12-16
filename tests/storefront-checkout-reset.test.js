@@ -14,7 +14,7 @@ test('a successfully recorded order clears the cart while preserving customer de
   const whatsappAt = source.indexOf('window.location.assign(url)', submitAt);
   assert.ok(submitAt >= 0 && clearAt > submitAt && persistAt > clearAt && whatsappAt > persistAt);
   assert.ok(!source.slice(submitAt, whatsappAt).includes('checkoutForm.reset()'));
-  assert.ok(source.slice(submitAt, whatsappAt).includes('customerDetails'));
+  assert.ok(source.slice(submitAt, whatsappAt).includes('const details=Object.fromEntries(new FormData(form))'));
   assert.ok(source.slice(submitAt, whatsappAt).includes('hasSubmittedOrder = false'));
 });
 
