@@ -9,7 +9,9 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;',
 const money = formatMenuPrice;
 const currencyDigits = currencyFractionDigits;
 const suggestedMealTypes = ['أكلات شرقية','أكلات غربية','مندي ومظبي','مشويات','مقبلات','وجبات سريعة','برغر','بيتزا','شاورما','معجنات وفطائر','سلطات','شوربات','حلويات','كيك','عصائر طبيعية','مشروبات باردة','قهوة وبارستا','مشروبات ساخنة','وجبات أطفال'];
-const categoryOptions = (categories, selectedId = '', excludeId = '') => `${categories.filter(category=>category.id!==excludeId).map(category=>`<option value="${category.id}" ${category.id===selectedId?'selected':''}>${esc(category.name)}</option>`).join('')}<optgroup label="أنواع إضافية">${suggestedMealTypes.filter(name=>!categories.some(category=>String(category.name||'').trim().toLocaleLowerCase()===name.toLocaleLowerCase())).map(name=>`<option value="__new_category__:${esc(name)}">${esc(name)}</option>`).join('')}</optgroup>`;
+const categoryNameKey = name => String(name || '').normalize('NFKC').replace(/[\u0640\u064B-\u065F\u0670]/g,'').replace(/\s+/g,' ').trim().toLocaleLowerCase();
+const findDuplicateCategory = (categories, name, excludeId = '') => categories.find(category=>category.id!==excludeId && categoryNameKey(category.name)===categoryNameKey(name));
+const categoryOptions = (categories, selectedId = '', excludeId = '') => `${categories.filter(category=>category.id!==excludeId).map(category=>`<option value="${category.id}" ${category.id===selectedId?'selected':''}>${esc(category.name)}</option>`).join('')}<optgroup label="أنواع إضافية">${suggestedMealTypes.filter(name=>!categories.some(category=>categoryNameKey(category.name)===categoryNameKey(name))).map(name=>`<option value="__new_category__:${esc(name)}">${esc(name)}</option>`).join('')}</optgroup>`;
 const subscriptionLabel = status => ({trialing:'تجريبي',active:'فعّال',past_due:'متأخر',cancelled:'ملغي',expired:'منتهي'})[status] || 'غير مفعّل';
 
 export async function mountDashboard(client, root) {
@@ -329,11 +331,13 @@ export async function mountDashboard(client, root) {
     ordersPollTimer = window.setInterval(() => refresh({ notify: true }), 15000);
   }
   function bindMenu(){
-    root.querySelector('#dashCategoryForm')?.addEventListener('submit',async e=>{e.preventDefault();try{const d=Object.fromEntries(new FormData(e.currentTarget));await saveMenuCategory(client,activeRestaurant.id,d);menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة القسم.');}catch(err){status(err.message);}});
+    root.querySelector('#dashCategoryForm')?.addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;const d=Object.fromEntries(new FormData(form));const button=form.querySelector('button[type="submit"]');const duplicate=findDuplicateCategory(menu.categories,d.name);if(duplicate){status(`هذا القسم موجود مسبقاً باسم «${duplicate.name}». اختر اسماً مختلفاً أو عدّل القسم الموجود.`);return;}button.disabled=true;try{await saveMenuCategory(client,activeRestaurant.id,d);menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة القسم.');}catch(err){status(err.message);button.disabled=false;}});
     root.querySelectorAll('[data-category-form]').forEach(form=>form.addEventListener('submit',async event=>{
       event.preventDefault();
       const values=Object.fromEntries(new FormData(form));
       const button=form.querySelector('button[type="submit"]');
+      const duplicate=findDuplicateCategory(menu.categories,values.name,form.dataset.categoryForm);
+      if(duplicate){status(`لا يمكن تغيير الاسم؛ يوجد قسم آخر باسم «${duplicate.name}».`);return;}
       button.disabled=true;
       try{
         await saveMenuCategory(client,activeRestaurant.id,{
