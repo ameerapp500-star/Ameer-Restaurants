@@ -1,7 +1,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { Image } from "npm:imagescript@4.0.1";
 
-const allowedOrigin = Deno.env.get("IMAGE_PROCESSOR_ALLOWED_ORIGIN") || "";
+const configuredOrigins = (Deno.env.get("IMAGE_PROCESSOR_ALLOWED_ORIGIN") || "")
+  .split(",").map(value => value.trim()).filter(Boolean);
+const allowedOrigins = new Set([
+  ...configuredOrigins,
+  "https://storefront-olive-refresh.ameer-restaurants.pages.dev",
+  "https://ameer-restaurants.pages.dev",
+]);
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + 64 * 1024;
 const MAX_PIXELS = 2_600_000;
@@ -9,17 +15,20 @@ const MAX_EDGE = 3000;
 const OUTPUT_EDGE = 1600;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": allowedOrigin,
-  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json; charset=utf-8",
-  "Vary": "Origin",
-  "Cache-Control": "no-store",
-};
+function corsHeadersFor(origin: string | null) {
+  const allowed = origin && allowedOrigins.has(origin);
+  return {
+    ...(allowed ? { "Access-Control-Allow-Origin": origin } : {}),
+    "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Content-Type": "application/json; charset=utf-8",
+    "Vary": "Origin",
+    "Cache-Control": "no-store",
+  };
+}
 
-function reply(status: number, body: Record<string, unknown>) {
-  return new Response(JSON.stringify(body), { status, headers: corsHeaders });
+function reply(status: number, body: Record<string, unknown>, origin: string | null) {
+  return new Response(JSON.stringify(body), { status, headers: corsHeadersFor(origin) });
 }
 
 function dimensions(bytes: Uint8Array) {
@@ -125,34 +134,34 @@ function allowedPreviousPath(path: unknown, restaurantId: string, kind: string, 
 }
 
 Deno.serve(async (request: Request) => {
-  if (!allowedOrigin) return reply(503, { error: "Image processing service is not configured" });
-  if (request.headers.get("origin") !== allowedOrigin) return reply(403, { error: "Origin not allowed" });
-  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (request.method !== "POST") return reply(405, { error: "Method not allowed" });
+  const origin = request.headers.get("origin");
+  if (!origin || !allowedOrigins.has(origin)) return reply(403, { error: "Origin not allowed" }, origin);
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeadersFor(origin) });
+  if (request.method !== "POST") return reply(405, { error: "Method not allowed" }, origin);
 
   const authorization = request.headers.get("authorization") || "";
   const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
-  if (!tokenMatch) return reply(401, { error: "Authentication required" });
+  if (!tokenMatch) return reply(401, { error: "Authentication required" }, origin);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !serviceKey) return reply(503, { error: "Image processing service is not configured" });
+  if (!supabaseUrl || !serviceKey) return reply(503, { error: "Image processing service is not configured" }, origin);
 
   const declaredLengthHeader = request.headers.get("content-length");
   const declaredLength = declaredLengthHeader === null ? 0 : Number(declaredLengthHeader);
   if (!Number.isFinite(declaredLength) || declaredLength < 0) {
-    return reply(400, { error: "Invalid content length" });
+    return reply(400, { error: "Invalid content length" }, origin);
   }
-  if (declaredLength > MAX_REQUEST_BYTES) return reply(413, { error: "Image request is too large" });
+  if (declaredLength > MAX_REQUEST_BYTES) return reply(413, { error: "Image request is too large" }, origin);
 
   let rawBody: Uint8Array;
   try {
     rawBody = await readBoundedBody(request, MAX_REQUEST_BYTES);
   } catch (error) {
-    if (error instanceof RangeError) return reply(413, { error: "Image request is too large" });
-    return reply(400, { error: "Invalid image request" });
+    if (error instanceof RangeError) return reply(413, { error: "Image request is too large" }, origin);
+    return reply(400, { error: "Invalid image request" }, origin);
   }
-  if (rawBody.byteLength < 1) return reply(400, { error: "Empty image request" });
+  if (rawBody.byteLength < 1) return reply(400, { error: "Empty image request" }, origin);
 
   let form: FormData;
   try {
@@ -160,7 +169,7 @@ Deno.serve(async (request: Request) => {
       headers: { "Content-Type": request.headers.get("content-type") || "" },
     }).formData();
   } catch {
-    return reply(400, { error: "Invalid image form" });
+    return reply(400, { error: "Invalid image form" }, origin);
   }
 
   const allowedFormFields = new Set(["restaurant_id", "kind", "menu_item_id", "file"]);
@@ -168,44 +177,44 @@ Deno.serve(async (request: Request) => {
   if (entries.some(([key]) => !allowedFormFields.has(key)) ||
       ["restaurant_id", "kind", "file"].some(key => form.getAll(key).length !== 1) ||
       form.getAll("menu_item_id").length > 1) {
-    return reply(400, { error: "Invalid image form fields" });
+    return reply(400, { error: "Invalid image form fields" }, origin);
   }
   const restaurantIdValue = form.get("restaurant_id");
   const kindValue = form.get("kind");
   const menuItemIdValue = form.get("menu_item_id");
   if (typeof restaurantIdValue !== "string" || typeof kindValue !== "string" ||
       (menuItemIdValue !== null && typeof menuItemIdValue !== "string")) {
-    return reply(400, { error: "Image target fields must be text values" });
+    return reply(400, { error: "Image target fields must be text values" }, origin);
   }
   const restaurantId = restaurantIdValue;
   const kind = kindValue;
   const menuItemId = menuItemIdValue || null;
   const file = form.get("file");
   if (!UUID.test(restaurantId) || !["logo", "cover", "menu-item"].includes(kind)) {
-    return reply(400, { error: "Invalid image target" });
+    return reply(400, { error: "Invalid image target" }, origin);
   }
   if (kind === "menu-item" ? !menuItemId || !UUID.test(menuItemId) : !!menuItemId) {
-    return reply(400, { error: "Invalid menu item target" });
+    return reply(400, { error: "Invalid menu item target" }, origin);
   }
   if (!(file instanceof File) || file.size < 1 || file.size > MAX_UPLOAD_BYTES) {
-    return reply(413, { error: "Image must be between 1 byte and 5 MiB" });
+    return reply(413, { error: "Image must be between 1 byte and 5 MiB" }, origin);
   }
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    return reply(415, { error: "Only JPEG, PNG, and WebP images are accepted" });
+    return reply(415, { error: "Only JPEG, PNG, and WebP images are accepted" }, origin);
   }
 
   const db = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: authData, error: authError } = await db.auth.getUser(tokenMatch[1]);
-  if (authError || !authData.user) return reply(401, { error: "Session is invalid or expired" });
+  if (authError || !authData.user) return reply(401, { error: "Session is invalid or expired" }, origin);
 
   const { data: membership, error: membershipError } = await db.from("restaurant_members")
     .select("role").eq("restaurant_id", restaurantId).eq("user_id", authData.user.id).maybeSingle();
-  if (membershipError) return reply(500, { error: "Could not verify restaurant access" });
+  if (membershipError) return reply(500, { error: "Could not verify restaurant access" }, origin);
   const allowedRoles = kind === "menu-item" ? ["owner", "manager", "editor"] : ["owner", "manager"];
   if (!membership || !allowedRoles.includes(membership.role)) {
-    return reply(403, { error: "You cannot upload this restaurant image" });
+    return reply(403, { error: "You cannot upload this restaurant image" }, origin);
   }
 
   const table = kind === "menu-item" ? "menu_items" : "restaurants";
@@ -214,8 +223,8 @@ Deno.serve(async (request: Request) => {
   let rowQuery = db.from(table).select(column).eq("id", rowId);
   if (kind === "menu-item") rowQuery = rowQuery.eq("restaurant_id", restaurantId);
   const { data: row, error: rowError } = await rowQuery.maybeSingle();
-  if (rowError) return reply(500, { error: "Could not verify image target" });
-  if (!row) return reply(404, { error: "Image target was not found" });
+  if (rowError) return reply(500, { error: "Could not verify image target" }, origin);
+  if (!row) return reply(404, { error: "Image target was not found" }, origin);
 
   let imageBytes: Uint8Array;
   let uploadedPath: string | null = null;
@@ -223,19 +232,19 @@ Deno.serve(async (request: Request) => {
   try {
     imageBytes = new Uint8Array(await file.arrayBuffer());
     const header = dimensions(imageBytes);
-    if (header.type !== file.type) return reply(415, { error: "Image content does not match its declared type" });
+    if (header.type !== file.type) return reply(415, { error: "Image content does not match its declared type" }, origin);
     if (!Number.isInteger(header.width) || !Number.isInteger(header.height) ||
         header.width < 1 || header.height < 1 ||
         header.width > MAX_EDGE || header.height > MAX_EDGE ||
         header.width * header.height > MAX_PIXELS) {
-      return reply(413, { error: "Image dimensions exceed the allowed limit" });
+      return reply(413, { error: "Image dimensions exceed the allowed limit" }, origin);
     }
 
     const image = await Image.decode(imageBytes);
     if (image.width < 1 || image.height < 1 ||
         image.width > MAX_EDGE || image.height > MAX_EDGE ||
         image.width * image.height > MAX_PIXELS) {
-      return reply(413, { error: "Decoded image dimensions exceed the allowed limit" });
+      return reply(413, { error: "Decoded image dimensions exceed the allowed limit" }, origin);
     }
     const scale = Math.min(1, OUTPUT_EDGE / image.width, OUTPUT_EDGE / image.height);
     if (scale < 1) {
@@ -246,7 +255,7 @@ Deno.serve(async (request: Request) => {
     }
     const normalized = await image.encodeWebP({ quality: 80, effort: 0, threads: 1 });
     if (normalized.byteLength < 1 || normalized.byteLength > MAX_UPLOAD_BYTES) {
-      return reply(413, { error: "Processed image exceeds the allowed size" });
+      return reply(413, { error: "Processed image exceeds the allowed size" }, origin);
     }
 
     const folder = kind === "logo" ? "logo" : kind === "cover" ? "cover" : `items/${menuItemId}`;
@@ -259,7 +268,7 @@ Deno.serve(async (request: Request) => {
       // Storage may report a transport failure after the object was persisted.
       // Remove the generated path defensively to avoid an orphaned WebP object.
       try { await db.storage.from("restaurant-assets").remove([path]); } catch { /* best-effort cleanup */ }
-      return reply(500, { error: "Could not save processed image" });
+      return reply(500, { error: "Could not save processed image" }, origin);
     }
 
     // Compare-and-swap the image pointer so concurrent uploads cannot overwrite
@@ -273,19 +282,19 @@ Deno.serve(async (request: Request) => {
     const { data: updated, error: updateError } = await updateQuery.select("id").maybeSingle();
     if (updateError || !updated) {
       await db.storage.from("restaurant-assets").remove([path]);
-      if (updateError) return reply(500, { error: "Could not update image record" });
-      return reply(409, { error: "Image was changed by another request. Please retry." });
+      if (updateError) return reply(500, { error: "Could not update image record" }, origin);
+      return reply(409, { error: "Image was changed by another request. Please retry." }, origin);
     }
 
     pointerCommitted = true;
     if (allowedPreviousPath(previousPath, restaurantId, kind, menuItemId)) {
       await db.storage.from("restaurant-assets").remove([previousPath]);
     }
-    return reply(200, { path, content_type: "image/webp", width: image.width, height: image.height });
+    return reply(200, { path, content_type: "image/webp", width: image.width, height: image.height }, origin);
   } catch {
     if (uploadedPath && !pointerCommitted) {
       try { await db.storage.from("restaurant-assets").remove([uploadedPath]); } catch { /* best-effort orphan cleanup */ }
     }
-    return reply(415, { error: "Image could not be decoded or processed" });
+    return reply(415, { error: "Image could not be decoded or processed" }, origin);
   }
 });
