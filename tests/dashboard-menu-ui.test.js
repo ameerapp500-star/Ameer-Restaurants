@@ -76,3 +76,17 @@ test('category creation and renaming reject duplicate names using normalized Ara
   assert.match(source, /هذا القسم موجود مسبقاً باسم/);
   assert.match(source, /لا يمكن تغيير الاسم؛ يوجد قسم آخر باسم/);
 });
+
+
+test('menu categories render as clear responsive cards with item counts and visibility status', async () => {
+  const source = await readFile(new URL('../src/lib/dashboard-ui.js', import.meta.url), 'utf8');
+  const styles = await readFile(new URL('../src/lib/dashboard.css', import.meta.url), 'utf8');
+  assert.match(source, /class="dash-category-card"/);
+  assert.match(source, /dash-category-card-head/);
+  assert.match(source, /وجبة/);
+  assert.match(source, /ظاهر للزبائن/);
+  assert.match(source, /مخفي/);
+  assert.match(styles, /\.dash-menu-list section\.dash-category-card/);
+  assert.match(styles, /\.dash-category-state\.is-visible/);
+  assert.match(styles, /@media\(max-width:560px\)\{\.dash-menu-list section\.dash-category-card/);
+});
