@@ -430,6 +430,13 @@ export async function mountDashboard(client, root) {
       const changes=Object.fromEntries(data); delete changes.logo_file; delete changes.cover_file;
       if (changes.currency === activeRestaurant.currency) delete changes.currency;
       try{
+        for (const [label, file] of [['الشعار', logo], ['صورة الغلاف', cover]]) {
+          if (!file?.size) continue;
+          if (file.size > 5 * 1024 * 1024) throw new Error(`حجم ${label} يجب ألا يتجاوز 5 ميغابايت.`);
+          if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
+            throw new Error(`صيغة ${label} غير مدعومة. اختَر JPG أو PNG أو WebP من معرض الصور.`);
+          }
+        }
         activeRestaurant=await updateRestaurant(client,activeRestaurant.id,changes);
         if(logo?.size) await uploadRestaurantAsset(client,{restaurantId:activeRestaurant.id,kind:'logo',file:logo});
         if(cover?.size) await uploadRestaurantAsset(client,{restaurantId:activeRestaurant.id,kind:'cover',file:cover});
