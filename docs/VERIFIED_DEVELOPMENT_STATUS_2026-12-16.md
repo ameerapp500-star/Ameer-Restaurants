@@ -114,3 +114,12 @@ Keep all ongoing work on `storefront-olive-refresh`. Do not merge to `main`, dep
 - Supabase security checks report the leaked-password protection warning (deferred until budget permits) and 13 authenticated-executable SECURITY DEFINER functions. The live privilege matrix shows no anonymous execution on those functions; reviewed staff/domain/order/admin functions enforce their own actor/role checks, while several privileged platform RPCs are service-role-only. Do not blindly revoke authenticated execution because RLS policies depend on the membership helper functions. Continue function-by-function review and keep the advisor finding visible until resolved or documented.
 - The earlier statement that Vercel status was successful applies only to an older commit and is superseded by the current build-rate-limit failure above.
 - No live SQL, migration, Edge Function, Vercel deployment, restaurant publication, merge, or data mutation was performed in this review.
+
+
+## Cross-feature release regression batch — 2026-12-16
+
+- Added `tests/release-hardening-regressions.test.js` with regression coverage across tenant-scoped storefront reads and preview authorization, strict order request parsing and server-side pricing/idempotency, image role/signature/dimension validation and compare-and-swap cleanup, owner-only custom-domain DNS verification, platform-admin gating, subscription payment idempotency and exact plan-price enforcement, safe empty-category deletion, the eight template identifiers, order notification diffs, and client payment-key reuse/rotation.
+- Updated `docs/RELEASE_SECURITY_CHECKLIST.md` to distinguish source-level regression coverage from required live/disposable-database and browser runtime tests.
+- Pull-request workflow run [49808566275](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49808566275) completed successfully for commit `a2de778d9bbb126560336245e0167041843b2c2a`: npm audit found 0 vulnerabilities; 217/217 Node tests passed; Vite production build succeeded.
+- This batch added regression tests and documentation only; no runtime behavior, live database, Edge Function, Vercel deployment, production branch, or restaurant data was changed.
+- The live subscription-payment migration and matching Edge Function remain intentionally undeployed; custom-domain hosting/TLS routing and all live role-matrix/browser tests remain release gates.
