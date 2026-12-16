@@ -116,7 +116,7 @@ test('requires a confirmed order identifier in the server response', async () =>
       idempotencyKey: uuid,
       items: [{ menu_item_id: uuid, quantity: 1 }]
     }),
-    /تأكيد الطلب/
+    /تأكيد طلب صالح/
   );
 });
 
