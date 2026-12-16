@@ -417,3 +417,62 @@ test('deletes a menu item only within the selected restaurant after checking its
     ['id', '123e4567-e89b-42d3-a456-426614174001']
   ]);
 });
+
+ 
+test('staff administration rejects malformed tenant and member identifiers before RPC calls', async () => {
+  const {
+    listRestaurantStaff, updateRestaurantStaffRole, removeRestaurantStaff,
+    listRestaurantStaffInvitations, revokeRestaurantStaffInvitation
+  } = await import('../src/lib/restaurant-service.js');
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
+    rpc: async () => { throw new Error('RPC must not be called'); }
+  };
+  await assert.rejects(listRestaurantStaff(client, 'bad-id'), /معرّف المطعم/);
+  await assert.rejects(updateRestaurantStaffRole(client, 'bad-id', 'bad-user', 'manager'), /معرّف المطعم/);
+  await assert.rejects(removeRestaurantStaff(client, '123e4567-e89b-42d3-a456-426614174000', 'bad-user'), /معرّف الموظف/);
+  await assert.rejects(listRestaurantStaffInvitations(client, 'bad-id'), /معرّف المطعم/);
+  await assert.rejects(revokeRestaurantStaffInvitation(client, '123e4567-e89b-42d3-a456-426614174000', 'bad-invite'), /معرّف الدعوة/);
+});
+
+test('staff invitations require a valid 256-bit token and a complete server confirmation', async () => {
+  const {
+    createRestaurantStaffInvitation, acceptRestaurantStaffInvitation
+  } = await import('../src/lib/restaurant-service.js');
+  const restaurantId = '123e4567-e89b-42d3-a456-426614174000';
+  const token = 'a'.repeat(64);
+  let calls = [];
+  const makeClient = response => ({
+    auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
+    rpc: async (name,args) => { calls.push({name,args}); return {data:response,error:null}; }
+  });
+  const badClient = makeClient([{ invitation_id: restaurantId, invited_email: 'staff@example.com', invited_role: 'editor', invite_token: 'short', expires_at: '2027-01-01T00:00:00Z' }]);
+  await assert.rejects(createRestaurantStaffInvitation(badClient, restaurantId, 'staff@example.com', 'editor'), /تأكيد إنشاء دعوة/);
+  assert.equal(calls.length, 1);
+  calls = [];
+  const invalidTokenClient = makeClient([]);
+  await assert.rejects(acceptRestaurantStaffInvitation(invalidTokenClient, 'short'), /رابط دعوة/);
+  assert.equal(calls.length, 0);
+  const incompleteAcceptanceClient = makeClient([]);
+  await assert.rejects(acceptRestaurantStaffInvitation(incompleteAcceptanceClient, token), /تأكيد قبول دعوة/);
+  assert.equal(calls.length, 1);
+});
+
+test('staff invitation creation normalizes email and accepts only confirmed token responses', async () => {
+  const { createRestaurantStaffInvitation } = await import('../src/lib/restaurant-service.js');
+  const restaurantId = '123e4567-e89b-42d3-a456-426614174000';
+  const response = {
+    invitation_id: '123e4567-e89b-42d3-a456-426614174001',
+    invited_email: 'staff@example.com',
+    invited_role: 'manager',
+    invite_token: 'b'.repeat(64),
+    expires_at: '2027-01-01T00:00:00Z'
+  };
+  let args;
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
+    rpc: async (name, payload) => { args = payload; return {data:[response],error:null}; }
+  };
+  assert.deepEqual(await createRestaurantStaffInvitation(client, restaurantId, ' STAFF@EXAMPLE.COM ', 'manager'), response);
+  assert.equal(args.p_email, 'staff@example.com');
+});

@@ -17,6 +17,11 @@ const RESTAURANT_TEMPLATE_IDS = new Set(RESTAURANT_TEMPLATES.map(template => tem
 const DEFAULT_TEMPLATE = 'signature';
 const CURRENCIES = new Set(['IQD', 'USD', 'SAR', 'AED', 'KWD', 'EUR']);
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function requireUuid(value, label) {
+  if (typeof value !== 'string' || !UUID.test(value)) throw new Error(`${label}: المعرّف غير صالح.`);
+  return value;
+}
 
 function requireClient(client) {
   if (!client?.from || !client?.auth) throw new Error('اتصال قاعدة البيانات غير مهيأ بعد.');
@@ -351,63 +356,91 @@ export function isValidOrderStatusTransition(previousStatus, nextStatus) {
 
 export async function listRestaurantStaff(client, restaurantId) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
   await currentUser(client);
   return unwrap(await client.rpc('list_my_restaurant_staff', { p_restaurant_id: restaurantId }));
 }
 
 export async function updateRestaurantStaffRole(client, restaurantId, userId, role) {
   requireClient(client);
-  await currentUser(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
+  requireUuid(userId, 'معرّف الموظف');
   if (!['manager', 'editor'].includes(role)) throw new Error('دور الموظف غير صالح.');
+  await currentUser(client);
   const rows = unwrap(await client.rpc('update_restaurant_staff_role', {
     p_restaurant_id: restaurantId, p_user_id: userId, p_role: role
   }));
-  return Array.isArray(rows) ? rows[0] : rows;
+  const result = Array.isArray(rows) ? rows[0] : rows;
+  if (!result || result.user_id !== userId || result.role !== role) {
+    throw new Error('لم يتم تأكيد تحديث صلاحية الموظف.');
+  }
+  return result;
 }
 
 export async function removeRestaurantStaff(client, restaurantId, userId) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
+  requireUuid(userId, 'معرّف الموظف');
   await currentUser(client);
   const removedUserId = unwrap(await client.rpc('remove_restaurant_staff_member', {
     p_restaurant_id: restaurantId, p_user_id: userId
   }));
+  if (removedUserId !== userId) throw new Error('لم يتم تأكيد إزالة الموظف.');
   return { user_id: removedUserId };
 }
 
 export async function createRestaurantStaffInvitation(client, restaurantId, email, role) {
   requireClient(client);
-  await currentUser(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
   if (typeof email !== 'string') throw new Error('البريد الإلكتروني يجب أن يكون نصاً صحيحاً.');
   const cleanEmail = email.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error('أدخل بريداً إلكترونياً صحيحاً.');
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) throw new Error('أدخل بريداً إلكترونياً صحيحاً.');
   if (!['manager', 'editor'].includes(role)) throw new Error('دور الدعوة غير صالح.');
+  await currentUser(client);
   const rows = unwrap(await client.rpc('create_restaurant_staff_invitation', {
     p_restaurant_id: restaurantId, p_email: cleanEmail, p_role: role
   }));
-  return Array.isArray(rows) ? rows[0] : rows;
+  const invitation = Array.isArray(rows) ? rows[0] : rows;
+  if (!invitation || !UUID.test(invitation.invitation_id || '') ||
+      !/^[0-9a-f]{64}$/i.test(invitation.invite_token || '') ||
+      invitation.invited_email !== cleanEmail || invitation.invited_role !== role ||
+      !Number.isFinite(Date.parse(invitation.expires_at))) {
+    throw new Error('لم يتم تأكيد إنشاء دعوة الموظف بشكل صحيح.');
+  }
+  return invitation;
 }
 
 export async function listRestaurantStaffInvitations(client, restaurantId) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
   await currentUser(client);
   return unwrap(await client.rpc('list_restaurant_staff_invitations', { p_restaurant_id: restaurantId }));
 }
 
 export async function revokeRestaurantStaffInvitation(client, restaurantId, invitationId) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
+  requireUuid(invitationId, 'معرّف الدعوة');
   await currentUser(client);
   const revoked = unwrap(await client.rpc('revoke_restaurant_staff_invitation', {
     p_restaurant_id: restaurantId, p_invitation_id: invitationId
   }));
-  if (!revoked) throw new Error('الدعوة غير موجودة أو سبق قبولها أو إلغاؤها.');
+  if (revoked !== true) throw new Error('الدعوة غير موجودة أو سبق قبولها أو إلغاؤها.');
   return true;
 }
 
 export async function acceptRestaurantStaffInvitation(client, token) {
   requireClient(client);
+  if (typeof token !== 'string' || !/^[0-9a-f]{64}$/i.test(token)) {
+    throw new Error('رابط دعوة الموظف غير صالح.');
+  }
   await currentUser(client);
   const rows = unwrap(await client.rpc('accept_restaurant_staff_invitation', { p_invite_token: token }));
-  return Array.isArray(rows) ? rows[0] : rows;
+  const result = Array.isArray(rows) ? rows[0] : rows;
+  if (!result || !UUID.test(result.restaurant_id || '') || !['manager', 'editor'].includes(result.role)) {
+    throw new Error('لم يتم تأكيد قبول دعوة الموظف.');
+  }
+  return result;
 }
 
 export async function listRestaurantOrders(client, restaurantId) {
