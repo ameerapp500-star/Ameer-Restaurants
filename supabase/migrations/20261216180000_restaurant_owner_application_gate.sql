@@ -126,12 +126,12 @@ begin
   if p_slug is null or length(p_slug) not between 3 and 60 or p_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' then raise exception 'رابط المطعم غير صالح'; end if;
   if p_slug in ('admin','api','auth','dashboard','login','signup','www','support','help') then raise exception 'رابط المطعم محجوز'; end if;
   if p_description is null or length(p_description) > 1000 then raise exception 'وصف المطعم طويل أكثر من اللازم'; end if;
-  if p_currency not in ('IQD','USD','SAR','AED','KWD','EUR') then raise exception 'عملة المطعم غير مدعومة'; end if;
+  if p_currency is null or p_currency not in ('IQD','USD','SAR','AED','KWD','EUR') then raise exception 'عملة المطعم غير مدعومة'; end if;
   if p_brand_primary is null or p_brand_primary !~ '^#[0-9A-Fa-f]{6}$'
      or p_brand_accent is null or p_brand_accent !~ '^#[0-9A-Fa-f]{6}$' then
     raise exception 'ألوان الهوية غير صالحة';
   end if;
-  if p_locale not in ('ar','en') then raise exception 'لغة المطعم غير مدعومة'; end if;
+  if p_locale is null or p_locale not in ('ar','en') then raise exception 'لغة المطعم غير مدعومة'; end if;
   if p_phone is not null and (length(p_phone) > 30
      or length(regexp_replace(p_phone, '[^0-9]', '', 'g')) not between 5 and 20
      or p_phone !~ '^[+0-9(). -]+$') then raise exception 'رقم الهاتف غير صالح'; end if;
