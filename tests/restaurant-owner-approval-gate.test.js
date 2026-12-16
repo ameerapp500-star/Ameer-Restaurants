@@ -47,6 +47,10 @@ test('platform admin reviews applications through the protected Edge Function', 
   assert.match(migration,/grant execute on function public\.platform_admin_review_restaurant_application[\s\S]*to service_role/i);
   assert.match(adminFunction,/approve_application/);
   assert.match(adminFunction,/platform_admin_review_restaurant_application/);
+  assert.match(adminFunction,/restaurant_applications["']\)\.select\(/);
+  assert.match(adminFunction,/\.eq\("status", "pending"\)/);
+  assert.match(adminFunction,/applications: applications\.data \|\| \[\]/);
+  assert.match(adminFunction,/applications\.error/);
   assert.match(adminUi,/data-approve-application/);
   assert.match(adminUi,/data-reject-application/);
 });
