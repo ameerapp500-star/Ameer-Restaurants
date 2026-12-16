@@ -174,3 +174,8 @@ Keep all ongoing work on `storefront-olive-refresh`. Do not merge to `main`, dep
 - Current application commit: `ae7e14315f135c78b6fea0dcdb1ceec25057b146`. Vercel still reports `build-rate-limit`. Cloudflare is prepared in source but not connected or deployed; no account authorization or Cloudflare credentials are available in this repository workflow.
 - Branch `storefront-olive-refresh` is 201 commits ahead of `main`, zero behind. PR #1 remains open and Draft. No merge, production DNS change, production deploy, Supabase migration, Edge Function deployment, or live-data write was performed.
 - Remaining external gates: owner connects GitHub to Cloudflare and creates a development preview; approve/apply pending Supabase migrations; deploy and request-test Edge Functions; perform real multi-account, image, order, DNS/TLS and mobile browser tests. Do not mark the platform production-ready until these gates pass.
+
+
+## Restaurant owner eligibility workflow (development branch)
+
+Implemented source changes for restaurant business applications, pending/approved/rejected states, platform-admin review, one-time approval consumption during tenant creation, and database enforcement that blocks direct authenticated restaurant inserts. The applicant form accepts physical business details and optional HTTPS evidence; an online page is not mandatory, so an administrator must manually verify businesses without an online presence. Added regression contract tests. Source changes are on `storefront-olive-refresh`; migration `20261216180000_restaurant_owner_application_gate.sql` and the matching Edge Function are not activated in live Supabase. Do not announce the workflow as live until the migration is applied and the Edge Function is deployed and tested.
