@@ -155,6 +155,7 @@ export async function mountDashboard(client, root) {
       event.preventDefault();
       const form = event.currentTarget;
       const button = form.querySelector('button[type="submit"]');
+      if (button.disabled) return;
       const values = Object.fromEntries(new FormData(form));
       button.disabled = true;
       try {
@@ -229,6 +230,7 @@ export async function mountDashboard(client, root) {
       event.preventDefault();
       const form = event.currentTarget;
       const button = form.querySelector('button[type="submit"]');
+      if (button.disabled) return;
       button.disabled = true;
       try {
         await registerRestaurantDomain(client, activeRestaurant.id, new FormData(form).get('hostname'));
@@ -261,17 +263,25 @@ export async function mountDashboard(client, root) {
   }
   function bindProfile(){
     root.querySelector('#dashProfile')?.addEventListener('submit',async e=>{
-      e.preventDefault(); const form=e.currentTarget; const data=new FormData(form);
+      e.preventDefault();
+      const form=e.currentTarget;
+      const button=form.querySelector('button[type="submit"]');
+      if(button?.disabled)return;
+      const originalLabel=button?.textContent;
+      if(button){button.disabled=true;button.textContent='جارٍ حفظ بيانات المطعم…';}
+      const data=new FormData(form);
       const logo=data.get('logo_file'); const cover=data.get('cover_file');
       const changes=Object.fromEntries(data); delete changes.logo_file; delete changes.cover_file;
-      // The form always submits the selected currency. Do not revalidate a locked currency when it has not changed.
       if (changes.currency === activeRestaurant.currency) delete changes.currency;
       try{
         activeRestaurant=await updateRestaurant(client,activeRestaurant.id,changes);
         if(logo?.size) await uploadRestaurantAsset(client,{restaurantId:activeRestaurant.id,kind:'logo',file:logo});
         if(cover?.size) await uploadRestaurantAsset(client,{restaurantId:activeRestaurant.id,kind:'cover',file:cover});
         await loadRestaurants(); workspace(); status('تم حفظ بيانات المطعم والصور.');
-      }catch(err){status(err.message);}
+      }catch(err){
+        status(err.message);
+        if(button){button.disabled=false;button.textContent=originalLabel;}
+      }
     });
   }
   function bindOrders(){

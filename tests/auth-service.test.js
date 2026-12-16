@@ -81,3 +81,25 @@ test('rejects malformed owner name and phone metadata before signup', async () =
   }), /رقم الهاتف/);
   assert.equal(client.calls.length, 0);
 });
+
+test('accepts formatted international phone numbers and counts only digits', async () => {
+  const client = authClient();
+  await signUpWithEmail(client, {
+    email: 'owner@example.com',
+    password: 'password123',
+    fullName: 'صاحب المطعم',
+    phone: ' +964 (780) 049-2739 '
+  });
+  assert.equal(client.calls[0][1].options.data.phone, '+964 (780) 049-2739');
+});
+
+test('rejects phone values with too few digits after formatting is removed', async () => {
+  const client = authClient();
+  await assert.rejects(signUpWithEmail(client, {
+    email: 'owner@example.com',
+    password: 'password123',
+    fullName: 'صاحب المطعم',
+    phone: '+(12)'
+  }), /عدد الأرقام غير صحيح/);
+  assert.equal(client.calls.length, 0);
+});

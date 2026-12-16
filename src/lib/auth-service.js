@@ -20,11 +20,11 @@ function signupMetadataValue(value, label, maximum) {
 }
 function signupPhoneValue(value) {
   if (value === undefined || value === null || value === '') return null;
-  if (typeof value !== 'string' || !/^[+0-9().\\s-]+$/.test(value.trim())) {
+  if (typeof value !== 'string' || !/^[+0-9().\s-]+$/.test(value.trim())) {
     throw new Error('رقم الهاتف: استخدم الأرقام وعلامات الهاتف فقط.');
   }
   const clean = value.trim();
-  const digits = clean.replace(/\\D/g, '');
+  const digits = clean.replace(/\D/g, '');
   if (digits.length < 5 || digits.length > 20) throw new Error('رقم الهاتف: عدد الأرقام غير صحيح.');
   return clean;
 }
