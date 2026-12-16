@@ -21,4 +21,13 @@ A website or social profile is not mandatory. If no online presence exists, the 
 - The UI is not the security boundary; direct API calls are blocked by database permissions and function checks.
 
 ## Activation and release
-The migration is committed to the development branch only. It has not been applied to the live Supabase project, and the updated Edge Function has not been deployed. Apply the migration before deploying the matching frontend and Edge Function. Test a new unapproved account (direct REST insert fails), a pending applicant (cannot create a tenant), an approved applicant (can create exactly one tenant), a rejected applicant (cannot create until re-approved), the existing platform administrator, and the existing `ameer-test` tenant (unchanged and unpublished).
+The migration is committed to the development branch only. It has not been applied to the live Supabase project, and the updated Edge Function has not been deployed.
+
+Activation must be a coordinated release, not a migration-only change:
+1. First create and verify a Cloudflare Pages development preview from `storefront-olive-refresh`, using only the public Supabase URL and anon/publishable key. Keep `main` as the production branch and do not attach the production domain.
+2. Confirm the exact preview commit, direct SPA routes, login, dashboard, and public storefront. The approval RPCs cannot be fully exercised until the migration is applied.
+3. During an agreed activation window, apply only this reviewed migration, then immediately deploy the matching `platform-admin` Edge Function and promote the matching frontend build to the intended live origin. The migration revokes direct browser inserts, so leaving the old frontend live after applying it would temporarily block restaurant creation. Keep the window short and do not activate if the matching frontend is not ready.
+4. Update Supabase Auth redirect allowlists and the `PLATFORM_ADMIN_ALLOWED_ORIGIN` secret only for the exact approved origin. Never expose service-role credentials in frontend variables.
+5. Test a new unapproved account (direct REST insert fails), a pending applicant (cannot create a tenant), an approved applicant (can create exactly one tenant), a rejected applicant (cannot create until re-approved), the existing platform administrator, and the existing `ameer-test` tenant (unchanged and unpublished).
+
+Do not merge to `main`, attach production DNS, or promote a preview without explicit owner approval.
