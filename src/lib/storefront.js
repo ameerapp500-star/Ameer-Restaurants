@@ -88,7 +88,6 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     const itemMap = new Map(items.map(item => [item.id, item]));
     const cart = new Map();
     const checkoutStorageKey = `ameer-storefront-checkout:${slug}`;
-    const checkoutCompletedKey = `${checkoutStorageKey}:completed`;
     let savedCheckout = null;
     try { savedCheckout = JSON.parse(localStorage.getItem(checkoutStorageKey) || 'null'); } catch {}
     let pendingOrderKey = savedCheckout?.idempotencyKey || null;
@@ -177,7 +176,6 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         field.defaultValue = '';
       }
     }
-    try { sessionStorage.removeItem(checkoutCompletedKey); } catch {}
     savedCheckout = { cart: [...cart.entries()], idempotencyKey: pendingOrderKey };
     persistCheckout();
     // Prevent Android/Chrome autofill from silently restoring the previous customer's details.
@@ -186,39 +184,6 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       field.addEventListener('focus', () => { field.removeAttribute('readonly'); });
     });
     checkoutForm.addEventListener('input',()=>{pendingOrderKey=null;persistCheckout();});
-    // Android browsers may return from the external WhatsApp app without firing pageshow.
-    // Clear the completed checkout on every return-to-tab signal, and once more after autofill settles.
-    function clearCompletedCheckoutOnReturn() {
-      let completed = false;
-      try { completed = sessionStorage.getItem(checkoutCompletedKey) === '1'; } catch {}
-      if (!completed) return;
-      const clearFields = () => {
-        cart.clear();
-        checkoutForm.reset();
-        for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
-          const field = checkoutForm.elements.namedItem(fieldName);
-          if (field) {
-            field.value = '';
-            field.defaultValue = '';
-          }
-        }
-        pendingOrderKey = null;
-        savedCheckout = null;
-        try { localStorage.removeItem(checkoutStorageKey); } catch {}
-        renderCart();
-      };
-      clearFields();
-      // Keep the completion marker briefly so repeated focus/visibility events also suppress autofill.
-      window.setTimeout(() => {
-        clearFields();
-        try { sessionStorage.removeItem(checkoutCompletedKey); } catch {}
-      }, 500);
-    }
-    window.addEventListener('pageshow', clearCompletedCheckoutOnReturn);
-    window.addEventListener('focus', clearCompletedCheckoutOnReturn);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') clearCompletedCheckoutOnReturn();
-    });
     root.querySelector('#storeCheckout').addEventListener('submit',async event=>{
       event.preventDefault();
       const form=event.currentTarget;
@@ -232,16 +197,15 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         pendingOrderKey ||= crypto.randomUUID();
         persistCheckout();
         const order=await submitGuestOrder(client,{restaurantSlug:slug,...details,items:orderItems,idempotencyKey:pendingOrderKey,preview});
-        // A confirmed order is complete: never carry its cart or customer details into the next order.
-        cart.clear();
+        // Keep the cart available when the customer returns from WhatsApp.
+        // Reusing this idempotency key prevents an unchanged retry from creating a duplicate order;
+        // any cart edit clears the key and allows a genuinely revised order.
         form.reset();
         for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
           const field = form.elements.namedItem(fieldName);
           if (field) field.value = '';
         }
-        pendingOrderKey=null;
-        savedCheckout=null;
-        try { localStorage.removeItem(checkoutStorageKey); } catch {}
+        persistCheckout();
         renderCart();
         const lines=Array.isArray(order.items)&&order.items.length?order.items.map(item=>`• ${item.name} × ${item.quantity} — ${money(item.line_total_minor,order.currency || restaurant.currency)}`).join('\n'):orderItems.map(({menu_item_id,quantity})=>`• ${itemMap.get(menu_item_id)?.name || 'وجبة'} × ${quantity}`).join('\n');
         const total=money(order.total_minor ?? cartTotal(),order.currency || restaurant.currency);
@@ -263,7 +227,6 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         if(whatsapp.length>=8 && whatsapp.length<=15){
           result.textContent='تم تسجيل طلبك. جارٍ فتح واتساب لإرساله إلى المطعم…';
           const url=`https://wa.me/${whatsapp}?text=${encodeURIComponent(message.join('\n'))}`;
-          try { sessionStorage.setItem(checkoutCompletedKey, '1'); } catch {}
           window.location.assign(url);
         }else{
           result.textContent=`تم تسجيل طلبك بنجاح. رقم الطلب: ${order.order_id}. المطعم لم يضف رقم واتساب صالحاً بعد؛ تواصل معه هاتفياً.`;
