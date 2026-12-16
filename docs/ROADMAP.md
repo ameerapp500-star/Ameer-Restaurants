@@ -1,6 +1,7 @@
 # Delivery roadmap
 
 ## Implemented in the repository
+- Added responsive template preview cards in the restaurant identity editor, with clear selected state and compact two-column mobile layout.
 - Eight selectable restaurant storefront templates (Signature, Minimal, Vibrant, Modern, Classic, Luxury, Rustic, Fresh) now share the same tenant-safe storefront, menu, cart and checkout logic. Owners can change templates from the profile editor without changing restaurant/menu/order data; server-side database constraint and service validation restrict values to the supported library.
 - Publication toggles and existing menu-item edits now disable their submit controls while writes are pending, preventing duplicate publish/unpublish actions and repeated item updates.
 - Corrected signup phone normalization so formatted international numbers are validated and digit-counted correctly; added regression tests for formatted and too-short values. Restaurant profile saves, staff invitations, and domain registration now guard against duplicate submissions while requests are in flight.

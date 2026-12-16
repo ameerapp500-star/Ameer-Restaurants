@@ -104,3 +104,13 @@ test('owner profile exposes all eight selectable storefront templates', async ()
   assert.match(source, /name="template"/);
   assert.match(storefront, /data-template=/);
 });
+
+
+test('storefront template selector has responsive preview cards and visible selected state', async () => {
+  const styles = await readFile(new URL('../src/lib/dashboard.css', import.meta.url), 'utf8');
+  assert.match(styles, /\.dash-template-grid\{display:grid/);
+  assert.match(styles, /\.dash-template-option:has\(input:checked\)/);
+  assert.match(styles, /theme-preview-signature/);
+  assert.match(styles, /theme-preview-luxury/);
+  assert.match(styles, /@media\(max-width:760px\)\{\.dash-template-grid/);
+});
