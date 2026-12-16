@@ -50,6 +50,8 @@ export async function mountDashboard(client, root) {
   let ordersPollInFlight = false;
   let orderAlertTimer = null;
   let orderAlertInFlight = false;
+  let orderAlertPendingRestaurantId = null;
+  let orderAlertGeneration = 0;
   let orderAlertsOffline = false;
   let ordersRefreshSequence = 0;
   let orderSnapshotRestaurantId = null;
@@ -332,6 +334,8 @@ export async function mountDashboard(client, root) {
   const stopOrderAlerts = () => {
     if (orderAlertTimer !== null) window.clearInterval(orderAlertTimer);
     orderAlertTimer = null;
+    orderAlertGeneration += 1;
+    orderAlertPendingRestaurantId = null;
   };
   function renderOrderAlertBadge() {
     const tab = root.querySelector('[data-tab="orders"]');
@@ -340,11 +344,15 @@ export async function mountDashboard(client, root) {
     tab.innerHTML = 'الطلبات' + (count ? '<span class="dash-order-alert-badge" data-order-alert-badge>' + count + '</span>' : '');
   }
   async function refreshOrderAlerts(restaurantId) {
-    if (orderAlertInFlight) return;
+    if (orderAlertInFlight) {
+      orderAlertPendingRestaurantId = restaurantId;
+      return;
+    }
     orderAlertInFlight = true;
+    const requestGeneration = orderAlertGeneration;
     try {
       const latest = await listRestaurantOrders(client, restaurantId);
-      if (activeRestaurant?.id !== restaurantId || !root.querySelector('#dashEditorContent')) return;
+      if (requestGeneration !== orderAlertGeneration || activeRestaurant?.id !== restaurantId || !root.querySelector('#dashEditorContent')) return;
       if (orderSnapshotRestaurantId !== restaurantId) {
         orderSnapshotRestaurantId = restaurantId;
         orderStatusSnapshot = new Map(latest.map(order => [order.id, order.status]));
@@ -367,10 +375,17 @@ export async function mountDashboard(client, root) {
         status('عاد الاتصال بالإنترنت، وتحديث الطلبات يعمل الآن.');
       }
     } catch (error) {
-      if (!orderAlertsOffline) status('تعذر الاتصال لتحديث الطلبات تلقائياً. تحقق من الإنترنت؛ ستتم إعادة المحاولة تلقائياً.', { duration: 0 });
-      orderAlertsOffline = true;
+      if (requestGeneration === orderAlertGeneration && activeRestaurant?.id === restaurantId) {
+        if (!orderAlertsOffline) status('تعذر الاتصال لتحديث الطلبات تلقائياً. تحقق من الإنترنت؛ ستتم إعادة المحاولة تلقائياً.', { duration: 0 });
+        orderAlertsOffline = true;
+      }
     } finally {
       orderAlertInFlight = false;
+      const pendingRestaurantId = orderAlertPendingRestaurantId;
+      orderAlertPendingRestaurantId = null;
+      if (pendingRestaurantId && activeRestaurant?.id === pendingRestaurantId && root.querySelector('#dashEditorContent')) {
+        void refreshOrderAlerts(pendingRestaurantId);
+      }
     }
   }
   function startOrderAlerts() {
