@@ -11,6 +11,11 @@ This is a release checklist, not evidence that production is configured. Do not 
 
 ## Gate 1 — infrastructure approval
 
+- [ ] Select a hosting provider suitable for commercial SaaS use; Vercel Hobby is not approved for commercial production.
+- [ ] If using the prepared Cloudflare Pages fallback, follow `docs/CLOUDFLARE_PAGES_DEPLOYMENT.md` and verify a development-branch preview before any production-domain action.
+- [ ] Confirm the selected provider's current free/paid limits and commercial-use terms before launch.
+
+
 - [ ] Owner explicitly selects the dedicated Supabase project for Ameer Restaurants.
 - [ ] Owner approves the final production HTTPS frontend origin.
 - [ ] Hosting provider is selected and SPA fallback is configured for `/`, `/dashboard`, `/platform-admin`, and `/r/:slug`.
