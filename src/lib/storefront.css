@@ -322,54 +322,70 @@
 
 /* Restaurant template library. All variants share the same secure storefront,
    menu, cart and checkout markup; only presentation tokens change. */
-.restaurant-site[data-template="signature"]{--theme-bg:#f5f2eb;--theme-surface:#fbfaf7;--theme-text:#1d1a16;--theme-muted:#6c6459;--theme-primary:#556143;--theme-accent:#c89b52;--theme-hero:#3d4630;--theme-card:#fff;--theme-border:#e8e1d3}
-.restaurant-site[data-template="minimal"]{--theme-bg:#f8fafc;--theme-surface:#fff;--theme-text:#1e293b;--theme-muted:#64748b;--theme-primary:#334155;--theme-accent:#94a3b8;--theme-hero:#e2e8f0;--theme-card:#fff;--theme-border:#e2e8f0}
-.restaurant-site[data-template="vibrant"]{--theme-bg:#fff7ed;--theme-surface:#fffaf3;--theme-text:#431407;--theme-muted:#9a3412;--theme-primary:#c2410c;--theme-accent:#f59e0b;--theme-hero:#7c2d12;--theme-card:#fffaf3;--theme-border:#fed7aa}
-.restaurant-site[data-template="modern"]{--theme-bg:#eef2ff;--theme-surface:#fff;--theme-text:#172554;--theme-muted:#64748b;--theme-primary:#1d4ed8;--theme-accent:#38bdf8;--theme-hero:#172554;--theme-card:#fff;--theme-border:#c7d2fe}
-.restaurant-site[data-template="classic"]{--theme-bg:#f6f1e8;--theme-surface:#fffaf0;--theme-text:#2f2418;--theme-muted:#77634e;--theme-primary:#60452e;--theme-accent:#c29a56;--theme-hero:#33251c;--theme-card:#fffaf0;--theme-border:#e8d9c2}
-.restaurant-site[data-template="luxury"]{--theme-bg:#171717;--theme-surface:#222;--theme-text:#f5f5f4;--theme-muted:#a8a29e;--theme-primary:#d6b56d;--theme-accent:#e7c77a;--theme-hero:#090909;--theme-card:#262626;--theme-border:#4b453a}
-.restaurant-site[data-template="rustic"]{--theme-bg:#eee7db;--theme-surface:#f7f1e6;--theme-text:#3e2f22;--theme-muted:#76604a;--theme-primary:#6b4f36;--theme-accent:#a3a36b;--theme-hero:#463525;--theme-card:#fbf6ec;--theme-border:#d8c7aa}
-.restaurant-site[data-template="fresh"]{--theme-bg:#ecfdf5;--theme-surface:#fff;--theme-text:#064e3b;--theme-muted:#4b7c68;--theme-primary:#047857;--theme-accent:#34d399;--theme-hero:#064e3b;--theme-card:#fff;--theme-border:#bbf7d0}
-.restaurant-site[data-template] .store-brand-strip{background:var(--theme-surface);color:var(--theme-text);border-color:var(--theme-border)}
-.restaurant-site[data-template] .store-brand-strip small,.restaurant-site[data-template] .store-brand-tag{color:var(--theme-muted)}
-.restaurant-site[data-template] .store-hero-no-cover{background:radial-gradient(ellipse at 75% 15%,var(--theme-primary),var(--theme-hero) 62%)}
-.restaurant-site[data-template] .store-glass-btn{border-color:var(--theme-accent)}
-.restaurant-site[data-template] .store-hero-pill,.restaurant-site[data-template] .store-hero-cta{background:var(--theme-primary);color:#fff}
-.restaurant-site[data-template] .store-hero-copy h1{color:var(--theme-accent)}
-.restaurant-site[data-template] .store-quick-actions{background:var(--theme-surface);border-color:var(--theme-border)}
-.restaurant-site[data-template] .store-quick-actions a{color:var(--theme-primary)}
-.restaurant-site[data-template] .store-quick-actions a span{color:var(--theme-accent)}
-.restaurant-site[data-template] .store-search-wrap input{background:var(--theme-surface);color:var(--theme-text);border-color:var(--theme-border)}
-.restaurant-site[data-template] .store-search-wrap input:focus{border-color:var(--theme-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--theme-primary) 14%,transparent)}
-.restaurant-site[data-template] .store-main-heading h2,.restaurant-site[data-template] .storefront-footer b{color:var(--theme-text)}
-.restaurant-site[data-template] .store-main-heading>div>span{background:var(--theme-primary)}
-.restaurant-site[data-template] .store-main-heading>a,.restaurant-site[data-template] .store-section-heading>a,.restaurant-site[data-template] .store-section-heading h2{color:var(--theme-primary)}
-.restaurant-site[data-template] .store-category-card{background:var(--theme-hero)}
-.restaurant-site[data-template] .store-category-frame{border-color:var(--theme-accent)}
-.restaurant-site[data-template] .store-category-card strong{color:#fff}
-.restaurant-site[data-template] .store-item{background:var(--theme-card);border-color:var(--theme-border)}
-.restaurant-site[data-template] .store-item-info h3{color:var(--theme-text)}
-.restaurant-site[data-template] .store-item-info p,.restaurant-site[data-template] .store-section-heading>div>p{color:var(--theme-muted)}
-.restaurant-site[data-template] .store-item-action strong{color:var(--theme-primary)}
-.restaurant-site[data-template] .store-add{background:var(--theme-primary);color:#fff}
-.restaurant-site[data-template] .store-add:hover{background:var(--theme-hero)}
-.restaurant-site[data-template] .storefront-footer{background:var(--theme-surface);color:var(--theme-muted);border-color:var(--theme-border)}
-.restaurant-site[data-template] .store-cart-bar{background:var(--theme-primary);border-color:var(--theme-accent)}
-.restaurant-site[data-template] .store-cart-bar button,.restaurant-site[data-template] .store-checkout-submit{background:var(--theme-accent);color:var(--theme-text)}
-.restaurant-site[data-template] .store-cart-card{background:var(--theme-surface);color:var(--theme-text);border-color:var(--theme-border)}
-.restaurant-site[data-template] .store-cart-card h2,.restaurant-site[data-template] .store-cart-total strong{color:var(--theme-primary)}
-.restaurant-site[data-template] .store-cart-close{color:var(--theme-text)}
-.restaurant-site[data-template] .store-cart-line{border-color:var(--theme-border)}
-.restaurant-site[data-template] .store-cart-line small,.restaurant-site[data-template] .store-cart-card>small{color:var(--theme-muted)}
-.restaurant-site[data-template] .store-cart-line button{background:var(--theme-bg);color:var(--theme-text);border-color:var(--theme-border)}
-.restaurant-site[data-template] .store-cart-card label{color:var(--theme-text)}
-.restaurant-site[data-template] .store-cart-card input,.restaurant-site[data-template] .store-cart-card textarea{background:var(--theme-bg);color:var(--theme-text);border-color:var(--theme-border)}
-.restaurant-site[data-template] .store-cart-card form p,.restaurant-site[data-template] .store-payment-note{color:var(--theme-primary)}
-.restaurant-site[data-template="luxury"] .store-category-card{box-shadow:0 8px 26px #0008}
-.restaurant-site[data-template="luxury"] .store-item{box-shadow:0 5px 20px #0005}
-.restaurant-site[data-template="minimal"] .store-category-card{border-radius:8px;box-shadow:none}
-.restaurant-site[data-template="vibrant"] .store-category-card{border-radius:24px}
-.restaurant-site[data-template="classic"] .store-category-card{border-radius:6px}
-.restaurant-site[data-template="rustic"] .store-category-card{border-radius:9px}
-.restaurant-site[data-template="fresh"] .store-category-card{border-radius:24px}
-@media(prefers-reduced-motion:reduce){.restaurant-site[data-template] *{transition:none!important}}
+.restaurant-site.theme-olive-menu[data-template="signature"]{--theme-bg:#f5f2eb;--theme-surface:#fbfaf7;--theme-text:#1d1a16;--theme-muted:#6c6459;--theme-primary:#556143;--theme-accent:#c89b52;--theme-hero:#3d4630;--theme-card:#fff;--theme-border:#e8e1d3}
+.restaurant-site.theme-olive-menu[data-template="minimal"]{--theme-bg:#f8fafc;--theme-surface:#fff;--theme-text:#1e293b;--theme-muted:#64748b;--theme-primary:#334155;--theme-accent:#94a3b8;--theme-hero:#e2e8f0;--theme-card:#fff;--theme-border:#e2e8f0}
+.restaurant-site.theme-olive-menu[data-template="vibrant"]{--theme-bg:#fff7ed;--theme-surface:#fffaf3;--theme-text:#431407;--theme-muted:#9a3412;--theme-primary:#c2410c;--theme-accent:#f59e0b;--theme-hero:#7c2d12;--theme-card:#fffaf3;--theme-border:#fed7aa}
+.restaurant-site.theme-olive-menu[data-template="modern"]{--theme-bg:#eef2ff;--theme-surface:#fff;--theme-text:#172554;--theme-muted:#64748b;--theme-primary:#1d4ed8;--theme-accent:#38bdf8;--theme-hero:#172554;--theme-card:#fff;--theme-border:#c7d2fe}
+.restaurant-site.theme-olive-menu[data-template="classic"]{--theme-bg:#f6f1e8;--theme-surface:#fffaf0;--theme-text:#2f2418;--theme-muted:#77634e;--theme-primary:#60452e;--theme-accent:#c29a56;--theme-hero:#33251c;--theme-card:#fffaf0;--theme-border:#e8d9c2}
+.restaurant-site.theme-olive-menu[data-template="luxury"]{--theme-bg:#171717;--theme-surface:#222;--theme-text:#f5f5f4;--theme-muted:#a8a29e;--theme-primary:#d6b56d;--theme-accent:#e7c77a;--theme-hero:#090909;--theme-card:#262626;--theme-border:#4b453a}
+.restaurant-site.theme-olive-menu[data-template="rustic"]{--theme-bg:#eee7db;--theme-surface:#f7f1e6;--theme-text:#3e2f22;--theme-muted:#76604a;--theme-primary:#6b4f36;--theme-accent:#a3a36b;--theme-hero:#463525;--theme-card:#fbf6ec;--theme-border:#d8c7aa}
+.restaurant-site.theme-olive-menu[data-template="fresh"]{--theme-bg:#ecfdf5;--theme-surface:#fff;--theme-text:#064e3b;--theme-muted:#4b7c68;--theme-primary:#047857;--theme-accent:#34d399;--theme-hero:#064e3b;--theme-card:#fff;--theme-border:#bbf7d0}
+.restaurant-site.theme-olive-menu[data-template] .store-brand-strip{background:var(--theme-surface);color:var(--theme-text);border-color:var(--theme-border)}
+.restaurant-site.theme-olive-menu[data-template] .store-brand-strip small,.restaurant-site.theme-olive-menu[data-template] .store-brand-tag{color:var(--theme-muted)}
+.restaurant-site.theme-olive-menu[data-template] .store-hero-no-cover{background:radial-gradient(ellipse at 75% 15%,var(--theme-primary),var(--theme-hero) 62%)}
+.restaurant-site.theme-olive-menu[data-template] .store-glass-btn{border-color:var(--theme-accent)}
+.restaurant-site.theme-olive-menu[data-template] .store-hero-pill,.restaurant-site.theme-olive-menu[data-template] .store-hero-cta{background:var(--theme-primary);color:#fff}
+.restaurant-site.theme-olive-menu[data-template] .store-hero-copy h1{color:var(--theme-accent)}
+.restaurant-site.theme-olive-menu[data-template] .store-quick-actions{background:var(--theme-surface);border-color:var(--theme-border)}
+.restaurant-site.theme-olive-menu[data-template] .store-quick-actions a{color:var(--theme-primary)}
+.restaurant-site.theme-olive-menu[data-template] .store-quick-actions a span{color:var(--theme-accent)}
+.restaurant-site.theme-olive-menu[data-template] .store-search-wrap input{background:var(--theme-surface);color:var(--theme-text);border-color:var(--theme-border)}
+.restaurant-site.theme-olive-menu[data-template] .store-search-wrap input:focus{border-color:var(--theme-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--theme-primary) 14%,transparent)}
+.restaurant-site.theme-olive-menu[data-template] .store-main-heading h2,.restaurant-site.theme-olive-menu[data-template] .storefront-footer b{color:var(--theme-text)}
+.restaurant-site.theme-olive-menu[data-template] .store-main-heading>div>span{background:var(--theme-primary)}
+.restaurant-site.theme-olive-menu[data-template] .store-main-heading>a,.restaurant-site.theme-olive-menu[data-template] .store-section-heading>a,.restaurant-site.theme-olive-menu[data-template] .store-section-heading h2{color:var(--theme-primary)}
+.restaurant-site.theme-olive-menu[data-template] .store-category-card{background:var(--theme-hero)}
+.restaurant-site.theme-olive-menu[data-template] .store-category-frame{border-color:var(--theme-accent)}
+.restaurant-site.theme-olive-menu[data-template] .store-category-card strong{color:#fff}
+.restaurant-site.theme-olive-menu[data-template] .store-item{background:var(--theme-card);border-color:var(--theme-border)}
+.restaurant-site.theme-olive-menu[data-template] .store-item-info h3{color:var(--theme-text)}
+.restaurant-site.theme-olive-menu[data-template] .store-item-info p,.restaurant-site.theme-olive-menu[data-template] .store-section-heading>div>p{color:var(--theme-muted)}
+.restaurant-site.theme-olive-menu[data-template] .store-item-action strong{color:var(--theme-primary)}
+.restaurant-site.theme-olive-menu[data-template] .store-add{background:var(--theme-primary);color:#fff}
+.restaurant-site.theme-olive-menu[data-template] .store-add:hover{background:var(--theme-hero)}
+.restaurant-site.theme-olive-menu[data-template] .storefront-footer{background:var(--theme-surface);color:var(--theme-muted);border-color:var(--theme-border)}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-bar{background:var(--theme-primary);border-color:var(--theme-accent)}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-bar button,.restaurant-site.theme-olive-menu[data-template] .store-checkout-submit{background:var(--theme-accent);color:var(--theme-text)}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-card{background:var(--theme-surface);color:var(--theme-text);border-color:var(--theme-border)}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-card h2,.restaurant-site.theme-olive-menu[data-template] .store-cart-total strong{color:var(--theme-primary)}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-close{color:var(--theme-text)}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-line{border-color:var(--theme-border)}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-line small,.restaurant-site.theme-olive-menu[data-template] .store-cart-card>small{color:var(--theme-muted)}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-line button{background:var(--theme-bg);color:var(--theme-text);border-color:var(--theme-border)}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-card label{color:var(--theme-text)}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-card input,.restaurant-site.theme-olive-menu[data-template] .store-cart-card textarea{background:var(--theme-bg);color:var(--theme-text);border-color:var(--theme-border)}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-card form p,.restaurant-site.theme-olive-menu[data-template] .store-payment-note{color:var(--theme-primary)}
+.restaurant-site.theme-olive-menu[data-template="luxury"] .store-category-card{box-shadow:0 8px 26px #0008}
+.restaurant-site.theme-olive-menu[data-template="luxury"] .store-item{box-shadow:0 5px 20px #0005}
+.restaurant-site.theme-olive-menu[data-template="minimal"] .store-category-card{border-radius:8px;box-shadow:none}
+.restaurant-site.theme-olive-menu[data-template="vibrant"] .store-category-card{border-radius:24px}
+.restaurant-site.theme-olive-menu[data-template="classic"] .store-category-card{border-radius:6px}
+.restaurant-site.theme-olive-menu[data-template="rustic"] .store-category-card{border-radius:9px}
+.restaurant-site.theme-olive-menu[data-template="fresh"] .store-category-card{border-radius:24px}
+@media(prefers-reduced-motion:reduce){.restaurant-site.theme-olive-menu[data-template] *{transition:none!important}}
+
+
+/* Give every selected template precedence over the original olive signature skin. */
+.restaurant-site.theme-olive-menu[data-template]{background:var(--theme-bg);color:var(--theme-text)}
+.restaurant-site.theme-olive-menu[data-template] .store-hero{background:var(--theme-hero)}
+.restaurant-site.theme-olive-menu[data-template] .store-hero-overlay{background:linear-gradient(180deg,rgba(0,0,0,.08),color-mix(in srgb,var(--theme-hero) 82%,transparent))}
+.restaurant-site.theme-olive-menu[data-template] .store-hero-copy h1{color:var(--theme-accent)}
+.restaurant-site.theme-olive-menu[data-template] .store-hero-copy p{color:#fff}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-bar{background:var(--theme-primary);border-color:var(--theme-accent)}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-bar button,
+.restaurant-site.theme-olive-menu[data-template] .store-checkout-submit{background:var(--theme-accent);color:var(--theme-text)}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-card{background:var(--theme-surface);color:var(--theme-text);border-color:var(--theme-border)}
+.restaurant-site.theme-olive-menu[data-template] .store-cart-card input,
+.restaurant-site.theme-olive-menu[data-template] .store-cart-card textarea{background:var(--theme-bg);color:var(--theme-text);border-color:var(--theme-border)}
+.restaurant-site.theme-olive-menu[data-template="luxury"] .store-hero{background:#090909}
+.restaurant-site.theme-olive-menu[data-template="luxury"] .store-item{box-shadow:0 5px 20px #0005}
