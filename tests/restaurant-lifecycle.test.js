@@ -56,7 +56,7 @@ test('new restaurants are always created as private drafts with safe defaults an
 
 test('invalid restaurant currency is rejected before creating any database record', async () => {
   const client = createClient();
-  await assert.rejects(createRestaurant(client, { name: 'مطعم النخيل', currency: 'XYZ' }), /العملة المختارة غير مدعومة/);
+  await assert.rejects(createRestaurant(client, { name: 'مطعم النخيل', slug: 'nakheel', currency: 'XYZ' }), /العملة المختارة غير مدعومة/);
   assert.equal(client.calls.length, 0);
 });
 
