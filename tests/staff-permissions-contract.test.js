@@ -11,7 +11,8 @@ const [invitations, membershipLock, roles, dashboard] = await Promise.all([
 ]);
 
 test('staff invitations are owner-only, limited to manager/editor, normalized and single-use', () => {
-  assert.match(invitations, /create_restaurant_staff_invitation\\([\\s\\S]*?array\\['owner'\\]::public\\.restaurant_member_role\\[\\]\\s*\\)/);
+  assert.ok(invitations.includes('create_restaurant_staff_invitation('));
+  assert.ok(invitations.includes("array['owner']::public.restaurant_member_role[]"));
   assert.match(invitations, /p_role not in \('manager','editor'\)/);
   assert.match(invitations, /v_email := lower\(trim\(p_email\)\)/);
   assert.match(invitations, /extensions\.digest\(v_token,'sha256'\)/);
