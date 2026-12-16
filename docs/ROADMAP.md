@@ -222,3 +222,12 @@ Do not call accounts, publishing, orders, payments or dashboards live until conn
 - The Android owner app is a restricted WebView shell for the platform operator route only; restaurant-owner dashboard and public restaurant storefronts remain website routes and are not rendered inside the APK.
 - The WebView accepts only the configured HTTPS host and `/platform-admin` route, blocks mixed content and local file/content access, and opens user-requested external HTTPS links outside the app.
 - Added static regression coverage in `tests/android-admin-surface.test.js`. Android build and device validation remain pending until the production HTTPS origin and backend are configured and the owner approves a build.
+
+
+## Runtime verification — 2026-12-16
+
+- Hosted Supabase now accepts the eight supported storefront template IDs; the existing `ameer-test` restaurant remains `draft` with its existing `signature` template.
+- Read-only RLS checks confirmed anonymous clients cannot directly select restaurant rows, the current owner can read their own restaurant, and a synthetic authenticated identity with no membership sees zero restaurants, memberships, categories, menu items, orders, or domains.
+- The platform administrator registry contains exactly one account, `ameerapp400@gmail.com`. The six active Basic/Pro/Premium monthly/yearly plan rows match the agreed IQD prices and limits. The existing test restaurant retains its Basic seven-day trial; no restaurant, order, payment, or staff account was created for testing.
+- Supabase security review confirmed exposed `SECURITY DEFINER` functions use an empty `search_path` and are not executable by `anon`. The 13 authenticated RPC warnings are intentional app operations with current-user or owner/role checks; service-role-only platform and payment RPCs remain unavailable to authenticated clients.
+- Remaining pre-release checks: test tenant isolation with two real owner accounts and a disposable second restaurant; complete staff invitation and payment renewal end-to-end tests; validate custom-domain routing/TLS; enable Auth leaked-password protection in Supabase Authentication settings (this project setting is not changeable through SQL); and perform final mobile/device testing.
