@@ -48,8 +48,11 @@ Perform only after explicit owner approval.
 - [ ] Signup and staff-invitation redirects preserve the invitation token until acceptance is processed; the token is then removed from the address bar.
 - [ ] Owner can edit name, logo, colors, phone/WhatsApp, address and menu content.
 - [ ] Owner can create/edit categories and items, update prices/availability and upload images.
+- [ ] Owner can add, rename, reorder, hide/show and safely delete empty menu categories; duplicate names and categories containing items must not expose unsafe deletion.
+- [ ] A restaurant with only a few categories (for example kebab, appetizers and juices) can remove unused empty defaults without affecting other categories or menu items.
 - [ ] Staff roles and invitations enforce the documented owner/manager/editor permissions.
-- [ ] Publishing requires a valid current subscription and the single Ameer Signature template.
+- [ ] Publishing requires a valid current subscription and one of the eight supported storefront templates (Signature, Minimal, Vibrant, Modern, Classic, Luxury, Rustic, Fresh).
+- [ ] Switch between supported templates and verify restaurant identity, categories, menu items, prices, cart, and historical orders remain unchanged.
 - [ ] Customer can open a published restaurant route directly, browse its menu, build a cart and submit a valid order.
 - [ ] Server recalculates all prices and snapshots the order; client-supplied prices are never trusted.
 - [ ] Duplicate idempotency key does not create a duplicate order.
@@ -81,6 +84,8 @@ Perform only after explicit owner approval.
 - [ ] Open a real `/r/:slug` route in a fresh browser tab.
 - [ ] Refresh each route and verify it remains on the intended application screen.
 - [ ] Verify the website works on mobile viewport and Arabic RTL layout.
+- [ ] Verify dashboard new-order alerts and order-status refresh while the dashboard is open; confirm the UI clearly reports connectivity failures and recovers without losing cart/order data.
+- [ ] Confirm the alert mechanism is dashboard-session polling, not a push notification when the browser is closed.
 
 ## Gate 7 — owner APK
 
