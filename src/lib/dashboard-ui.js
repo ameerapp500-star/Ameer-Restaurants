@@ -444,9 +444,11 @@ export async function mountDashboard(client, root) {
       if(button.disabled)return;
       button.disabled=true;
       button.textContent='جارٍ إنشاء موقعك…';
+      let restaurantCreated=false;
       try{
         const d=Object.fromEntries(new FormData(form));
         activeRestaurant=await createRestaurant(client,d);
+        restaurantCreated=true;
         activeRole='owner';
         onboardingRequested=false;
         const cleanUrl=new URL(location.href);
@@ -459,9 +461,14 @@ export async function mountDashboard(client, root) {
         workspace();
         status('تم إنشاء موقعك كمسودة. أكمل الشعار والقائمة ثم عاين الموقع قبل النشر.');
       }catch(err){
-        status(err.message);
-        button.disabled=false;
-        button.textContent='إنشاء موقعي كمسودة';
+        if(restaurantCreated){
+          workspace();
+          status('تم إنشاء المطعم كمسودة، لكن تعذر تحميل بعض بيانات اللوحة. حدّث الصفحة لإكمال التحميل.');
+        }else{
+          status(err.message);
+          button.disabled=false;
+          button.textContent='إنشاء موقعي كمسودة';
+        }
       }
     });
   }
