@@ -73,3 +73,5 @@ Never commit credentials, API keys, access tokens or customer secrets to this pu
 - Restaurant theme colors are validated again at render time before being used as CSS variables.
 - Staff invitation token generation and hashing explicitly qualify pgcrypto functions in the `extensions` schema.
 - The public homepage presents the single sample as an owner-review demo; it no longer stores prospective customer emails locally as if a signup had occurred.
+
+- Restaurant owner verification gate: public visitors can browse and register, but creating a restaurant tenant requires an approved business application. See `docs/RESTAURANT_OWNER_APPROVAL.md`; migration and Edge Function activation remain pending.
