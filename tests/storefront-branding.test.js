@@ -20,5 +20,5 @@ test('restaurant brand colors are applied on top of every supported storefront p
 test('custom restaurant colors are validated as six-digit hex values before saving', async () => {
   const service = await readFile(new URL('../src/lib/restaurant-service.js', import.meta.url), 'utf8');
   assert.match(service, /const HEX_COLOR = \/\^#\[0-9a-fA-F\]\{6\}\$\//);
-  assert.match(service, /!HEX_COLOR\\.test\\(brandPrimary\\) \\|\\| !HEX_COLOR\\.test\\(brandAccent\\)/);
+  assert.ok(service.includes('if (!HEX_COLOR.test(brandPrimary) || !HEX_COLOR.test(brandAccent))'));
 });
