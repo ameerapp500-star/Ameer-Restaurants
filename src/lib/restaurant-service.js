@@ -523,6 +523,23 @@ export async function editRestaurantOrderItems(client, restaurantId, orderId, it
   return { ...data.order, order_items: data.order_items };
 }
 
+export async function deleteRestaurantOrder(client, restaurantId, orderId) {
+  requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
+  requireUuid(orderId, 'معرّف الطلب');
+  await currentUser(client);
+  const result = await client.from('orders').delete()
+    .eq('restaurant_id', restaurantId)
+    .eq('id', orderId)
+    .select('id, restaurant_id')
+    .maybeSingle();
+  if (result.error) throw new Error(result.error.message || 'تعذر حذف الطلب.');
+  if (!result.data || result.data.id !== orderId || result.data.restaurant_id !== restaurantId) {
+    throw new Error('لم يتم تأكيد حذف الطلب. حدّث قائمة الطلبات للتحقق.');
+  }
+  return result.data;
+}
+
 export async function updateRestaurantOrderStatus(client, restaurantId, orderId, status, previousStatus) {
   requireClient(client);
   requireUuid(restaurantId, 'معرّف المطعم');
