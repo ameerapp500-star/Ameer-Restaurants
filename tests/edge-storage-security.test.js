@@ -13,6 +13,7 @@ const [processor, storefront, storageBase, storageHardening] = await Promise.all
 test('image processor allows only configured and known Pages origins, with POST and a bearer session', () => {
   assert.match(processor, /configuredOrigins = \(Deno\.env\.get\("IMAGE_PROCESSOR_ALLOWED_ORIGIN"\) \|\| ""\)/);
   assert.match(processor, /allowedOrigins\.has\(origin\)/);
+  assert.match(processor, /\\^\[a-z0-9-\]\+\\\\\.ameer-restaurants\\\\\.pages\\\\\.dev\$/);
   assert.match(processor, /storefront-olive-refresh\.ameer-restaurants\.pages\.dev/);
   assert.match(processor, /corsHeadersFor\(origin\)/);
   assert.match(processor, /request\.method !== "POST"/);
