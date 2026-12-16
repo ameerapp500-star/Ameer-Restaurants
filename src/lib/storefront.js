@@ -181,9 +181,21 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       }
     }
     clearCheckoutDetails();
-    window.addEventListener('pageshow', clearCheckoutDetails);
+    // Android may restore/autofill form values after the first foreground event.
+    // Re-clear shortly after returning, but never overwrite a field the customer
+    // has already focused to start a new order.
+    function clearCheckoutDetailsOnReturn() {
+      clearCheckoutDetails();
+      for (const delay of [0, 250, 1000]) {
+        window.setTimeout(() => {
+          if (!checkoutForm.contains(document.activeElement)) clearCheckoutDetails();
+        }, delay);
+      }
+    }
+    window.addEventListener('pageshow', clearCheckoutDetailsOnReturn);
+    window.addEventListener('focus', clearCheckoutDetailsOnReturn);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') clearCheckoutDetails();
+      if (document.visibilityState === 'visible') clearCheckoutDetailsOnReturn();
     });
     savedCheckout = { cart: [...cart.entries()], idempotencyKey: pendingOrderKey };
     persistCheckout();
