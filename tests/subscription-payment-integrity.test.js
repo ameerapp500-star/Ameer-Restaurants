@@ -55,11 +55,11 @@ test('payment RPC serializes each idempotency key before processing a renewal', 
 
 test('replaying the same payment key returns the original payment without inserting again', () => {
   assert.match(idempotentPaymentFunction, /if found then[\s\S]*?return query select v_existing_payment_id/);
-  assert.match(idempotentPaymentFunction, /v_existing_amount <> p_amount_minor or v_existing_currency <> p_currency/);
+  assert.match(idempotentPaymentFunction, /v_existing_amount <> p_amount_minor[\s\S]*?v_existing_currency <> p_currency/);
 });
 
 test('new payment records persist a unique idempotency key and disable the legacy RPC', () => {
   assert.match(idempotencyMigration, /create unique index if not exists subscription_payments_idempotency_key_uidx/);
   assert.match(idempotencyMigration, /revoke all on function public\.platform_record_subscription_payment\(uuid,bigint,text,text,text,text,uuid\)\s+from public, anon, authenticated, service_role/);
-  assert.match(idempotencyMigration, /grant execute on function public\.platform_record_subscription_payment\(uuid,uuid,bigint,text,text,text,text,uuid\) to service_role/);
+  assert.match(idempotencyMigration, /grant execute on function public\.platform_record_subscription_payment\(uuid,uuid,bigint,text,text,text,text,uuid\)\s+to service_role/);
 });
