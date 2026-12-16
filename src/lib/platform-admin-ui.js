@@ -2,6 +2,7 @@ import './platform-admin.css';
 import { formatCurrencyAmount } from './money.js';
 import { signInWithEmail, signOut } from './auth-service.js';
 import { loadSubscriptionAdmin, saveSubscriptionPlan, assignRestaurantTrial, scheduleSubscriptionCancellation, recordSubscriptionPayment } from './subscription-service.js';
+import { getPaymentIdempotencyKey, clearPaymentIdempotencyKey } from './payment-idempotency.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = value => new Date(value).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' });
@@ -166,19 +167,30 @@ export async function mountPlatformAdmin(client, root) {
       if (!sub || !plan) { message('تعذر تحديد الاشتراك أو الخطة.'); return; }
       if (!window.confirm('هل استلمت المبلغ فعلياً؟ سيُسجل كدفعة مستلمة ويُجدد الاشتراك.')) return;
       busy=true; const raw=Object.fromEntries(new FormData(form));
-      const paymentKeyStorage = 'ameer:subscription-payment:' + subscriptionId;
-      let idempotencyKey = form.dataset.paymentIdempotencyKey || '';
-      try { idempotencyKey = idempotencyKey || sessionStorage.getItem(paymentKeyStorage) || ''; } catch {}
-      if (!idempotencyKey) {
-        idempotencyKey = crypto.randomUUID();
-        try { sessionStorage.setItem(paymentKeyStorage, idempotencyKey); } catch {}
-      }
-      form.dataset.paymentIdempotencyKey = idempotencyKey;
+      const payment = {
+        subscription_id: subscriptionId,
+        amount_minor: Number(raw.amount_minor),
+        currency: plan.currency,
+        payment_method: raw.payment_method,
+        reference: raw.reference,
+        notes: raw.notes
+      };
       try {
-        await recordSubscriptionPayment(client,{subscription_id:subscriptionId,idempotency_key:idempotencyKey,amount_minor:Number(raw.amount_minor),currency:plan.currency,payment_method:raw.payment_method,reference:raw.reference,notes:raw.notes});
-        message('تم تسجيل الدفعة وتجديد الاشتراك بنجاح.'); await load();
-        try { sessionStorage.removeItem(paymentKeyStorage); } catch {}
+        const idempotency = getPaymentIdempotencyKey({
+          storage: window.sessionStorage,
+          subscriptionId,
+          payment,
+          currentFingerprint: form.dataset.paymentIdempotencyFingerprint,
+          currentKey: form.dataset.paymentIdempotencyKey
+        });
+        form.dataset.paymentIdempotencyFingerprint = idempotency.fingerprint;
+        form.dataset.paymentIdempotencyKey = idempotency.key;
+        await recordSubscriptionPayment(client, { ...payment, idempotency_key: idempotency.key });
+        clearPaymentIdempotencyKey(window.sessionStorage, subscriptionId, idempotency.fingerprint);
         delete form.dataset.paymentIdempotencyKey;
+        delete form.dataset.paymentIdempotencyFingerprint;
+        message('تم تسجيل الدفعة وتجديد الاشتراك بنجاح.');
+        await load();
       } catch(error) { message(error.message); } finally { busy=false; }
     }));
     root.querySelectorAll('[data-cancel-subscription]').forEach(button => button.addEventListener('click', async () => {
