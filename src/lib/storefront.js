@@ -87,24 +87,10 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
 
     const itemMap = new Map(items.map(item => [item.id, item]));
     const cart = new Map();
-    const checkoutStorageKey = `ameer-storefront-checkout:${slug}`;
-    let savedCheckout = null;
-    try { savedCheckout = JSON.parse(localStorage.getItem(checkoutStorageKey) || 'null'); } catch {}
-    let pendingOrderKey = savedCheckout?.idempotencyKey || null;
-    let hasSubmittedOrder = savedCheckout?.hasSubmittedOrder === true;
-    function persistCheckout() {
-      // Preserve the cart and customer details so the customer can revise the order after returning from WhatsApp.
-      try {
-        const form = root.querySelector('#storeCheckout');
-        const customerDetails = form ? Object.fromEntries(new FormData(form)) : {};
-        localStorage.setItem(checkoutStorageKey, JSON.stringify({ cart: [...cart.entries()], idempotencyKey: pendingOrderKey, customerDetails, hasSubmittedOrder }));
-      } catch {}
-    }
-    if (Array.isArray(savedCheckout?.cart)) {
-      for (const entry of savedCheckout.cart) {
-        if (Array.isArray(entry) && itemMap.has(entry[0]) && Number.isInteger(entry[1]) && entry[1] > 0 && entry[1] <= 50) cart.set(entry[0], entry[1]);
-      }
-    }
+    // Keep each customer's cart and checkout details only in this page session.
+    // Never persist them in shared browser storage: another visitor must start empty.
+    let pendingOrderKey = null;
+    function persistCheckout() {}
     const cartModal = root.querySelector('#storeCartModal');
     const cartLines = root.querySelector('#storeCartLines');
     function cartTotal() {
@@ -172,32 +158,8 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     root.querySelector('#storeCloseCart').addEventListener('click',closeCart);
     cartModal.addEventListener('click',event=>{if(event.target===cartModal)closeCart();});
     const checkoutForm = root.querySelector('#storeCheckout');
-    // Restore previously entered customer details when the storefront is revisited.
-    // This lets the customer edit the cart and/or checkout after returning from WhatsApp.
-    const savedDetails = savedCheckout?.customerDetails || {};
-    for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
-      const field = checkoutForm.elements.namedItem(fieldName);
-      if (field && typeof savedDetails[fieldName] === 'string') field.value = savedDetails[fieldName];
-    }
-    savedCheckout = { cart: [...cart.entries()], idempotencyKey: pendingOrderKey, customerDetails: savedDetails, hasSubmittedOrder };
     const newOrderButton = root.querySelector('#storeNewOrder');
-    newOrderButton.hidden = !hasSubmittedOrder;
-    newOrderButton.addEventListener('click', () => {
-      cart.clear();
-      pendingOrderKey = null;
-      hasSubmittedOrder = false;
-      checkoutForm.reset();
-      for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
-        const field = checkoutForm.elements.namedItem(fieldName);
-        if (field) field.value = '';
-      }
-      root.querySelector('#storeCheckoutResult').textContent = '';
-      newOrderButton.hidden = true;
-      try { localStorage.removeItem(checkoutStorageKey); } catch {}
-      renderCart();
-      persistCheckout();
-    });
-    persistCheckout();
+    newOrderButton.hidden = true;
     checkoutForm.querySelectorAll('input[name], textarea[name]').forEach(field => {
       field.addEventListener('focus', () => { field.removeAttribute('readonly'); });
     });
@@ -218,14 +180,16 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         // Build the WhatsApp receipt from the confirmed server response before clearing the cart.
         const lines=Array.isArray(order.items)&&order.items.length?order.items.map(item=>`• ${item.name} × ${item.quantity} — ${money(item.line_total_minor,order.currency || restaurant.currency)}`).join('\n'):orderItems.map(({menu_item_id,quantity})=>`• ${itemMap.get(menu_item_id)?.name || 'وجبة'} × ${quantity}`).join('\n');
         const total=money(order.total_minor ?? cartTotal(),order.currency || restaurant.currency);
-        // The order is safely stored now: start the next order with an empty cart,
-        // while keeping customer details so they do not need to type them again.
+        // The order is safely stored: clear this visitor's cart and personal details.
+        // The next visitor (or a fresh visit) must start with a completely empty checkout.
         cart.clear();
         pendingOrderKey = null;
-        hasSubmittedOrder = false;
-        newOrderButton.hidden = true;
+        checkoutForm.reset();
+        for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
+          const field = checkoutForm.elements.namedItem(fieldName);
+          if (field) field.value = '';
+        }
         renderCart();
-        persistCheckout();
         const message=[
           `طلب جديد من موقع ${restaurant.name}`,
           `رقم الطلب: ${order.order_id}`,
