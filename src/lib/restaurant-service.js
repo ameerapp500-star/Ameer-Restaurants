@@ -129,6 +129,7 @@ export async function createRestaurant(client, input) {
 
 export async function getMyRestaurantRole(client, restaurantId) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
   const user = await currentUser(client);
   const result = await client.from('restaurant_members')
     .select('role')
@@ -146,6 +147,7 @@ export async function listMyRestaurants(client) {
 
 export async function updateRestaurant(client, restaurantId, changes) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
   requireRecord(changes, 'تعديلات المطعم');
   rejectUnknownKeys(changes, ['name','description','logo_url','cover_url','brand_primary','brand_accent','currency','locale','phone','whatsapp','address','template'], 'تعديلات المطعم');
   await currentUser(client);
@@ -187,6 +189,7 @@ export async function updateRestaurant(client, restaurantId, changes) {
 
 export async function setRestaurantPublished(client, restaurantId, published) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
   if (typeof published !== 'boolean') throw new Error('حالة نشر المطعم يجب أن تكون true أو false.');
   await currentUser(client);
   if (published) {
@@ -203,6 +206,7 @@ export async function setRestaurantPublished(client, restaurantId, published) {
 
 export async function getRestaurantDomain(client, restaurantId) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
   await currentUser(client);
   return unwrap(await client.from('restaurant_domains')
     .select('id,restaurant_id,hostname,status,verification_token,verified_at,created_at')
@@ -211,6 +215,7 @@ export async function getRestaurantDomain(client, restaurantId) {
 
 export async function registerRestaurantDomain(client, restaurantId, hostname) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
   await currentUser(client);
   if (typeof hostname !== 'string') throw new Error('اسم النطاق يجب أن يكون نصاً صحيحاً.');
   const clean = hostname.trim().toLowerCase();
@@ -225,6 +230,7 @@ export async function registerRestaurantDomain(client, restaurantId, hostname) {
 
 export async function verifyRestaurantDomain(client, restaurantId) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
   const { data, error } = await client.functions.invoke('restaurant-domains', {
     method: 'POST', body: { restaurant_id: restaurantId }
   });
@@ -239,6 +245,7 @@ export async function verifyRestaurantDomain(client, restaurantId) {
 
 export async function listMenu(client, restaurantId) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
   await currentUser(client);
   const [categories, items] = await Promise.all([
     client.from('menu_categories').select('*').eq('restaurant_id', restaurantId).order('sort_order'),
@@ -249,9 +256,11 @@ export async function listMenu(client, restaurantId) {
 
 export async function saveMenuCategory(client, restaurantId, category) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
   requireRecord(category, 'بيانات القسم');
   rejectUnknownKeys(category, ['id','name','description','sort_order','is_visible'], 'بيانات القسم');
   await currentUser(client);
+  if (category.id !== undefined) requireUuid(category.id, 'معرّف القسم');
   if (category.description !== undefined && category.description !== null && typeof category.description !== 'string') throw new Error('وصف القسم يجب أن يكون نصاً صحيحاً.');
   if (category.sort_order !== undefined && (!Number.isSafeInteger(category.sort_order) || category.sort_order < 0)) throw new Error('ترتيب القسم غير صالح.');
   if (category.is_visible !== undefined && typeof category.is_visible !== 'boolean') throw new Error('حالة ظهور القسم يجب أن تكون منطقية.');
@@ -270,9 +279,11 @@ export async function saveMenuCategory(client, restaurantId, category) {
 
 export async function saveMenuItem(client, restaurantId, item) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
   requireRecord(item, 'بيانات الوجبة');
   rejectUnknownKeys(item, ['id','category_id','name','description','image_url','price_minor','currency','status','sort_order'], 'بيانات الوجبة');
   await currentUser(client);
+  if (item.id !== undefined) requireUuid(item.id, 'معرّف الوجبة');
   if (typeof item.price_minor !== 'number') throw new Error('السعر يجب أن يُرسل كرقم وليس كنص.');
   const price = item.price_minor;
   if (!Number.isSafeInteger(price) || price < 0) throw new Error('السعر يجب أن يكون رقماً صحيحاً غير سالب.');
@@ -286,7 +297,7 @@ export async function saveMenuItem(client, restaurantId, item) {
   if (item.sort_order !== undefined && (!Number.isSafeInteger(item.sort_order) || item.sort_order < 0)) throw new Error('ترتيب الوجبة غير صالح.');
   const payload = {
     restaurant_id: restaurantId,
-    category_id: requireText(item.category_id, 'القسم', 1, 80),
+    category_id: requireUuid(item.category_id, 'معرّف القسم'),
     name: requireText(item.name, 'اسم الوجبة', 1, 100),
     description: optionalText(item.description, 'وصف الوجبة', 1000) || '',
     price_minor: price,
@@ -308,6 +319,8 @@ export async function saveMenuItem(client, restaurantId, item) {
 
 export async function deleteMenuCategory(client, restaurantId, categoryId) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
+  requireUuid(categoryId, 'معرّف القسم');
   await currentUser(client);
   const { data, error } = await client.rpc('delete_empty_menu_category', {
     p_restaurant_id: restaurantId,
@@ -320,6 +333,8 @@ export async function deleteMenuCategory(client, restaurantId, categoryId) {
 
 export async function deleteMenuItem(client, restaurantId, itemId) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
+  requireUuid(itemId, 'معرّف الوجبة');
   await currentUser(client);
   // Remove the owned image first. If Storage refuses deletion, the helper
   // restores image_path so the owner can retry instead of orphaning the file.
@@ -445,12 +460,15 @@ export async function acceptRestaurantStaffInvitation(client, token) {
 
 export async function listRestaurantOrders(client, restaurantId) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
   await currentUser(client);
   return unwrap(await client.from('orders').select('*, order_items(*)').eq('restaurant_id', restaurantId).order('created_at', { ascending: false }).limit(100));
 }
 
 export async function updateRestaurantOrderStatus(client, restaurantId, orderId, status, previousStatus) {
   requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
+  requireUuid(orderId, 'معرّف الطلب');
   await currentUser(client);
   if (!isValidOrderStatusTransition(previousStatus, status)) {
     throw new Error('انتقال حالة الطلب غير مسموح. حدّث الطلب أولاً ثم جرّب مرة ثانية.');

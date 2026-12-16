@@ -17,7 +17,7 @@ function categoryClient() {
         select() { return chain; },
         async single() {
           calls.push(query);
-          return { data: { id: 'category-1', ...query.payload }, error: null };
+          return { data: { id: '123e4567-e89b-42d3-a456-426614174011', ...query.payload }, error: null };
         }
       };
       return chain;
@@ -27,7 +27,7 @@ function categoryClient() {
 
 test('creates a menu category with description, visibility and ordering', async () => {
   const client = categoryClient();
-  const result = await saveMenuCategory(client, 'restaurant-1', {
+  const result = await saveMenuCategory(client, '123e4567-e89b-42d3-a456-426614174010', {
     name: 'المشويات',
     description: 'أطباق مشوية طازجة',
     sort_order: 3,
@@ -35,7 +35,7 @@ test('creates a menu category with description, visibility and ordering', async 
   });
   assert.equal(result.name, 'المشويات');
   assert.deepEqual(client.calls[0].payload, {
-    restaurant_id: 'restaurant-1',
+    restaurant_id: '123e4567-e89b-42d3-a456-426614174010',
     name: 'المشويات',
     description: 'أطباق مشوية طازجة',
     sort_order: 3,
@@ -46,8 +46,8 @@ test('creates a menu category with description, visibility and ordering', async 
 
 test('updates only the selected restaurant category and preserves visibility settings', async () => {
   const client = categoryClient();
-  await saveMenuCategory(client, 'restaurant-1', {
-    id: 'category-1',
+  await saveMenuCategory(client, '123e4567-e89b-42d3-a456-426614174010', {
+    id: '123e4567-e89b-42d3-a456-426614174011',
     name: 'المقبلات',
     description: 'القائمة الباردة',
     sort_order: 7,
@@ -55,8 +55,8 @@ test('updates only the selected restaurant category and preserves visibility set
   });
   assert.equal(client.calls[0].operation, 'update');
   assert.deepEqual(client.calls[0].filters, [
-    ['id', 'category-1'],
-    ['restaurant_id', 'restaurant-1']
+    ['id', '123e4567-e89b-42d3-a456-426614174011'],
+    ['restaurant_id', '123e4567-e89b-42d3-a456-426614174010']
   ]);
   assert.equal(client.calls[0].payload.is_visible, true);
   assert.equal(client.calls[0].payload.sort_order, 7);
@@ -65,7 +65,7 @@ test('updates only the selected restaurant category and preserves visibility set
 test('rejects empty category names before writing', async () => {
   const client = categoryClient();
   await assert.rejects(
-    saveMenuCategory(client, 'restaurant-1', { name: '   ' }),
+    saveMenuCategory(client, '123e4567-e89b-42d3-a456-426614174010', { name: '   ' }),
     /اسم القسم/
   );
   assert.equal(client.calls.length, 0);
@@ -75,10 +75,10 @@ test('rejects empty category names before writing', async () => {
 test('deletes only an empty category through the guarded tenant RPC', async () => {
   const client = categoryClient();
   const { deleteMenuCategory } = await import('../src/lib/restaurant-service.js');
-  assert.equal(await deleteMenuCategory(client, 'restaurant-1', 'category-1'), true);
+  assert.equal(await deleteMenuCategory(client, '123e4567-e89b-42d3-a456-426614174010', '123e4567-e89b-42d3-a456-426614174011'), true);
   assert.deepEqual(client.calls[0], {
     rpc: 'delete_empty_menu_category',
-    args: { p_restaurant_id: 'restaurant-1', p_category_id: 'category-1' }
+    args: { p_restaurant_id: '123e4567-e89b-42d3-a456-426614174010', p_category_id: '123e4567-e89b-42d3-a456-426614174011' }
   });
 });
 
@@ -94,7 +94,7 @@ function profileClient() {
         update(payload) { query.operation = 'update'; query.payload = payload; return chain; },
         eq(column, value) { query.filters.push([column, value]); return chain; },
         select() { return chain; },
-        async single() { calls.push(query); return { data: { id: 'restaurant-1', ...query.payload }, error: null }; }
+        async single() { calls.push(query); return { data: { id: '123e4567-e89b-42d3-a456-426614174010', ...query.payload }, error: null }; }
       };
       return chain;
     }
@@ -114,7 +114,7 @@ test('validates restaurant contact fields and HTTPS image URLs before database w
   ];
   for (const changes of invalidCases) {
     const client = profileClient();
-    await assert.rejects(updateRestaurant(client, 'restaurant-1', changes));
+    await assert.rejects(updateRestaurant(client, '123e4567-e89b-42d3-a456-426614174010', changes));
     assert.equal(client.calls.length, 0);
   }
 });
@@ -122,7 +122,7 @@ test('validates restaurant contact fields and HTTPS image URLs before database w
 test('normalizes valid restaurant profile fields and accepts HTTPS image URLs', async () => {
   const { updateRestaurant } = await import('../src/lib/restaurant-service.js');
   const client = profileClient();
-  const result = await updateRestaurant(client, 'restaurant-1', {
+  const result = await updateRestaurant(client, '123e4567-e89b-42d3-a456-426614174010', {
     name: ' مطعم النخيل ',
     description: '  أكلات عراقية  ',
     phone: '+964 33 123 4567',
@@ -136,7 +136,7 @@ test('normalizes valid restaurant profile fields and accepts HTTPS image URLs', 
   assert.equal(result.whatsapp, '+964 770 123 4567');
   assert.equal(result.address, 'بغداد');
   assert.equal(result.logo_url, 'https://cdn.example.com/logo.webp');
-  assert.deepEqual(client.calls[0].filters, [['id', 'restaurant-1']]);
+  assert.deepEqual(client.calls[0].filters, [['id', '123e4567-e89b-42d3-a456-426614174010']]);
 });
 
 test('rejects unsafe external menu image URLs before saving a menu item', async () => {
@@ -155,8 +155,8 @@ test('rejects unsafe external menu image URLs before saving a menu item', async 
       return chain;
     }
   };
-  await assert.rejects(saveMenuItem(client, 'restaurant-1', {
-    category_id: 'category-1',
+  await assert.rejects(saveMenuItem(client, '123e4567-e89b-42d3-a456-426614174010', {
+    category_id: '123e4567-e89b-42d3-a456-426614174011',
     name: 'وجبة اختبار',
     price_minor: 1000,
     image_url: 'data:text/html,<script>alert(1)</script>'
@@ -167,7 +167,7 @@ test('rejects unsafe external menu image URLs before saving a menu item', async 
 test('rejects non-text category names before database writes', async () => {
   const client = categoryClient();
   await assert.rejects(
-    saveMenuCategory(client, 'restaurant-1', { name: 123 }),
+    saveMenuCategory(client, '123e4567-e89b-42d3-a456-426614174010', { name: 123 }),
     /يجب إدخال نص صحيح/
   );
   assert.equal(client.calls.length, 0);
@@ -177,7 +177,7 @@ test('rejects non-text category names before database writes', async () => {
 test('updates a restaurant template only when it belongs to the supported template library', async () => {
   const { updateRestaurant } = await import('../src/lib/restaurant-service.js');
   const client = profileClient();
-  const result = await updateRestaurant(client, 'restaurant-1', { template: 'modern' });
+  const result = await updateRestaurant(client, '123e4567-e89b-42d3-a456-426614174010', { template: 'modern' });
   assert.equal(result.template, 'modern');
   assert.deepEqual(client.calls[0].payload, { template: 'modern' });
 });
@@ -186,7 +186,7 @@ test('rejects unknown restaurant templates before database writes', async () => 
   const { updateRestaurant } = await import('../src/lib/restaurant-service.js');
   for (const template of ['unknown', 'signature<script>', null, 123]) {
     const client = profileClient();
-    await assert.rejects(updateRestaurant(client, 'restaurant-1', { template }), /قالب الموقع المختار/);
+    await assert.rejects(updateRestaurant(client, '123e4567-e89b-42d3-a456-426614174010', { template }), /قالب الموقع المختار/);
     assert.equal(client.calls.length, 0);
   }
 });
@@ -200,7 +200,7 @@ test('rejects non-text restaurant profile fields before database writes', async 
     { logo_url: { href: 'https://example.com/logo.webp' } }
   ]) {
     const client = profileClient();
-    await assert.rejects(updateRestaurant(client, 'restaurant-1', changes));
+    await assert.rejects(updateRestaurant(client, '123e4567-e89b-42d3-a456-426614174010', changes));
     assert.equal(client.calls.length, 0);
   }
 });
@@ -220,11 +220,11 @@ test('rejects string menu prices and non-text currency before database writes', 
       };
     }
   };
-  await assert.rejects(saveMenuItem(client, 'restaurant-1', {
-    category_id: 'category-1', name: 'وجبة اختبار', price_minor: '1200', currency: 'IQD'
+  await assert.rejects(saveMenuItem(client, '123e4567-e89b-42d3-a456-426614174010', {
+    category_id: '123e4567-e89b-42d3-a456-426614174011', name: 'وجبة اختبار', price_minor: '1200', currency: 'IQD'
   }), /رقم وليس كنص/);
-  await assert.rejects(saveMenuItem(client, 'restaurant-1', {
-    category_id: 'category-1', name: 'وجبة اختبار', price_minor: 1200, currency: { code: 'IQD' }
+  await assert.rejects(saveMenuItem(client, '123e4567-e89b-42d3-a456-426614174010', {
+    category_id: '123e4567-e89b-42d3-a456-426614174011', name: 'وجبة اختبار', price_minor: 1200, currency: { code: 'IQD' }
   }), /عملة الوجبة يجب أن تكون نصاً/);
   assert.equal(writes, 0);
 });
@@ -239,7 +239,7 @@ test('rejects invalid restaurant currency, locale and brand types without writes
     { brand_accent: [] }
   ]) {
     const client = profileClient();
-    await assert.rejects(updateRestaurant(client, 'restaurant-1', changes));
+    await assert.rejects(updateRestaurant(client, '123e4567-e89b-42d3-a456-426614174010', changes));
     assert.equal(client.calls.length, 0);
   }
 });
@@ -252,7 +252,7 @@ test('rejects invalid category description, ordering and visibility types', asyn
     { name: 'قسم', is_visible: 'false' }
   ]) {
     const client = categoryClient();
-    await assert.rejects(saveMenuCategory(client, 'restaurant-1', category));
+    await assert.rejects(saveMenuCategory(client, '123e4567-e89b-42d3-a456-426614174010', category));
     assert.equal(client.calls.length, 0);
   }
 });
@@ -273,8 +273,8 @@ test('rejects unsupported menu item status and invalid sort order before writes'
         };
       }
     };
-    await assert.rejects(saveMenuItem(client, 'restaurant-1', {
-      category_id: 'category-1', name: 'وجبة اختبار', price_minor: 1000, ...invalid
+    await assert.rejects(saveMenuItem(client, '123e4567-e89b-42d3-a456-426614174010', {
+      category_id: '123e4567-e89b-42d3-a456-426614174011', name: 'وجبة اختبار', price_minor: 1000, ...invalid
     }));
     assert.equal(writes, 0);
   }
@@ -283,8 +283,8 @@ test('rejects unsupported menu item status and invalid sort order before writes'
 test('rejects non-text domain hostnames and staff invitation emails before RPC calls', async () => {
   const { registerRestaurantDomain, createRestaurantStaffInvitation } = await import('../src/lib/restaurant-service.js');
   const client = categoryClient();
-  await assert.rejects(registerRestaurantDomain(client, 'restaurant-1', { hostname: 'example.com' }));
-  await assert.rejects(createRestaurantStaffInvitation(client, 'restaurant-1', 123, 'editor'));
+  await assert.rejects(registerRestaurantDomain(client, '123e4567-e89b-42d3-a456-426614174010', { hostname: 'example.com' }));
+  await assert.rejects(createRestaurantStaffInvitation(client, '123e4567-e89b-42d3-a456-426614174010', 123, 'editor'));
   assert.equal(client.calls.length, 0);
 });
 
@@ -306,12 +306,12 @@ test('rejects non-object and unexpected fields in restaurant, profile, category 
     }
   };
   await assert.rejects(createRestaurant(authClient, []));
-  await assert.rejects(updateRestaurant(authClient, 'restaurant-1', { owner_user_id: 'attacker' }));
-  await assert.rejects(saveMenuCategory(authClient, 'restaurant-1', { name: 'قسم', restaurant_id: 'other-tenant' }));
-  await assert.rejects(saveMenuItem(authClient, 'restaurant-1', {
-    category_id: 'category-1', name: 'وجبة', price_minor: 1000, is_admin: true
+  await assert.rejects(updateRestaurant(authClient, '123e4567-e89b-42d3-a456-426614174010', { owner_user_id: 'attacker' }));
+  await assert.rejects(saveMenuCategory(authClient, '123e4567-e89b-42d3-a456-426614174010', { name: 'قسم', restaurant_id: 'other-tenant' }));
+  await assert.rejects(saveMenuItem(authClient, '123e4567-e89b-42d3-a456-426614174010', {
+    category_id: '123e4567-e89b-42d3-a456-426614174011', name: 'وجبة', price_minor: 1000, is_admin: true
   }));
-  await assert.rejects(updateRestaurant(authClient, 'restaurant-1', null));
+  await assert.rejects(updateRestaurant(authClient, '123e4567-e89b-42d3-a456-426614174010', null));
   assert.equal(authClient.calls.length, 0);
 });
 
@@ -329,19 +329,19 @@ test('preserves an existing menu item image when an edit omits image_url', async
         update(payload) { query.payload = payload; calls.push(query); return chain; },
         async single() {
           if (table === 'restaurants') return { data: { currency: 'IQD' }, error: null };
-          return { data: { id: 'item-1', ...query.payload }, error: null };
+          return { data: { id: '123e4567-e89b-42d3-a456-426614174012', ...query.payload }, error: null };
         }
       };
       return chain;
     }
   };
-  await saveMenuItem(client, 'restaurant-1', {
-    id: 'item-1', category_id: 'category-1', name: 'حمص', price_minor: 4000
+  await saveMenuItem(client, '123e4567-e89b-42d3-a456-426614174010', {
+    id: '123e4567-e89b-42d3-a456-426614174012', category_id: '123e4567-e89b-42d3-a456-426614174011', name: 'حمص', price_minor: 4000
   });
   const update = calls.find(call => call.table === 'menu_items');
   assert.ok(update);
   assert.equal(Object.hasOwn(update.payload, 'image_url'), false);
-  assert.deepEqual(update.filters, [['id', 'item-1'], ['restaurant_id', 'restaurant-1']]);
+  assert.deepEqual(update.filters, [['id', '123e4567-e89b-42d3-a456-426614174012'], ['restaurant_id', '123e4567-e89b-42d3-a456-426614174010']]);
 });
 
 test('allows an explicit empty image_url to clear a menu item image', async () => {
@@ -357,14 +357,14 @@ test('allows an explicit empty image_url to clear a menu item image', async () =
         update(payload) { query.payload = payload; calls.push(query); return chain; },
         async single() {
           if (table === 'restaurants') return { data: { currency: 'IQD' }, error: null };
-          return { data: { id: 'item-1', ...query.payload }, error: null };
+          return { data: { id: '123e4567-e89b-42d3-a456-426614174012', ...query.payload }, error: null };
         }
       };
       return chain;
     }
   };
-  await saveMenuItem(client, 'restaurant-1', {
-    id: 'item-1', category_id: 'category-1', name: 'حمص', price_minor: 4000, image_url: ''
+  await saveMenuItem(client, '123e4567-e89b-42d3-a456-426614174010', {
+    id: '123e4567-e89b-42d3-a456-426614174012', category_id: '123e4567-e89b-42d3-a456-426614174011', name: 'حمص', price_minor: 4000, image_url: ''
   });
   const update = calls.find(call => call.table === 'menu_items');
   assert.equal(update.payload.image_url, null);
@@ -374,7 +374,7 @@ test('requires a boolean when publishing or unpublishing a restaurant', async ()
   const { setRestaurantPublished } = await import('../src/lib/restaurant-service.js');
   for (const invalid of ['false', 0, 1, null, {}, []]) {
     const client = categoryClient();
-    await assert.rejects(setRestaurantPublished(client, 'restaurant-1', invalid));
+    await assert.rejects(setRestaurantPublished(client, '123e4567-e89b-42d3-a456-426614174010', invalid));
     assert.equal(client.calls.length, 0);
   }
 });
@@ -397,7 +397,7 @@ test('deletes a menu item only within the selected restaurant after checking its
         delete() { query.operation = 'delete'; return chain; },
         async single() {
           calls.push({ ...query });
-          return { data: { id: 'item-1' }, error: null };
+          return { data: { id: '123e4567-e89b-42d3-a456-426614174012' }, error: null };
         }
       };
       return chain;
@@ -406,7 +406,7 @@ test('deletes a menu item only within the selected restaurant after checking its
   };
   const result = await deleteMenuItem(client, '123e4567-e89b-42d3-a456-426614174000',
     '123e4567-e89b-42d3-a456-426614174001');
-  assert.equal(result.id, 'item-1');
+  assert.equal(result.id, '123e4567-e89b-42d3-a456-426614174012');
   assert.deepEqual(calls[0].filters, [
     ['id', '123e4567-e89b-42d3-a456-426614174001'],
     ['restaurant_id', '123e4567-e89b-42d3-a456-426614174000']
@@ -478,4 +478,54 @@ test('staff invitation creation normalizes email and accepts only confirmed toke
   };
   assert.deepEqual(await createRestaurantStaffInvitation(client, restaurantId, ' STAFF@EXAMPLE.COM ', 'manager'), response);
   assert.equal(args.p_email, 'staff@example.com');
+});
+
+
+test('restaurant data operations reject malformed tenant IDs before authentication or database access', async () => {
+  const service = await import('../src/lib/restaurant-service.js');
+  let authCalls = 0;
+  let dataCalls = 0;
+  const client = {
+    from() { dataCalls++; throw new Error('database must not be called'); },
+    rpc() { dataCalls++; throw new Error('RPC must not be called'); },
+    functions: { invoke() { dataCalls++; throw new Error('function must not be called'); } },
+    auth: { getUser: async () => { authCalls++; return { data: { user: { id: 'owner-1' } }, error: null }; } }
+  };
+  const invalid = 'not-a-uuid';
+  const checks = [
+    () => service.getMyRestaurantRole(client, invalid),
+    () => service.updateRestaurant(client, invalid, { name: 'مطعم' }),
+    () => service.setRestaurantPublished(client, invalid, false),
+    () => service.getRestaurantDomain(client, invalid),
+    () => service.registerRestaurantDomain(client, invalid, 'menu.example.com'),
+    () => service.verifyRestaurantDomain(client, invalid),
+    () => service.listMenu(client, invalid),
+    () => service.saveMenuCategory(client, invalid, { name: 'المقبلات' }),
+    () => service.saveMenuItem(client, invalid, { category_id: '123e4567-e89b-42d3-a456-426614174011', name: 'حمص', price_minor: 1000 }),
+    () => service.deleteMenuCategory(client, invalid, '123e4567-e89b-42d3-a456-426614174011'),
+    () => service.deleteMenuItem(client, invalid, '123e4567-e89b-42d3-a456-426614174012'),
+    () => service.listRestaurantOrders(client, invalid),
+    () => service.updateRestaurantOrderStatus(client, invalid, '123e4567-e89b-42d3-a456-426614174013', 'confirmed', 'new')
+  ];
+  for (const check of checks) await assert.rejects(check, /معرّف المطعم/);
+  assert.equal(authCalls, 0);
+  assert.equal(dataCalls, 0);
+});
+
+test('menu and order mutations reject malformed record IDs before database access', async () => {
+  const service = await import('../src/lib/restaurant-service.js');
+  let calls = 0;
+  const client = {
+    from() { calls++; throw new Error('database must not be called'); },
+    rpc() { calls++; throw new Error('RPC must not be called'); },
+    auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) }
+  };
+  const restaurantId = '123e4567-e89b-42d3-a456-426614174010';
+  await assert.rejects(service.saveMenuCategory(client, restaurantId, { id: 'bad-category', name: 'المقبلات' }), /معرّف القسم/);
+  await assert.rejects(service.saveMenuItem(client, restaurantId, { id: 'bad-item', category_id: '123e4567-e89b-42d3-a456-426614174011', name: 'حمص', price_minor: 1000 }), /معرّف الوجبة/);
+  await assert.rejects(service.saveMenuItem(client, restaurantId, { category_id: 'bad-category', name: 'حمص', price_minor: 1000 }), /معرّف القسم/);
+  await assert.rejects(service.deleteMenuCategory(client, restaurantId, 'bad-category'), /معرّف القسم/);
+  await assert.rejects(service.deleteMenuItem(client, restaurantId, 'bad-item'), /معرّف الوجبة/);
+  await assert.rejects(service.updateRestaurantOrderStatus(client, restaurantId, 'bad-order', 'confirmed', 'new'), /معرّف الطلب/);
+  assert.equal(calls, 0);
 });
