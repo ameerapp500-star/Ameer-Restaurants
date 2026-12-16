@@ -1,53 +1,169 @@
 import './platform-admin.css';
+import { formatCurrencyAmount } from './money.js';
 import { signInWithEmail, signOut } from './auth-service.js';
+import { loadSubscriptionAdmin, saveSubscriptionPlan, assignRestaurantTrial, scheduleSubscriptionCancellation, recordSubscriptionPayment } from './subscription-service.js';
+import { getPaymentIdempotencyKey, clearPaymentIdempotencyKey } from './payment-idempotency.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = value => new Date(value).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' });
+const money = formatCurrencyAmount;
 
 export async function mountPlatformAdmin(client, root) {
   let user = null;
   let busy = false;
-  let applications = [];
-  const message = value => {
-    const node = root.querySelector('#platformMessage');
-    if (node) node.textContent = value || '';
-  };
+  let overview = null;
+  let subscriptionData = null;
+  let subscriptionLoadError = '';
+  const message = text => { const node = root.querySelector('#platformMessage'); if (node) node.textContent = text || ''; };
   const frame = content => {
     root.innerHTML = `<main class="platform-admin" dir="rtl">
-      <header class="platform-admin-head">
-        <a href="/" class="platform-admin-brand">A<span>.</span> <small>AMEER RESTAURANTS</small></a>
-        <div>${user ? `<span class="platform-admin-email">${esc(user.email)}</span><button id="platformLogout" type="button">تسجيل الخروج</button>` : '<a href="/">الموقع الرئيسي</a>'}</div>
-      </header>
-      <div id="platformMessage" role="status" class="platform-message"></div>
-      ${content}
+      <header class="platform-admin-head"><a href="/" class="platform-admin-brand">A<span>.</span> <small>AMEER RESTAURANTS</small></a><div><a href="/dashboard">لوحة المطعم</a>${user ? '<button id="platformLogout" type="button">تسجيل الخروج</button>' : ''}</div></header>
+      <div id="platformMessage" role="status" class="platform-message"></div>${content}
     </main>`;
     root.querySelector('#platformLogout')?.addEventListener('click', async () => {
-      try { await signOut(client); user = null; applications = []; login(); }
-      catch (error) { message(error.message); }
+      try { await signOut(client); user = null; overview = null; login(); } catch (error) { message(error.message); }
     });
   };
   function login() {
-    frame(`<section class="platform-login">
-      <div class="platform-kicker">AMEER RESTAURANTS · ADMIN</div>
-      <h1>مراجعة طلبات المطاعم</h1>
-      <p>لوحة خاصة بمدير المنصة لقبول طلبات إنشاء مواقع المطاعم أو رفضها.</p>
-      <form id="platformLogin">
-        <label>البريد الإلكتروني<input name="email" type="email" autocomplete="username" required></label>
-        <label>كلمة المرور<input name="password" type="password" autocomplete="current-password" required></label>
-        <button type="submit" ${busy ? 'disabled' : ''}>دخول الإدارة</button>
-      </form>
+    frame(`<section class="platform-login"><div class="platform-kicker">RESTRICTED ACCESS</div><h1>إدارة المنصة</h1><p>هذه اللوحة مخصصة لمدير أمير للمطاعم فقط.</p>
+      <form id="platformLogin"><label>البريد الإلكتروني<input name="email" type="email" autocomplete="username" required></label>
+      <label>كلمة المرور<input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" ${busy ? 'disabled' : ''}>تسجيل الدخول</button></form>
     </section>`);
     root.querySelector('#platformLogin')?.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (busy) return;
+      event.preventDefault(); if (busy) return; busy = true;
+      try { const data = Object.fromEntries(new FormData(event.currentTarget)); await signInWithEmail(client, data); await load(); }
+      catch (error) { message(error.message); }
+      finally { busy = false; }
+    });
+  }
+  function dashboard() {
+    frame(`<section class="platform-title"><div><div class="platform-kicker">RESTAURANT APPROVAL CENTER</div><h1>طلبات إنشاء مواقع المطاعم</h1><p>راجع الطلبات ووافق عليها أو ارفضها. وتابع الخطط والاشتراكات والدفعات من القسم أدناه.</p></div><button id="platformRefresh" type="button">تحديث البيانات</button></section>
+      <section class="platform-list platform-applications"><div class="platform-list-head"><h2>طلبات بانتظار المراجعة</h2><small>${(overview.applications||[]).length} طلب</small></div>
+      ${(overview.applications||[]).length ? overview.applications.map(a=>`<article class="platform-application">
+        <div class="platform-application-main"><strong>${esc(a.business_name)}</strong><small>${esc(a.business_type)} · ${esc(a.city)} · ${esc(a.address)}</small><small>هاتف: ${esc(a.phone)} · ${date(a.created_at)}</small><p>${esc(a.proof_notes)}</p>${a.evidence_url?`<a href="${esc(a.evidence_url)}" target="_blank" rel="noopener">فتح رابط الإثبات ↗</a>`:'<small>لا يوجد رابط إثبات مرفق.</small>'}</div>
+        <div class="platform-application-actions"><button type="button" data-approve-application="${a.id}">موافقة وتفعيل</button><button type="button" class="platform-reject" data-reject-application="${a.id}">رفض الطلب</button></div>
+      </article>`).join('') : '<p class="platform-empty">لا توجد طلبات جديدة بانتظار المراجعة.</p>'}
+      </section>
+      ${subscriptionHtml}`);
+    root.querySelector('#platformRefresh')?.addEventListener('click', load);
+    const planForm = root.querySelector('#platformPlanForm');
+    const resetPlanForm = () => {
+      planForm?.reset();
+      if (planForm) planForm.elements.id.value = '';
+      const heading = root.querySelector('#platformPlanFormTitle');
+      if (heading) heading.textContent = 'إنشاء خطة جديدة';
+      const submit = planForm?.querySelector('button[type="submit"]');
+      if (submit) submit.textContent = 'حفظ الخطة';
+      const cancel = root.querySelector('#platformPlanCancel');
+      if (cancel) cancel.hidden = true;
+    };
+    root.querySelectorAll('[data-edit-plan]').forEach(button => button.addEventListener('click', () => {
+      const plan = (subscriptionData?.plans || []).find(item => item.id === button.dataset.editPlan);
+      if (!plan || !planForm) return;
+      planForm.elements.id.value = plan.id;
+      planForm.elements.name.value = plan.name || '';
+      planForm.elements.code.value = plan.code || '';
+      planForm.elements.description.value = plan.description || '';
+      planForm.elements.features.value = (plan.features || []).join(', ');
+      planForm.elements.sort_order.value = plan.sort_order ?? 0;
+      planForm.elements.billing_interval.value = plan.billing_interval;
+      planForm.elements.currency.value = plan.currency;
+      planForm.elements.price_minor.value = plan.price_minor;
+      planForm.elements.max_menu_items.value = plan.max_menu_items ?? '';
+      planForm.elements.max_staff.value = plan.max_staff ?? '';
+      planForm.elements.custom_domain_enabled.checked = !!plan.custom_domain_enabled;
+      planForm.elements.is_active.checked = !!plan.is_active;
+      const heading = root.querySelector('#platformPlanFormTitle');
+      if (heading) heading.textContent = 'تعديل الخطة';
+      const submit = planForm.querySelector('button[type="submit"]');
+      if (submit) submit.textContent = 'حفظ التعديلات';
+      const cancel = root.querySelector('#platformPlanCancel');
+      if (cancel) cancel.hidden = false;
+      planForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }));
+    root.querySelector('#platformPlanCancel')?.addEventListener('click', resetPlanForm);
+    resetPlanForm();
+    root.querySelector('#platformPlanForm')?.addEventListener('submit', async event => {
+      event.preventDefault(); if (busy) return; busy = true;
+      try {
+        const form = event.currentTarget; const raw = Object.fromEntries(new FormData(form));
+        await saveSubscriptionPlan(client, {
+          ...(raw.id ? { id: raw.id } : {}),
+          name: raw.name, code: raw.code, description: raw.description || '',
+          billing_interval: raw.billing_interval, currency: raw.currency,
+          price_minor: Number(raw.price_minor),
+          max_menu_items: raw.max_menu_items === '' ? null : Number(raw.max_menu_items),
+          max_staff: raw.max_staff === '' ? null : Number(raw.max_staff),
+          custom_domain_enabled: form.elements.custom_domain_enabled.checked,
+          is_active: form.elements.is_active.checked, sort_order: Number(raw.sort_order || 0),
+          features: String(raw.features || '').split(',').map(item => item.trim()).filter(Boolean)
+        });
+        message('تم حفظ الخطة.'); await load();
+      } catch (error) { message(error.message); } finally { busy = false; }
+    });
+    root.querySelectorAll('[data-payment-form]').forEach(form => form.addEventListener('submit', async event => {
+      event.preventDefault(); if (busy) return;
+      const subscriptionId=form.dataset.paymentForm;
+      const sub=(subscriptionData?.subscriptions || []).find(item=>item.subscription_id===subscriptionId);
+      const plan=(subscriptionData?.plans || []).find(item=>item.id===sub?.plan_id);
+      if (!sub || !plan) { message('تعذر تحديد الاشتراك أو الخطة.'); return; }
+      if (!window.confirm('هل استلمت المبلغ فعلياً؟ سيُسجل كدفعة مستلمة ويُجدد الاشتراك.')) return;
+      busy=true; const raw=Object.fromEntries(new FormData(form));
+      const payment = {
+        subscription_id: subscriptionId,
+        amount_minor: Number(raw.amount_minor),
+        currency: plan.currency,
+        payment_method: raw.payment_method,
+        reference: raw.reference,
+        notes: raw.notes
+      };
+      try {
+        let paymentStorage = null;
+        try { paymentStorage = window.sessionStorage; } catch {}
+        const idempotency = getPaymentIdempotencyKey({
+          storage: paymentStorage,
+          subscriptionId,
+          payment,
+          currentFingerprint: form.dataset.paymentIdempotencyFingerprint,
+          currentKey: form.dataset.paymentIdempotencyKey
+        });
+        form.dataset.paymentIdempotencyFingerprint = idempotency.fingerprint;
+        form.dataset.paymentIdempotencyKey = idempotency.key;
+        await recordSubscriptionPayment(client, { ...payment, idempotency_key: idempotency.key });
+        clearPaymentIdempotencyKey(paymentStorage, subscriptionId, idempotency.fingerprint);
+        delete form.dataset.paymentIdempotencyKey;
+        delete form.dataset.paymentIdempotencyFingerprint;
+        message('تم تسجيل الدفعة وتجديد الاشتراك بنجاح.');
+        await load();
+      } catch(error) { message(error.message); } finally { busy=false; }
+    }));
+    root.querySelectorAll('[data-cancel-subscription]').forEach(button => button.addEventListener('click', async () => {
+      if (busy || !window.confirm('سيبقى الاشتراك فعالاً حتى نهاية الفترة الحالية، ثم ينتهي. هل تريد المتابعة؟')) return;
       busy = true;
       try {
-        const credentials = Object.fromEntries(new FormData(event.currentTarget));
-        await signInWithEmail(client, credentials);
+        await scheduleSubscriptionCancellation(client, button.dataset.cancelSubscription);
+        message('تم جدولة الإلغاء بنهاية الفترة.');
         await load();
       } catch (error) { message(error.message); }
       finally { busy = false; }
+    }));
+    root.querySelector('#platformTrialForm')?.addEventListener('submit', async event => {
+      event.preventDefault(); if (busy) return; busy = true;
+      try {
+        const raw = Object.fromEntries(new FormData(event.currentTarget));
+        await assignRestaurantTrial(client, raw.restaurant_id, raw.plan_id, Number(raw.days));
+        message('تم منح الفترة التجريبية.'); await load();
+      } catch (error) { message(error.message); } finally { busy = false; }
     });
+    root.querySelectorAll('[data-approve-application]').forEach(button => button.addEventListener('click', () => reviewApplication(button.dataset.approveApplication, 'approve_application')));
+    root.querySelectorAll('[data-reject-application]').forEach(button => button.addEventListener('click', () => {
+      const note = window.prompt('اكتب سبب الرفض أو المعلومات الناقصة (اختياري):');
+      if (note === null) return;
+      reviewApplication(button.dataset.rejectApplication, 'reject_application', note);
+    }));
+    root.querySelectorAll('[data-suspend]').forEach(button => button.addEventListener('click', () => changeStatus(button.dataset.suspend, 'suspend')));
+    root.querySelectorAll('[data-restore]').forEach(button => button.addEventListener('click', () => changeStatus(button.dataset.restore, 'restore')));
   }
   async function invoke(method, body) {
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
@@ -61,77 +177,68 @@ export async function mountPlatformAdmin(client, root) {
     if (data?.error) throw new Error(data.error);
     return data;
   }
-  function dashboard() {
-    frame(`<section class="platform-title">
-      <div><div class="platform-kicker">RESTAURANT APPROVAL CENTER</div><h1>طلبات إنشاء مواقع المطاعم</h1>
-      <p>وافق على طلب المطعم حتى يتمكن صاحبه من إنشاء موقعه وإدارته بنفسه، أو ارفض الطلب.</p></div>
-      <button id="platformRefresh" type="button">تحديث الطلبات</button>
-    </section>
-    <section class="platform-list platform-applications">
-      <div class="platform-list-head"><h2>الطلبات بانتظار المراجعة</h2><small>${applications.length} طلب</small></div>
-      ${applications.length ? applications.map(a => `<article class="platform-application">
-        <div class="platform-application-main">
-          <strong>${esc(a.business_name)}</strong>
-          <small>${esc(a.business_type)} · ${esc(a.city)}</small>
-          <small>العنوان: ${esc(a.address)}</small>
-          <small>الهاتف: ${esc(a.phone)}</small>
-          <small>تاريخ الطلب: ${date(a.created_at)}</small>
-          <p>${esc(a.proof_notes)}</p>
-          ${a.evidence_url ? `<a href="${esc(a.evidence_url)}" target="_blank" rel="noopener">فتح رابط الإثبات</a>` : '<small>لا يوجد رابط إثبات مرفق.</small>'}
-        </div>
-        <div class="platform-application-actions">
-          <button type="button" data-approve="${a.id}">تأكيد وتفعيل الطلب</button>
-          <button type="button" class="platform-reject" data-reject="${a.id}">رفض الطلب</button>
-        </div>
-      </article>`).join('') : '<p class="platform-empty">ماكو طلبات جديدة حالياً.</p>'}
-    </section>`);
-    root.querySelector('#platformRefresh')?.addEventListener('click', load);
-    root.querySelectorAll('[data-approve]').forEach(button => button.addEventListener('click', () => review(button.dataset.approve, 'approve_application')));
-    root.querySelectorAll('[data-reject]').forEach(button => button.addEventListener('click', () => {
-      const note = window.prompt('سبب الرفض (اختياري):');
-      if (note !== null) review(button.dataset.reject, 'reject_application', note);
-    }));
-  }
-  async function review(id, action, note = '') {
+  async function reviewApplication(id, action, reviewNote = '') {
     if (busy) return;
-    const approving = action === 'approve_application';
-    if (!window.confirm(approving
-      ? 'تأكيد الموافقة؟ بعد الموافقة يستطيع مدير المطعم إنشاء موقعه وإدارته بنفسه.'
-      : 'تأكيد رفض طلب هذا المطعم؟')) return;
-    busy = true;
-    message('جاري حفظ القرار...');
+    const label = action === 'approve_application'
+      ? 'الموافقة على طلب هذا المطعم؟ سيُسمح لصاحبه بإنشاء موقع واحد.'
+      : 'رفض طلب إنشاء موقع المطعم؟';
+    if (!window.confirm(label)) return;
+    busy = true; message('جاري تحديث طلب المطعم...');
     try {
-      await invoke('POST', { application_id: id, action, ...(note ? { review_note: note } : {}) });
+      await invoke('POST', { application_id: id, action, ...(reviewNote ? { review_note: reviewNote } : {}) });
       await load();
-      message(approving ? 'تمت الموافقة. أصبح بإمكان مدير المطعم إنشاء موقعه.' : 'تم رفض الطلب.');
+      message(action === 'approve_application' ? 'تمت الموافقة. أصبح بإمكان صاحب المطعم إنشاء موقعه.' : 'تم رفض الطلب وتسجيل الملاحظة.');
     } catch (error) { message(error.message); }
     finally { busy = false; }
   }
+  async function changeStatus(id, action) {
+    if (busy) return;
+    const label = action === 'suspend' ? 'إيقاف هذا الموقع؟ لن يتمكن الزبائن من فتحه أو إرسال طلبات إليه.' : 'إعادة هذا الموقع كمسودة؟ لن يعود منشوراً تلقائياً.';
+    if (!window.confirm(label)) return;
+    busy = true; message('جاري تنفيذ الإجراء...');
+    try { await invoke('POST', { restaurant_id: id, action }); await load(); message('تم تنفيذ الإجراء وتسجيله.'); }
+    catch (error) { message(error.message); }
+    finally { busy = false; }
+  }
   async function load() {
-    frame('<section class="platform-loading">جاري تحميل طلبات المطاعم…</section>');
+    frame('<section class="platform-loading">جاري تحميل لوحة الإدارة…</section>');
     try {
-      const { data, error } = await client.auth.getSession();
-      if (error) throw error;
-      user = data.session?.user || null;
+      const { data: sessionData, error: sessionError } = await client.auth.getSession();
+      if (sessionError) throw sessionError;
+      user = sessionData.session?.user || null;
       if (!user) { login(); return; }
-      const result = await invoke('GET');
-      applications = result.applications || [];
+      const applicationResult = await invoke('GET');
+      overview = { applications: applicationResult.applications || [] };
+      try { subscriptionData = await loadSubscriptionAdmin(client); subscriptionLoadError = ''; }
+      catch (error) { subscriptionData = null; subscriptionLoadError = 'خدمة الاشتراكات غير منشورة أو غير مهيأة بعد: ' + error.message; }
       dashboard();
-    } catch (error) {
-      frame(`<section class="platform-denied"><h1>تعذر فتح لوحة الإدارة</h1><p>${esc(error.message)}</p>
-        <button id="platformRetry" type="button">إعادة المحاولة</button>
-        <button id="platformSwitch" class="muted" type="button">تسجيل الخروج وتبديل الحساب</button>
-      </section>`);
+    }
+    catch (error) {
+      frame(`<section class="platform-denied"><h1>تعذر فتح لوحة الإدارة</h1><p>${esc(error.message)}</p><div class="platform-denied-actions"><button id="platformRetry" type="button">إعادة المحاولة</button><button id="platformSwitchAccount" type="button" class="muted">تسجيل الخروج وتبديل الحساب</button></div></section>`);
       root.querySelector('#platformRetry')?.addEventListener('click', load);
-      root.querySelector('#platformSwitch')?.addEventListener('click', async () => {
-        try { await signOut(client); user = null; applications = []; login(); }
-        catch (signOutError) { message(signOutError.message); }
+      root.querySelector('#platformSwitchAccount')?.addEventListener('click', async () => {
+        if (busy) return;
+        busy = true;
+        try {
+          await signOut(client);
+          user = null;
+          overview = null;
+          subscriptionData = null;
+          subscriptionLoadError = '';
+          login();
+        } catch (signOutError) {
+          const detail = root.querySelector('.platform-denied p');
+          if (detail) detail.textContent = signOutError.message || 'تعذر تسجيل الخروج.';
+        } finally {
+          busy = false;
+        }
       });
     }
   }
   if (!client) {
-    frame('<section class="platform-denied"><h1>المنصة غير مهيأة بعد</h1><p>إعداد اتصال المنصة غير متوفر في نسخة الموقع الحالية.</p></section>');
+    frame('<section class="platform-denied"><h1>المنصة غير مهيأة بعد</h1><p>يلزم إعداد مشروع Supabase مستقل قبل تفعيل لوحة الإدارة.</p></section>');
     return;
   }
   await load();
 }
+
