@@ -44,6 +44,12 @@ export async function mountPlatformAdmin(client, root) {
         <article><small>كل المطاعم</small><strong>${s.restaurants}</strong></article><article><small>منشورة</small><strong>${s.published}</strong></article>
         <article><small>مسودات</small><strong>${s.drafts}</strong></article><article><small>موقوفة</small><strong>${s.suspended}</strong></article><article><small>الطلبات</small><strong>${s.orders}</strong></article>
       </section>
+      <section class="platform-list platform-applications"><div class="platform-list-head"><h2>طلبات إنشاء مواقع المطاعم</h2><small>طلبات تنتظر مراجعتك: ${(overview.applications||[]).length}</small></div>
+      ${(overview.applications||[]).length ? overview.applications.map(a=>`<article class="platform-application">
+        <div class="platform-application-main"><strong>${esc(a.business_name)}</strong><small>${esc(a.business_type)} · ${esc(a.city)} · ${esc(a.address)}</small><small>هاتف: ${esc(a.phone)} · مقدم الطلب: ${esc(a.owner_user_id.slice(0,8))} · ${date(a.created_at)}</small><p>${esc(a.proof_notes)}</p>${a.evidence_url?`<a href="${esc(a.evidence_url)}" target="_blank" rel="noopener">فتح رابط الإثبات ↗</a>`: '<small>لم يرفق رابط إثبات؛ يلزم التحقق يدوياً من المعلومات.</small>'}</div>
+        <div class="platform-application-actions"><button type="button" data-approve-application="${a.id}">موافقة</button><button type="button" class="platform-reject" data-reject-application="${a.id}">رفض</button></div>
+      </article>`).join('') : '<p class="platform-empty">لا توجد طلبات جديدة بانتظار المراجعة.</p>'}
+      </section>
       <section class="platform-list"><div class="platform-list-head"><h2>إدارة المطاعم</h2><small>آخر 100 مطعم</small></div>
       ${overview.restaurants.length ? overview.restaurants.map(r => `<article class="platform-restaurant">
         <div class="platform-restaurant-main"><strong>${esc(r.name)}</strong><a href="/r/${encodeURIComponent(r.slug)}" target="_blank" rel="noopener">/${esc(r.slug)}</a><small>${date(r.created_at)} · ${esc(r.owner_user_id.slice(0,8))}</small></div>
@@ -213,6 +219,12 @@ export async function mountPlatformAdmin(client, root) {
         message('تم منح الفترة التجريبية.'); await load();
       } catch (error) { message(error.message); } finally { busy = false; }
     });
+    root.querySelectorAll('[data-approve-application]').forEach(button => button.addEventListener('click', () => reviewApplication(button.dataset.approveApplication, 'approve_application')));
+    root.querySelectorAll('[data-reject-application]').forEach(button => button.addEventListener('click', () => {
+      const note = window.prompt('اكتب سبب الرفض أو المعلومات الناقصة (اختياري):');
+      if (note === null) return;
+      reviewApplication(button.dataset.rejectApplication, 'reject_application', note);
+    }));
     root.querySelectorAll('[data-suspend]').forEach(button => button.addEventListener('click', () => changeStatus(button.dataset.suspend, 'suspend')));
     root.querySelectorAll('[data-restore]').forEach(button => button.addEventListener('click', () => changeStatus(button.dataset.restore, 'restore')));
   }
@@ -227,6 +239,20 @@ export async function mountPlatformAdmin(client, root) {
     }
     if (data?.error) throw new Error(data.error);
     return data;
+  }
+  async function reviewApplication(id, action, reviewNote = '') {
+    if (busy) return;
+    const label = action === 'approve_application'
+      ? 'الموافقة على طلب هذا المطعم؟ سيُسمح لصاحبه بإنشاء موقع واحد.'
+      : 'رفض طلب إنشاء موقع المطعم؟';
+    if (!window.confirm(label)) return;
+    busy = true; message('جاري تحديث طلب المطعم...');
+    try {
+      await invoke('POST', { application_id: id, action, ...(reviewNote ? { review_note: reviewNote } : {}) });
+      await load();
+      message(action === 'approve_application' ? 'تمت الموافقة. أصبح بإمكان صاحب المطعم إنشاء موقعه.' : 'تم رفض الطلب وتسجيل الملاحظة.');
+    } catch (error) { message(error.message); }
+    finally { busy = false; }
   }
   async function changeStatus(id, action) {
     if (busy) return;
