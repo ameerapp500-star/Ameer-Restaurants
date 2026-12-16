@@ -16,7 +16,7 @@ test('applications are owner-readable but cannot be inserted or modified directl
 });
 test('direct restaurant inserts are revoked and the old policy is removed', () => {
   assert.match(migration,/drop policy if exists "owners create restaurants"/i);
-  assert.match(migration,/revoke insert on public\.restaurants from authenticated/i);
+  assert.match(migration,/revoke insert on public\.restaurants from public, anon, authenticated/i);
   assert.match(migration,/create_restaurant_from_approved_application/i);
 });
 test('application submission requires authentication and validates business evidence', () => {
@@ -49,6 +49,7 @@ test('platform admin reviews applications through the protected Edge Function', 
   assert.match(adminUi,/data-reject-application/);
 });
 test('reviews record reviewer and timestamp and reject non-pending requests', () => {
+  assert.match(migration,/if p_action is null or p_action not in \\('approve','reject'\\)/i);
   assert.match(migration,/reviewed_by\s*=\s*p_actor_user_id/);
   assert.match(migration,/reviewed_at\s*=\s*now\(\)/);
   assert.match(migration,/Only pending applications can be reviewed/);
