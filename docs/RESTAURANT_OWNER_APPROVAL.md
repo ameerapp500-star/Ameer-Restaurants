@@ -7,7 +7,7 @@ AMEER RESTAURANTS is for owners or authorized managers of real restaurant busine
 2. The application remains pending. The applicant can view its status but cannot create a restaurant.
 3. The platform administrator reviews the information and may approve or reject it, optionally recording a reason.
 4. After approval, the owner can create a restaurant tenant. Approval is consumed atomically when the tenant is created.
-5. Rejected applicants may submit a corrected application. A pending or approved application blocks duplicate open applications.
+5. Rejected applicants may submit a corrected application. Owners who already created one restaurant may submit a separate application for another restaurant. A pending or approved application blocks duplicate open applications; each approval creates one tenant and is consumed once.
 
 A website or social profile is not mandatory. If no online presence exists, the administrator must verify physical business/contact details manually before approval.
 
