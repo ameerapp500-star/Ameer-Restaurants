@@ -10,8 +10,11 @@ const [processor, storefront, storageBase, storageHardening] = await Promise.all
   read('../supabase/migrations/20261215240000_align_storage_staff_permissions.sql'),
 ]);
 
-test('image processor requires the configured origin, POST and a bearer session', () => {
-  assert.match(processor, /request\.headers\.get\("origin"\) !== allowedOrigin/);
+test('image processor allows only configured and known Pages origins, with POST and a bearer session', () => {
+  assert.match(processor, /configuredOrigins = \(Deno\.env\.get\("IMAGE_PROCESSOR_ALLOWED_ORIGIN"\) \|\| ""\)/);
+  assert.match(processor, /allowedOrigins\.has\(origin\)/);
+  assert.match(processor, /storefront-olive-refresh\.ameer-restaurants\.pages\.dev/);
+  assert.match(processor, /corsHeadersFor\(origin\)/);
   assert.match(processor, /request\.method !== "POST"/);
   assert.match(processor, /authorization\.match\(\/\^Bearer\\s\+\(\.\+\)\$\/i\)/);
   assert.match(processor, /db\.auth\.getUser\(tokenMatch\[1\]\)/);
