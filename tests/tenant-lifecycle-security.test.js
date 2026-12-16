@@ -131,3 +131,9 @@ test('staff membership writes are revoked from browser roles and owner RPCs cann
   assert.match(staffWrites, /grant execute on function public\.update_restaurant_staff_role[\s\S]*?to authenticated/);
   assert.match(staffWrites, /grant execute on function public\.remove_restaurant_staff_member[\s\S]*?to authenticated/);
 });
+
+test('order service reports missing origin configuration without referencing a later local reply binding', () => {
+  const guard = orderEdge.indexOf('if (!allowedOrigin) return response(503');
+  const localReply = orderEdge.indexOf('const reply = (status: number');
+  assert.ok(guard >= 0 && localReply > guard);
+});

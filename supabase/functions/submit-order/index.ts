@@ -56,7 +56,7 @@ async function readBoundedBody(request: Request, maxBytes: number): Promise<stri
 }
 
 Deno.serve(async (request: Request) => {
-  if (!allowedOrigin) return reply(503, { error: "Order service is not configured" });
+  if (!allowedOrigin) return response(503, { error: "Order service is not configured" });
   const requestOrigin = request.headers.get("origin");
   if (!isAllowedOrigin(requestOrigin)) return response(403, { error: "Origin not allowed" });
   const reply = (status: number, body: Record<string, unknown>) => response(status, body, requestOrigin);
