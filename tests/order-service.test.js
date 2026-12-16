@@ -209,3 +209,32 @@ test('forwards the snake_case delivery address alias when camelCase is omitted',
   });
   assert.equal(client.calls[0].options.body.delivery_address, 'Basra, Main Street');
 });
+
+
+test('rejects a malformed server order identifier instead of treating the order as confirmed', async () => {
+  for (const orderId of ['not-a-uuid', '<script>alert(1)</script>', '', 123]) {
+    const client = { functions: { invoke: async () => ({ data: { order: { order_id: orderId } }, error: null }) } };
+    await assert.rejects(
+      submitGuestOrder(client, {
+        restaurantSlug: 'my-restaurant',
+        customerName: 'Customer',
+        customerPhone: '07700000000',
+        idempotencyKey: uuid,
+        items: [{ menu_item_id: uuid, quantity: 1 }]
+      }),
+      /تأكيد طلب صالح/
+    );
+  }
+});
+
+test('accepts a UUID-confirmed server order identifier', async () => {
+  const client = mockClient();
+  const result = await submitGuestOrder(client, {
+    restaurantSlug: 'my-restaurant',
+    customerName: 'Customer',
+    customerPhone: '07700000000',
+    idempotencyKey: uuid,
+    items: [{ menu_item_id: uuid, quantity: 1 }]
+  });
+  assert.equal(result.order_id, uuid);
+});

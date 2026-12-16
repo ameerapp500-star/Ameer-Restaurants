@@ -65,6 +65,8 @@ export async function submitGuestOrder(client, {
     }
   });
   if (error) throw new Error(error.message || 'تعذر إرسال الطلب.');
-  if (!data?.order?.order_id) throw new Error('لم يتم استلام تأكيد الطلب.');
+  if (typeof data?.order?.order_id !== 'string' || !UUID.test(data.order.order_id)) {
+    throw new Error('لم يتم استلام تأكيد طلب صالح من الخادم.');
+  }
   return data.order;
 }
