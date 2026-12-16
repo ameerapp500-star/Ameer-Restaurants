@@ -104,3 +104,7 @@ Perform only after explicit owner approval.
 ## Current repository status
 
 The repository contains implementation code and the Android shell. The project has not been connected to a selected live Supabase project, its migrations have not been applied here, Edge Functions have not been deployed, and no website, order, APK, or phone runtime test is claimed as passed. A successful Git commit is not a production deployment.
+
+## Restaurant owner verification gate
+
+Before any public launch, apply `20261216180000_restaurant_owner_application_gate.sql` and deploy the matching `platform-admin` Edge Function and frontend from `storefront-olive-refresh`. Verify that visitors can browse only; an unapproved account cannot insert a restaurant directly or create one through the RPC; pending applications are visible only to their owner and platform administration; approval enables one tenant creation and is consumed atomically; rejected applicants can correct and resubmit; and the existing `ameer-test` remains a private draft. The migration is source-only until explicitly applied to Supabase.
