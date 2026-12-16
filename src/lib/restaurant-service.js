@@ -330,7 +330,7 @@ export async function saveMenuItem(client, restaurantId, item) {
   }
   const selectedCurrency = (item.currency || restaurant.currency).toUpperCase();
   if (selectedCurrency !== restaurant.currency) throw new Error('عملة الوجبة يجب أن تطابق عملة المطعم.');
-  if (item.status !== undefined && !['available','sold_out','hidden'].includes(item.status)) throw new Error('حالة الوجبة غير صالحة.');
+  if (item.status !== undefined && !['available','sold_out','coming_soon','hidden'].includes(item.status)) throw new Error('حالة الوجبة غير صالحة.');
   if (item.sort_order !== undefined && (!Number.isSafeInteger(item.sort_order) || item.sort_order < 0)) throw new Error('ترتيب الوجبة غير صالح.');
   const payload = {
     restaurant_id: restaurantId,
