@@ -26,7 +26,7 @@ alter table public.restaurant_applications enable row level security;
 create policy "owners view their own restaurant applications" on public.restaurant_applications
   for select to authenticated using (owner_user_id = (select auth.uid()));
 revoke all on public.restaurant_applications from public, anon, authenticated;
-grant select on public.restaurant_applications to authenticated;
+grant select on public.restaurant_applications to authenticated, service_role;
 
 -- A browser client cannot bypass the approval workflow with a direct REST insert.
 drop policy if exists "owners create restaurants" on public.restaurants;
