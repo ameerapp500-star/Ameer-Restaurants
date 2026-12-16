@@ -425,6 +425,7 @@ test('staff administration rejects malformed tenant and member identifiers befor
     listRestaurantStaffInvitations, revokeRestaurantStaffInvitation
   } = await import('../src/lib/restaurant-service.js');
   const client = {
+    from: () => ({}),
     auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
     rpc: async () => { throw new Error('RPC must not be called'); }
   };
@@ -443,6 +444,7 @@ test('staff invitations require a valid 256-bit token and a complete server conf
   const token = 'a'.repeat(64);
   let calls = [];
   const makeClient = response => ({
+    from: () => ({}),
     auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
     rpc: async (name,args) => { calls.push({name,args}); return {data:response,error:null}; }
   });
@@ -470,6 +472,7 @@ test('staff invitation creation normalizes email and accepts only confirmed toke
   };
   let args;
   const client = {
+    from: () => ({}),
     auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
     rpc: async (name, payload) => { args = payload; return {data:[response],error:null}; }
   };
