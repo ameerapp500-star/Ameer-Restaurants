@@ -59,7 +59,7 @@ function validFeatures(value: unknown): value is string[] {
 
 Deno.serve(async (request: Request) => {
   const headers = corsHeaders(request);
-  const respond = (status: number, payload: Record<string, unknown>) => respond(status, payload, headers);
+  const respond = (status: number, payload: Record<string, unknown>) => reply(status, payload, headers);
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   const requestOrigin = request.headers.get("origin") || "";
   const previewOrigin = /^https:\/\/[a-z0-9-]+\.ameer-restaurants\.pages\.dev$/.test(requestOrigin);
