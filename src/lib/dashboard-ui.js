@@ -647,7 +647,22 @@ export async function mountDashboard(client, root) {
       row.innerHTML = `<select name="menu_item_id" required><option value="">اختر وجبة أو مشروب</option>${menu.items.filter(item=>item.status==='available').map(item=>`<option value="${esc(item.id)}">${esc(item.name)} — ${money(item.price_minor,item.currency)}</option>`).join('')}</select><input name="quantity" type="number" min="1" max="50" value="1" required aria-label="الكمية"><button type="button" class="dash-danger" data-order-line-remove>حذف</button>`;
       form.querySelector('.dash-order-editor-rows')?.append(row);
     }));
-    root.querySelectorAll('[data-order-line-remove]').forEach(button => button.addEventListener('click', () => button.closest('.dash-order-edit-row')?.remove()));
+    // Delegate removal clicks so rows added after opening the editor are removable too.
+    root.querySelectorAll('[data-order-edit-form]').forEach(form => {
+      form.addEventListener('click', event => {
+        const removeButton = event.target.closest('[data-order-line-remove]');
+        if (!removeButton || !form.contains(removeButton)) return;
+        const row = removeButton.closest('.dash-order-edit-row');
+        if (!row) return;
+        const rows = form.querySelectorAll('.dash-order-edit-row');
+        if (rows.length <= 1) {
+          status('لازم يبقى صنف واحد على الأقل بالطلب. إذا تريد إلغاء الطلب استخدم زر إلغاء الطلب.');
+          return;
+        }
+        row.remove();
+        status('تمت إزالة الصنف من التعديل. اضغط حفظ التعديل حتى ينحفظ الطلب.');
+      });
+    });
     root.querySelectorAll('[data-order-edit-form]').forEach(form => form.addEventListener('submit', async event => {
       event.preventDefault();
       if (form.dataset.saving === 'true') return;
