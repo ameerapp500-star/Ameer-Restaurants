@@ -32,7 +32,7 @@ grant select on public.restaurant_applications to authenticated, service_role;
 
 -- Remove direct tenant insertion from browser sessions.
 drop policy if exists "owners create restaurants" on public.restaurants;
-revoke insert on public.restaurants from authenticated;
+revoke insert on public.restaurants from public, anon, authenticated;
 
 create or replace function public.submit_restaurant_application(
   p_business_name text,
@@ -169,7 +169,7 @@ declare
   v_application public.restaurant_applications;
   v_next text;
 begin
-  if p_action not in ('approve','reject') then raise exception 'Unsupported application review action'; end if;
+  if p_action is null or p_action not in ('approve','reject') then raise exception 'Unsupported application review action'; end if;
   if not exists (
     select 1 from private.platform_admins pa where pa.user_id = p_actor_user_id
   ) then
