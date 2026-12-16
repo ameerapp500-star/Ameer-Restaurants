@@ -294,7 +294,7 @@ export async function saveMenuItem(client, restaurantId, item) {
   if (!item.id || Object.hasOwn(item, 'image_url')) {
     payload.image_url = normalizeImageUrl(item.image_url, 'رابط صورة الوجبة');
   }
-    if (!CURRENCIES.has(payload.currency)) throw new Error('العملة المختارة غير مدعومة.');
+  if (!CURRENCIES.has(payload.currency)) throw new Error('العملة المختارة غير مدعومة.');
   const query = item.id
     ? client.from('menu_items').update(payload).eq('id', item.id).eq('restaurant_id', restaurantId)
     : client.from('menu_items').insert(payload);
