@@ -153,7 +153,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     }
     function editDistance(a,b){
       if(a===b)return 0;
-      if(Math.abs(a.length-b.length)>2)return 3;
+      if(Math.abs(a.length-b.length)>4)return 5;
       let prev=Array.from({length:b.length+1},(_,i)=>i);
       for(let i=1;i<=a.length;i++){
         const row=[i]; let min=i;
@@ -161,7 +161,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
           row[j]=Math.min(row[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
           min=Math.min(min,row[j]);
         }
-        if(min>2)return 3;
+        if(min>4)return 5;
         prev=row;
       }
       return prev[b.length];
