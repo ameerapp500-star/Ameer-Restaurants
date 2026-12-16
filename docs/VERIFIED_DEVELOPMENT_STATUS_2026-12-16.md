@@ -140,3 +140,14 @@ Keep all ongoing work on `storefront-olive-refresh`. Do not merge to `main`, dep
 - Vercel's PR bot reported a READY preview deployment at [BVbUVgv8fNWvXVzjxc8mBxz8gRaw](https://vercel.com/ameer-restaurants/ameer-restaurants/BVbUVgv8fNWvXVzjxc8mBxz8gRaw) with preview URL [ameer-restaurants-git-storefront-olive-07fdf8-ameer-restaurants.vercel.app](https://ameer-restaurants-git-storefront-olive-07fdf8-ameer-restaurants.vercel.app). This was the last explicitly reported Ready deployment in the PR comments.
 - Commits after `067778e2db9ebb7f566e78b3539a119c80aaf045` through the current `0864588c3a9c3a22311a3630f9939d40c1509281` change only tests and documentation; compare confirms no application source or runtime file changed after that Ready preview.
 - Later Vercel checks for newer commits report the 24-hour Hobby/free deployment quota error (`api-deployments-free-per-day` / `build-rate-limit`). Therefore the Ready preview is a valid preview of the same application source, but it is not a fresh deployment of the newest docs/test-only commit. Browser/HTTP smoke testing of the preview is still outstanding; the web inspection service could not fetch the Vercel host.
+
+
+
+## Order polling resilience fix — 2026-12-16
+
+- Runtime fix in `src/lib/dashboard-ui.js`: background order polling now shows a persistent offline/error status while the orders tab is open, retries automatically, clears the offline state on the first successful response, and announces recovery even when no order data changed. Stale polling failures are ignored after a newer refresh or restaurant selection.
+- Added 3 regression checks in `tests/dashboard-live-order-refresh.test.js` for persistent offline errors, successful recovery, and stale-request protection.
+- Current head: `802b251d98c034522d60346b90e5f4dfefe9de51`. Push run [49810246445](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49810246445) and PR run [49810259831](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49810259831) both passed: 227/227 tests, 0 high/critical npm vulnerabilities, Vite production build successful.
+- Development branch is 189 commits ahead of `main`, 0 behind. PR #1 remains open, Draft=true, merged=false.
+- Vercel check remains failure due `build-rate-limit`; no new deployment or browser verification is claimed.
+- Supabase, production data, Edge Functions, and `main` were not changed.
