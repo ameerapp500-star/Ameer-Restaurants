@@ -394,3 +394,17 @@
 /* Visible keyboard focus across the customer storefront and checkout dialog. */
 .restaurant-site :is(a,button,input,textarea,select):focus-visible{outline:2px solid var(--restaurant-accent,var(--theme-accent,#c89b52));outline-offset:3px}
 .restaurant-site .store-cart-modal[role="dialog"]{overscroll-behavior:contain}
+
+
+/* Customer menu search: clear label, readable result count and mobile spacing. */
+.restaurant-site.theme-olive-menu .store-search-label{
+  display:block;margin:0 0 7px;color:var(--restaurant-primary,#556143);
+  font-size:12px;font-weight:900;
+}
+.restaurant-site.theme-olive-menu .store-search-status{
+  margin:7px 3px 0;color:var(--theme-muted,#766e62);
+  font-size:11px;line-height:1.7;
+}
+.restaurant-site.theme-olive-menu .store-search-wrap input{
+  min-height:46px;font-size:14px;
+}
