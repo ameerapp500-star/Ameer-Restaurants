@@ -284,13 +284,17 @@ export async function saveMenuItem(client, restaurantId, item) {
     category_id: requireText(item.category_id, 'القسم', 1, 80),
     name: requireText(item.name, 'اسم الوجبة', 1, 100),
     description: optionalText(item.description, 'وصف الوجبة', 1000) || '',
-    image_url: normalizeImageUrl(item.image_url, 'رابط صورة الوجبة'),
     price_minor: price,
     currency: selectedCurrency,
     status: item.status ?? 'available',
     sort_order: item.sort_order ?? 0
   };
-  if (!CURRENCIES.has(payload.currency)) throw new Error('العملة المختارة غير مدعومة.');
+  // On edits, an omitted image_url means "leave the current image unchanged".
+  // An explicit null/empty value still lets the owner remove the image.
+  if (!item.id || Object.hasOwn(item, 'image_url')) {
+    payload.image_url = normalizeImageUrl(item.image_url, 'رابط صورة الوجبة');
+  }
+    if (!CURRENCIES.has(payload.currency)) throw new Error('العملة المختارة غير مدعومة.');
   const query = item.id
     ? client.from('menu_items').update(payload).eq('id', item.id).eq('restaurant_id', restaurantId)
     : client.from('menu_items').insert(payload);

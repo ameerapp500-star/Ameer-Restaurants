@@ -316,6 +316,60 @@ test('rejects non-object and unexpected fields in restaurant, profile, category 
 });
 
 
+test('preserves an existing menu item image when an edit omits image_url', async () => {
+  const { saveMenuItem } = await import('../src/lib/restaurant-service.js');
+  const calls = [];
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
+    from(table) {
+      const query = { table, payload: null, filters: [] };
+      const chain = {
+        select() { return chain; },
+        eq(key, value) { query.filters.push([key, value]); return chain; },
+        update(payload) { query.payload = payload; calls.push(query); return chain; },
+        async single() {
+          if (table === 'restaurants') return { data: { currency: 'IQD' }, error: null };
+          return { data: { id: 'item-1', ...query.payload }, error: null };
+        }
+      };
+      return chain;
+    }
+  };
+  await saveMenuItem(client, 'restaurant-1', {
+    id: 'item-1', category_id: 'category-1', name: 'حمص', price_minor: 4000
+  });
+  const update = calls.find(call => call.table === 'menu_items');
+  assert.ok(update);
+  assert.equal(Object.hasOwn(update.payload, 'image_url'), false);
+  assert.deepEqual(update.filters, [['id', 'item-1'], ['restaurant_id', 'restaurant-1']]);
+});
+
+test('allows an explicit empty image_url to clear a menu item image', async () => {
+  const { saveMenuItem } = await import('../src/lib/restaurant-service.js');
+  const calls = [];
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
+    from(table) {
+      const query = { table, payload: null };
+      const chain = {
+        select() { return chain; },
+        eq() { return chain; },
+        update(payload) { query.payload = payload; calls.push(query); return chain; },
+        async single() {
+          if (table === 'restaurants') return { data: { currency: 'IQD' }, error: null };
+          return { data: { id: 'item-1', ...query.payload }, error: null };
+        }
+      };
+      return chain;
+    }
+  };
+  await saveMenuItem(client, 'restaurant-1', {
+    id: 'item-1', category_id: 'category-1', name: 'حمص', price_minor: 4000, image_url: ''
+  });
+  const update = calls.find(call => call.table === 'menu_items');
+  assert.equal(update.payload.image_url, null);
+});
+
 test('requires a boolean when publishing or unpublishing a restaurant', async () => {
   const { setRestaurantPublished } = await import('../src/lib/restaurant-service.js');
   for (const invalid of ['false', 0, 1, null, {}, []]) {
