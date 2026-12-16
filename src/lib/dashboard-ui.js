@@ -72,7 +72,37 @@ export async function mountDashboard(client, root) {
   const shell = content => { root.innerHTML = `<main class="dash-shell" dir="rtl"><header class="dash-top"><a class="dash-brand" href="/">A<span>.</span> <small>AMEER RESTAURANTS</small></a><div><a class="dash-back" href="/">الموقع الرئيسي</a>${user ? '<button id="dashLogout" class="dash-quiet">تسجيل الخروج</button>' : ''}</div></header><div id="dashStatus" class="dash-status" role="status"></div>${content}</main>`; root.querySelector('#dashLogout')?.addEventListener('click', async()=>{try{await signOut(client);user=null;await render();}catch(e){status(e.message);}}); };
   const authView = () => {
     shell(`<section class="dash-auth"><div class="dash-kicker">YOUR RESTAURANT WORKSPACE</div><h1>${authMode==='signup'?'أنشئ حسابك':'أهلاً بعودتك'}</h1><p>${authMode==='signup'?'أنشئ حساباً آمناً، وبعد تأكيد البريد جهّز موقع مطعمك.':'سجّل الدخول لإدارة موقع مطعمك وقائمة الطعام.'}</p><form id="dashAuthForm">${authMode==='signup'?'<label>الاسم الكامل<input name="full_name" type="text" autocomplete="name" required minlength="2" maxlength="120" placeholder="اسم صاحب المطعم"></label><label>رقم الهاتف<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required minlength="5" maxlength="30" placeholder="+9647XXXXXXXXX"></label>':''}<label>البريد الإلكتروني<input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label><label>كلمة المرور<input name="password" type="password" minlength="8" autocomplete="${authMode==='signup'?'new-password':'current-password'}" required placeholder="8 أحرف على الأقل"></label><button class="dash-primary" type="submit">${authMode==='signup'?'إنشاء الحساب':'تسجيل الدخول'}</button></form><button id="dashReset" class="dash-link">نسيت كلمة المرور؟</button><p class="dash-switch">${authMode==='signup'?'لديك حساب؟':'ليس لديك حساب؟'} <button id="dashSwitch">${authMode==='signup'?'تسجيل الدخول':'إنشاء حساب'}</button></p><small>قد يتطلب إنشاء الحساب تأكيد البريد الإلكتروني وفق إعدادات المشروع.</small></section>`);
-    root.querySelector('#dashAuthForm').addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));try{status('جارٍ تنفيذ العملية…');if(authMode==='signup'){const redirectPath=pendingStaffInviteToken?'/dashboard?staff_invite='+encodeURIComponent(pendingStaffInviteToken):'/dashboard?onboarding=1';const signup=await signUpWithEmail(client,{...data,fullName:data.full_name,phone:data.phone,redirectTo:location.origin+redirectPath});if(signup.session){onboardingRequested=!pendingStaffInviteToken;await render();}else{status('تم إرسال رابط تأكيد الحساب إلى بريدك. افتحه لإكمال إنشاء موقع مطعمك.');}}else{await signInWithEmail(client,data);await render();}}catch(err){status(err.message);}});
+    root.querySelector('#dashAuthForm').addEventListener('submit',async e=>{
+      e.preventDefault();
+      const form=e.currentTarget;
+      const submit=form.querySelector('button[type="submit"]');
+      if(submit.disabled)return;
+      submit.disabled=true;
+      const originalLabel=submit.textContent;
+      submit.textContent='جارٍ تنفيذ العملية…';
+      const data=Object.fromEntries(new FormData(form));
+      try{
+        if(authMode==='signup'){
+          const redirectPath=pendingStaffInviteToken?'/dashboard?staff_invite='+encodeURIComponent(pendingStaffInviteToken):'/dashboard?onboarding=1';
+          const signup=await signUpWithEmail(client,{...data,fullName:data.full_name,phone:data.phone,redirectTo:location.origin+redirectPath});
+          if(signup.session){
+            onboardingRequested=!pendingStaffInviteToken;
+            await render();
+          }else{
+            status('تم إرسال رابط تأكيد الحساب إلى بريدك. افتحه لإكمال إنشاء موقع مطعمك.');
+            submit.disabled=false;
+            submit.textContent=originalLabel;
+          }
+        }else{
+          await signInWithEmail(client,data);
+          await render();
+        }
+      }catch(err){
+        status(err.message);
+        submit.disabled=false;
+        submit.textContent=originalLabel;
+      }
+    });
     root.querySelector('#dashSwitch').addEventListener('click',()=>{authMode=authMode==='signup'?'signin':'signup';authView();});
     root.querySelector('#dashReset').addEventListener('click',async()=>{const email=root.querySelector('[name=email]').value;try{await requestPasswordReset(client,{email,redirectTo:location.origin+'/dashboard?recovery=1'});status('إذا كان البريد مسجلاً، ستصلك رسالة استعادة كلمة المرور.');}catch(err){status(err.message);}});
   };

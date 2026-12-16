@@ -50,3 +50,28 @@ test('returns the authenticated user and supports sign out', async () => {
   assert.deepEqual(await getCurrentUser(client), { id: 'u1' });
   await signOut(client);
 });
+
+test('includes bounded owner name and phone metadata in signup', async () => {
+  const client = authClient();
+  await signUpWithEmail(client, {
+    email: 'owner@example.com',
+    password: 'password123',
+    fullName: '  أمير فائق  ',
+    phone: ' +9647800492739 '
+  });
+  assert.deepEqual(client.calls[0][1].options.data, {
+    full_name: 'أمير فائق',
+    phone: '+9647800492739'
+  });
+});
+
+test('does not copy non-string signup metadata into the user profile', async () => {
+  const client = authClient();
+  await signUpWithEmail(client, {
+    email: 'owner@example.com',
+    password: 'password123',
+    fullName: { role: 'admin' },
+    phone: ['+9647800492739']
+  });
+  assert.deepEqual(client.calls[0][1].options.data, {});
+});
