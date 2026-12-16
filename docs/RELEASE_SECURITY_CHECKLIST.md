@@ -105,3 +105,9 @@ This snapshot records read-only inspection of the connected project; it does not
 A new `tests/release-hardening-regressions.test.js` suite adds regression checks for tenant-scoped storefront queries and draft preview membership, strict bounded order requests and server-side price derivation, order idempotency, image role/signature/dimension checks and compare-and-swap cleanup, owner-only DNS TXT verification and custom-domain uniqueness, platform-admin gating, subscription-payment idempotency and exact plan-price matching, safe empty-category deletion, all eight template identifiers, order notification diffs, and client payment-key reuse/rotation.
 
 These tests protect source-level contracts and selected pure client utilities. They do not replace disposable-database RLS tests, actual image decoding/Storage tests, DNS and TLS routing tests, real browser/mobile workflows, or live payment deployment verification. Do not mark those runtime gates complete based on this suite alone.
+
+
+## Additional lifecycle regression coverage — 2026-12-16
+
+- `tests/menu-image-template-lifecycle.test.js` adds seven checks for the category delete control, safe item reassignment before deletion, tenant-scoped empty-category RPC, image pointer compare-and-swap and restore behavior, old-image cleanup ownership, template-only persistence, and cart storage independence from visual theme selection.
+- The tests verify source-level contracts only; actual Storage fault injection, category concurrency against a disposable database, and browser-based eight-template/cart regression remain manual/runtime release gates.
