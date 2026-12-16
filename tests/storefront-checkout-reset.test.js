@@ -24,6 +24,14 @@ test('only cart and idempotency key are persisted, never customer details', asyn
   assert.ok(source.includes('checkoutForm.reset()'));
 });
 
+test('customer details are cleared again when returning from WhatsApp or restoring the page', async () => {
+  const source = await storefrontSource();
+  assert.ok(source.includes('function clearCheckoutDetails()'));
+  assert.ok(source.includes("window.addEventListener('pageshow', clearCheckoutDetails)"));
+  assert.ok(source.includes("document.addEventListener('visibilitychange'"));
+  assert.ok(source.includes("field.setAttribute('readonly', '')"));
+});
+
 test('failed order submission keeps the checkout details and cart', async () => {
   const source = await storefrontSource();
   const submitAt = source.indexOf('const order=await submitGuestOrder(');
