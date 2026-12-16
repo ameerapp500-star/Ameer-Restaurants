@@ -65,9 +65,9 @@ test('template changes update only the template field and preview selection is U
   assert.doesNotMatch(storefront, /updateRestaurant\([^\n]*template/);
 });
 
-test('storefront cart persistence is independent of the selected visual template', () => {
-  const cartStorage = storefront.match(/(?:localStorage|sessionStorage)\.[\s\S]{0,220}/g) || [];
-  assert.ok(cartStorage.length > 0, 'cart persistence must remain explicit');
+test('visitor cart is isolated in page memory and never written to shared browser storage', () => {
+  assert.match(storefront, /const cart = new Map\(\)/);
   assert.match(storefront, /data-template="\$\{activeTemplate\}"/);
-  assert.doesNotMatch(storefront, /(?:localStorage|sessionStorage)\.(?:getItem|setItem)\([^)]*template/);
+  assert.match(storefront, /function persistCheckout\(\) \{\}/);
+  assert.doesNotMatch(storefront, /(?:localStorage|sessionStorage)\.(?:getItem|setItem|removeItem)/);
 });
