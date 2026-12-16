@@ -114,3 +114,22 @@ test('storefront template selector has responsive preview cards and visible sele
   assert.match(styles, /theme-preview-luxury/);
   assert.match(styles, /@media\(max-width:760px\)\{\.dash-template-grid/);
 });
+
+
+test('template choice is saved immediately and provides a real preview link without publishing', async () => {
+  const dashboard = await readFile(new URL('../src/lib/dashboard-ui.js', import.meta.url), 'utf8');
+  const storefront = await readFile(new URL('../src/lib/storefront.js', import.meta.url), 'utf8');
+  assert.match(dashboard, /اختر تصميم موقع مطعمك/);
+  assert.match(dashboard, /id="dashTemplatePreview"/);
+  assert.match(dashboard, /updateRestaurant\(client, activeRestaurant\.id, \{ template: selectedTemplate \}\)/);
+  assert.match(dashboard, /preview=1&template=/);
+  assert.match(storefront, /const requestedPreviewTemplate = preview \? searchParams\.get\('template'\) : null/);
+  assert.match(storefront, /const activeTemplate = allowedTemplates\.has\(requestedPreviewTemplate\)/);
+});
+
+test('selected template styles override the default olive storefront skin', async () => {
+  const styles = await readFile(new URL('../src/lib/storefront.css', import.meta.url), 'utf8');
+  assert.match(styles, /\.restaurant-site\.theme-olive-menu\[data-template\]\{background:var\(--theme-bg\);color:var\(--theme-text\)\}/);
+  assert.match(styles, /\.restaurant-site\.theme-olive-menu\[data-template\] \.store-cart-bar\{/);
+  assert.match(styles, /\.restaurant-site\.theme-olive-menu\[data-template="luxury"\]/);
+});
