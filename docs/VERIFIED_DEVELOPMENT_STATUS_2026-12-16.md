@@ -20,7 +20,7 @@ Both latest workflow runs completed successfully:
 - Push run: [49785714014](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49785714014)
 - Pull request run: [49785723222](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49785723222)
 
-Each run executed dependency installation, automated tests and production bundle build. Each reported 187 tests passed, zero failed, and a successful Vite production build.
+Each run executed dependency installation, automated tests and production bundle build. Each reported 202 tests passed, zero failed, and a successful Vite production build.
 
 This verifies the checked source snapshot only. It does not verify the currently served Vercel deployment, live browser behavior, deployed Edge Function behavior, or a real customer order.
 
@@ -55,7 +55,7 @@ The platform operator must still verify the workflow against a disposable Supaba
 - Complete the custom-domain routing/TLS decision and hostname-isolation tests; DNS TXT verification alone is insufficient.
 - Review deployed response headers, backup/restore procedure, email deliverability, monitoring and support process.
 - Verify Android owner APK only after the exact approved production origin is configured; APK build/install is a separate explicit approval.
-- Resolve dependency reproducibility before release: repository currently has no npm lockfile while dependencies use version ranges. Pin reviewed versions, commit a lockfile, and use `npm ci` in CI.
+- Resolve dependency reproducibility before release: a committed `package-lock.json` is present and CI uses `npm ci` with a high/critical vulnerability audit.
 - Review GitHub branch protection and required checks. The development branch protection endpoint reported protection disabled at this snapshot.
 
 ## Release rule
@@ -65,12 +65,23 @@ Keep all ongoing work on `storefront-olive-refresh`. Do not merge to `main`, dep
 
 ## Latest development update — 2026-12-16
 
-- Development head: `f372613ae2d79f6bbe353ab1bc15c1ddddfcf542`.
+- Development head at the previous review snapshot: `f372613ae2d79f6bbe353ab1bc15c1ddddfcf542`.
 - Manual subscription payment now requires a client-generated UUID idempotency key. The database serializes retries, stores a unique key, returns the original payment for an exact retry, and rejects reuse of that key with changed subscription, amount, currency, method, reference, notes, or actor.
 - The previous payment RPC signature is revoked for all roles, including service_role, so callers must use the new idempotent signature.
-- Added regression coverage for changed-payload retries. Current CI result: 187/187 tests pass and Vite build succeeds in both Push and Pull Request workflows.
+- Added regression coverage for changed-payload retries. Current CI result: 202/202 tests pass and Vite build succeeds in both Push and Pull Request workflows.
 - Latest Push run: [49785714014](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49785714014). Latest PR run: [49785723222](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49785723222).
-- The new idempotency migration remains unapplied to the connected hosted database. Apply only after migration-chain review and explicit production approval; never assume CI applies database migrations.
-- Vercel's check is currently blocked by the account's build-rate limit. A successful GitHub build does not imply a Vercel preview deployment exists.
-- There is no committed npm lockfile at this snapshot. Dependency pinning and a committed lockfile remain required before switching CI from `npm install` to `npm ci`.
+- The idempotent payment migration remains unapplied to the connected hosted database. Do not apply it or deploy the matching Edge Function without explicit owner approval.
+- The latest Vercel status check on the reviewed commit reports success. This check alone does not prove live browser behavior or a full customer workflow; verify the exact preview URL manually.
+- A committed npm lockfile is present and CI uses `npm ci`; continue deliberate dependency refreshes with the matching lockfile.
 - The development branch remains separate from `main`; PR #1 is still open and draft. No production merge, deploy, or live database change was performed.
+
+
+## Verified follow-up review — 2026-12-16
+
+- Reviewed development commit: `8ddb0b3511a5588ee3c8939c047e6feed34a5629`.
+- Push workflow run `49792935766` and pull-request workflow run `49792944266` completed successfully; the push job reports zero dependency vulnerabilities, 202/202 tests passing, and a successful production bundle build.
+- Vercel status check for the reviewed commit reports success; this is not a substitute for a manual browser and end-to-end order test.
+- Live migration history confirms `restrict_public_membership_helpers` and `index_uncovered_foreign_keys` are already applied under earlier recorded versions. The idempotent subscription-payment migration remains unapplied.
+- Read-only policy inspection confirms the expected public/member visibility and editor write policies on `menu_categories` and `menu_items`; the reviewed foreign-key indexes are present.
+- No live SQL migration, Edge Function deployment, production merge, or restaurant publication was performed.
+- The project remains public; transfer to a new account and make private later as planned by the owner.
