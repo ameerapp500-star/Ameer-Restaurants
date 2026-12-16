@@ -173,6 +173,24 @@ test('rejects non-text category names before database writes', async () => {
   assert.equal(client.calls.length, 0);
 });
 
+
+test('updates a restaurant template only when it belongs to the supported template library', async () => {
+  const { updateRestaurant } = await import('../src/lib/restaurant-service.js');
+  const client = profileClient();
+  const result = await updateRestaurant(client, 'restaurant-1', { template: 'modern' });
+  assert.equal(result.template, 'modern');
+  assert.deepEqual(client.calls[0].payload, { template: 'modern' });
+});
+
+test('rejects unknown restaurant templates before database writes', async () => {
+  const { updateRestaurant } = await import('../src/lib/restaurant-service.js');
+  for (const template of ['unknown', 'signature<script>', null, 123]) {
+    const client = profileClient();
+    await assert.rejects(updateRestaurant(client, 'restaurant-1', { template }), /قالب الموقع المختار/);
+    assert.equal(client.calls.length, 0);
+  }
+});
+
 test('rejects non-text restaurant profile fields before database writes', async () => {
   const { updateRestaurant } = await import('../src/lib/restaurant-service.js');
   for (const changes of [

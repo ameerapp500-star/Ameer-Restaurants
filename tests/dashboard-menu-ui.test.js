@@ -90,3 +90,17 @@ test('menu categories render as clear responsive cards with item counts and visi
   assert.match(styles, /\.dash-category-state\.is-visible/);
   assert.match(styles, /@media\(max-width:560px\)\{\.dash-menu-list section\.dash-category-card/);
 });
+
+test('owner profile exposes all eight selectable storefront templates', async () => {
+  const source = await readFile(new URL('../src/lib/dashboard-ui.js', import.meta.url), 'utf8');
+  const service = await readFile(new URL('../src/lib/restaurant-service.js', import.meta.url), 'utf8');
+  const storefront = await readFile(new URL('../src/lib/storefront.js', import.meta.url), 'utf8');
+  const styles = await readFile(new URL('../src/lib/storefront.css', import.meta.url), 'utf8');
+  for (const id of ['signature','minimal','vibrant','modern','classic','luxury','rustic','fresh']) {
+    assert.match(service, new RegExp(`id: '${id}'`));
+    assert.match(styles, new RegExp(`data-template="${id}"`));
+  }
+  assert.match(source, /dash-template-picker/);
+  assert.match(source, /name="template"/);
+  assert.match(storefront, /data-template=/);
+});

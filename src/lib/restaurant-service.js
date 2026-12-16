@@ -1,6 +1,19 @@
 import { normalizeRestaurantSlug, validateRestaurantSlug } from './tenant.js';
 import { removeRestaurantAsset } from './storage-service.js';
 
+
+export const RESTAURANT_TEMPLATES = Object.freeze([
+  { id: 'signature', name: 'الأمير الزيتوني', description: 'كريمي وزيتوني ولمسات ذهبية' },
+  { id: 'minimal', name: 'البسيط الأنيق', description: 'أبيض ومساحات هادئة' },
+  { id: 'vibrant', name: 'النابض بالحياة', description: 'ألوان دافئة وحيوية' },
+  { id: 'modern', name: 'العصري', description: 'أزرق حديث وتفاصيل نظيفة' },
+  { id: 'classic', name: 'الكلاسيكي', description: 'ألوان تراثية راقية' },
+  { id: 'luxury', name: 'الفاخر', description: 'داكن وذهبي' },
+  { id: 'rustic', name: 'الريفي', description: 'ألوان طبيعية وخشبية' },
+  { id: 'fresh', name: 'المنعش', description: 'أخضر فاتح وإحساس طازج' }
+]);
+const RESTAURANT_TEMPLATE_IDS = new Set(RESTAURANT_TEMPLATES.map(template => template.id));
+
 const DEFAULT_TEMPLATE = 'signature';
 const CURRENCIES = new Set(['IQD', 'USD', 'SAR', 'AED', 'KWD', 'EUR']);
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -129,9 +142,9 @@ export async function listMyRestaurants(client) {
 export async function updateRestaurant(client, restaurantId, changes) {
   requireClient(client);
   requireRecord(changes, 'تعديلات المطعم');
-  rejectUnknownKeys(changes, ['name','description','logo_url','cover_url','brand_primary','brand_accent','currency','locale','phone','whatsapp','address'], 'تعديلات المطعم');
+  rejectUnknownKeys(changes, ['name','description','logo_url','cover_url','brand_primary','brand_accent','currency','locale','phone','whatsapp','address','template'], 'تعديلات المطعم');
   await currentUser(client);
-  const allowed = ['name','description','logo_url','cover_url','brand_primary','brand_accent','currency','locale','phone','whatsapp','address'];
+  const allowed = ['name','description','logo_url','cover_url','brand_primary','brand_accent','currency','locale','phone','whatsapp','address','template'];
   const update = {};
   for (const key of allowed) if (Object.hasOwn(changes, key)) update[key] = changes[key];
   for (const key of ['logo_url','cover_url']) if (Object.hasOwn(update,key)) update[key] = normalizeImageUrl(update[key], key === 'logo_url' ? 'رابط الشعار' : 'رابط الغلاف');
@@ -148,6 +161,11 @@ export async function updateRestaurant(client, restaurantId, changes) {
     const existing = await client.from('menu_items').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId);
     if (existing.error) throw new Error(existing.error.message);
     if (existing.count) throw new Error('لا يمكن تغيير عملة المطعم بعد إضافة الوجبات حتى لا تتغير قيمة الأسعار.');
+  }
+  if (Object.hasOwn(update, 'template')) {
+    if (typeof update.template !== 'string' || !RESTAURANT_TEMPLATE_IDS.has(update.template)) {
+      throw new Error('قالب الموقع المختار غير مدعوم.');
+    }
   }
   if (Object.hasOwn(update, 'locale')) {
     if (!['ar', 'en'].includes(update.locale)) throw new Error('لغة المطعم غير مدعومة.');
