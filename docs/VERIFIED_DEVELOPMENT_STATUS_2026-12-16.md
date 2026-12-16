@@ -123,3 +123,13 @@ Keep all ongoing work on `storefront-olive-refresh`. Do not merge to `main`, dep
 - Pull-request workflow run [49808566275](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49808566275) completed successfully for commit `a2de778d9bbb126560336245e0167041843b2c2a`: npm audit found 0 vulnerabilities; 217/217 Node tests passed; Vite production build succeeded.
 - This batch added regression tests and documentation only; no runtime behavior, live database, Edge Function, Vercel deployment, production branch, or restaurant data was changed.
 - The live subscription-payment migration and matching Edge Function remain intentionally undeployed; custom-domain hosting/TLS routing and all live role-matrix/browser tests remain release gates.
+
+
+## Latest development verification — 2026-12-16
+
+- Current branch head at this verification: `e3b1a7b363a19f7079ebf97f40817c456d5f84f1`; development is 184 commits ahead of `main`, 0 behind. PR #1 remains open, Draft, and unmerged.
+- Added `tests/menu-image-template-lifecycle.test.js` (7 checks) for safe category removal/reassignment, tenant-scoped category deletion, image cleanup compare-and-swap/restore, and template/cart data separation.
+- GitHub Actions push run [49809527904](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49809527904) and PR run [49809536378](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49809536378) both completed successfully: 224/224 tests passed, npm audit found 0 vulnerabilities, and Vite production build succeeded.
+- The Vercel status check for this head is still `failure` with the target indicating `build-rate-limit`; no working preview URL has been verified from this check.
+- Fresh read-only Supabase verification: project ACTIVE_HEALTHY; all six Edge Functions ACTIVE at image v5, subscriptions v6, submit-order v8, platform-admin v5, public-storefront v8, domains v5. Counts remain 1 restaurant, 9 orders, 1 subscription, 0 payment records, 0 staff invitations. `ameer-test` remains draft with template `fresh`. Live `private.subscription_payments.idempotency_key` is still absent; the corresponding migration remains unapplied.
+- No production SQL, migration, Edge Function deployment, Vercel production deployment, data mutation, PR merge, or change to `main` was performed.
