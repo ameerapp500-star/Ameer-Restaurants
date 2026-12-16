@@ -15,8 +15,20 @@ const MAX_EDGE = 3000;
 const OUTPUT_EDGE = 1600;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function isAllowedOrigin(origin: string | null): origin is string {
+  if (!origin) return false;
+  if (allowedOrigins.has(origin)) return true;
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === "https:" &&
+      /^[a-z0-9-]+\.ameer-restaurants\.pages\.dev$/i.test(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
 function corsHeadersFor(origin: string | null) {
-  const allowed = origin && allowedOrigins.has(origin);
+  const allowed = isAllowedOrigin(origin);
   return {
     ...(allowed ? { "Access-Control-Allow-Origin": origin } : {}),
     "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
@@ -135,7 +147,7 @@ function allowedPreviousPath(path: unknown, restaurantId: string, kind: string, 
 
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin");
-  if (!origin || !allowedOrigins.has(origin)) return reply(403, { error: "Origin not allowed" }, origin);
+  if (!isAllowedOrigin(origin)) return reply(403, { error: "Origin not allowed" }, origin);
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeadersFor(origin) });
   if (request.method !== "POST") return reply(405, { error: "Method not allowed" }, origin);
 
