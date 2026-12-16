@@ -259,7 +259,23 @@ export async function mountDashboard(client, root) {
     root.querySelectorAll('[data-notification-read]').forEach(button=>button.addEventListener('click',async()=>{button.disabled=true;try{const {error}=await client.from('subscription_notifications').update({read_at:new Date().toISOString()}).eq('id',button.dataset.notificationRead).eq('restaurant_id',activeRestaurant.id);if(error)throw error;await loadSubscriptionNotifications();workspace();status('تم تحديث التنبيه كمقروء.');}catch(error){button.disabled=false;status('تعذر تحديث التنبيه: '+error.message);}}));
     root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',async()=>{stopOrdersPolling();root.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.tab==='profile'){root.querySelector('#dashEditorContent').innerHTML=profileForm();bindProfile();}else if(b.dataset.tab==='staff'){await openStaffTab();}else if(b.dataset.tab==='domain'){await openDomainTab();}else if(b.dataset.tab==='menu'){try{menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();}catch(e){status(e.message);}}else{try{orders=await listRestaurantOrders(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=ordersView();bindOrders();}catch(e){status(e.message);}}}));
     bindProfile();
-    root.querySelector('#dashPublish')?.addEventListener('click',async()=>{try{activeRestaurant=await setRestaurantPublished(client,activeRestaurant.id,activeRestaurant.status!=='published');await loadRestaurants();status(activeRestaurant.status==='published'?'تم نشر الموقع.':'تم إيقاف النشر.');workspace();}catch(err){status(err.message);}});
+    root.querySelector('#dashPublish')?.addEventListener('click',async event=>{
+      const button=event.currentTarget;
+      if(button.disabled)return;
+      const originalLabel=button.textContent;
+      button.disabled=true;
+      button.textContent='جارٍ تحديث حالة الموقع…';
+      try{
+        activeRestaurant=await setRestaurantPublished(client,activeRestaurant.id,activeRestaurant.status!=='published');
+        await loadRestaurants();
+        status(activeRestaurant.status==='published'?'تم نشر الموقع.':'تم إيقاف النشر.');
+        workspace();
+      }catch(err){
+        status(err.message);
+        button.disabled=false;
+        button.textContent=originalLabel;
+      }
+    });
   }
   function bindProfile(){
     root.querySelector('#dashProfile')?.addEventListener('submit',async e=>{
@@ -439,6 +455,10 @@ export async function mountDashboard(client, root) {
     }));
     root.querySelectorAll('[data-item-form]').forEach(form=>form.addEventListener('submit',async e=>{
       e.preventDefault();
+      const button=form.querySelector('button[type="submit"]');
+      if(button?.disabled)return;
+      const originalLabel=button?.textContent;
+      if(button){button.disabled=true;button.textContent='جارٍ حفظ الوجبة…';}
       const data=Object.fromEntries(new FormData(form));
       const {price: enteredPrice,...itemFields}=data;
       const itemId=form.dataset.itemForm;
@@ -457,7 +477,10 @@ export async function mountDashboard(client, root) {
         root.querySelector('#dashEditorContent').innerHTML=menuView();
         bindMenu();
         status('تم حفظ تعديلات الوجبة.');
-      }catch(error){status(error.message);}
+      }catch(error){
+        status(error.message);
+        if(button){button.disabled=false;button.textContent=originalLabel;}
+      }
     }));
     root.querySelectorAll('[data-item-delete]').forEach(button=>button.addEventListener('click',async()=>{
       if(!confirm('هل تريد حذف هذه الوجبة نهائياً؟'))return;
