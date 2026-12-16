@@ -85,3 +85,16 @@ Keep all ongoing work on `storefront-olive-refresh`. Do not merge to `main`, dep
 - Read-only policy inspection confirms the expected public/member visibility and editor write policies on `menu_categories` and `menu_items`; the reviewed foreign-key indexes are present.
 - No live SQL migration, Edge Function deployment, production merge, or restaurant publication was performed.
 - The project remains public; transfer to a new account and make private later as planned by the owner.
+
+
+## Live deployment parity and service review — 2026-12-16
+
+- Read-only inspection found all six hosted Edge Functions ACTIVE: `process-restaurant-image` v5, `platform-subscriptions` v6, `submit-order` v8, `platform-admin` v5, `public-storefront` v8, and `restaurant-domains` v5.
+- Hosted source exactly matches the development branch for `process-restaurant-image`, `platform-admin`, `public-storefront`, and `restaurant-domains`.
+- Hosted `platform-subscriptions` v6 does not match the development branch and does not contain the new payment `idempotency_key` contract. The branch UI/client and SQL migration expect that contract; payment recording must remain unavailable until the migration and matching Edge Function are deployed together with owner approval.
+- Hosted `submit-order` v8 differs from branch by a small configuration-error fallback correction; both contain the order idempotency, preview, and server-side pricing protections. Deploy parity remains to be reviewed before release.
+- Live migration history currently ends with `enable_storefront_template_library` (version `20261216102426`). The idempotent subscription-payment migration is still absent. The two membership-helper/index changes are already present under earlier applied migration versions.
+- Read-only code review covered image upload authorization and compare-and-swap pointer replacement, owner-only custom-domain verification, draft preview membership checks, subscription entitlement checks, server-side order validation/idempotency/rate limits, and platform-admin authorization.
+- GitHub Actions push run `49793398774` for commit `01f44dc175662ce655c8fb6e10e52b431411aba6` completed successfully: `npm audit` found 0 vulnerabilities, 202/202 tests passed, and production build succeeded.
+- Vercel status for that commit is `failure` with target indicating `build-rate-limit`; this is an account/build quota restriction, not a GitHub CI failure. No new preview deployment is confirmed.
+- No hosted Edge Function was deployed and no database migration was applied during this review.
