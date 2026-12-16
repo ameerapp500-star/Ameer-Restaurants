@@ -53,3 +53,8 @@ test('reviews record reviewer and timestamp and reject non-pending requests', ()
   assert.match(migration,/reviewed_at\s*=\s*now\(\)/);
   assert.match(migration,/Only pending applications can be reviewed/);
 });
+
+test('approval migration defines each table and privileged function exactly once', () => {
+  assert.equal((migration.match(/create table public\.restaurant_applications/gi) || []).length, 1);
+  assert.equal((migration.match(/create or replace function/gi) || []).length, 3);
+});
