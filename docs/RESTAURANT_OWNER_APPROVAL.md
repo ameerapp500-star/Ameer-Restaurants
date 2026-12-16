@@ -21,13 +21,16 @@ A website or social profile is not mandatory. If no online presence exists, the 
 - The UI is not the security boundary; direct API calls are blocked by database permissions and function checks.
 
 ## Activation and release
-The migration is committed to the development branch only and has not been applied to the live Supabase project. The matching `platform-admin` and `platform-subscriptions` Edge Functions are already deployed and ACTIVE at version 12; keep their source synchronized with this branch before activation.
 
-Activation must be a coordinated release, not a migration-only change:
-1. First create and verify a Cloudflare Pages development preview from `storefront-olive-refresh`, using only the public Supabase URL and anon/publishable key. Keep `main` as the production branch and do not attach the production domain.
-2. Confirm the exact preview commit, direct SPA routes, login, dashboard, and public storefront. The approval RPCs cannot be fully exercised until the migration is applied.
-3. During an agreed activation window, apply only this reviewed migration, then immediately deploy the matching `platform-admin` Edge Function and promote the matching frontend build to the intended live origin. The migration revokes direct browser inserts, so leaving the old frontend live after applying it would temporarily block restaurant creation. Keep the window short and do not activate if the matching frontend is not ready.
-4. Update Supabase Auth redirect allowlists and the `PLATFORM_ADMIN_ALLOWED_ORIGIN` secret only for the exact approved origin. Never expose service-role credentials in frontend variables.
-5. Test a new unapproved account (direct REST insert fails), a pending applicant (cannot create a tenant), an approved applicant (can create exactly one tenant), a rejected applicant (cannot create until re-approved), the existing platform administrator, and the existing `ameer-test` tenant (unchanged and unpublished).
+The owner-approval migration is already applied to the linked Supabase project as migration version `20261216152619` (`restaurant_owner_application_gate`). Do not apply it again. The live `platform-admin` and `platform-subscriptions` Edge Functions are ACTIVE at version 12, and their deployed `index.ts` sources match this development branch.
 
-Do not merge to `main`, attach production DNS, or promote a preview without explicit owner approval.
+The database currently reports one platform administrator, six active subscription plans, one existing draft restaurant, no published restaurants, and no submitted owner applications. The existing draft must remain unpublished. The six plans retain their configured IQD monthly/yearly prices; annual prices equal ten monthly payments for twelve months.
+
+The remaining release gate is frontend hosting and end-to-end verification:
+1. Verify a Cloudflare Pages preview built from the exact `storefront-olive-refresh` commit. Keep `main` as the production branch and do not attach or change production DNS.
+2. Confirm the preview's direct SPA routes, signup/login, owner application form, pending status, admin review screen, subscription dashboard, existing `ameer-test` draft preview, and public storefront routing.
+3. Use a controlled test account and a real test restaurant application to verify the full lifecycle: unapproved account cannot create a tenant; pending application cannot create a tenant; admin approval permits exactly one draft tenant; rejection blocks creation; re-approval is required before another attempt. Remove only test records created for this test after verification, never existing restaurant data.
+4. Confirm the exact preview origin is allowed by Supabase Auth redirects and the Edge Function origin configuration. Do not broaden origins or expose service-role credentials.
+5. Keep the six Edge Functions active and verify owner ordering, WhatsApp + cash-on-delivery submission, subscription enforcement, and admin-only plan/payment actions against the preview.
+
+Do not merge to `main`, promote a preview to production, change production DNS, or publish `ameer-test` without explicit owner approval.
