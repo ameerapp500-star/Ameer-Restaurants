@@ -15,7 +15,7 @@ const [dashboard, restaurantService, categoryDelete, storage, imageProcessor, st
 
 test('category delete action remains independently visible and is disabled only when populated and no destination exists', () => {
   assert.match(dashboard, /class="dash-category-delete-row"/);
-  assert.match(dashboard, /data-category-delete="${category.id}"/);
+  assert.match(dashboard, /data-category-delete="\\$\\{category\\.id\\}"/);
   assert.match(dashboard, /menu\.items\.some\(item=>item\.category_id===category\.id\)&&menu\.categories\.length<2/);
   assert.match(dashboard, /اختر قسماً بديلاً لنقل الوجبات إليه قبل حذف هذا القسم/);
 });
@@ -68,6 +68,6 @@ test('template changes update only the template field and preview selection is U
 test('storefront cart persistence is independent of the selected visual template', () => {
   const cartStorage = storefront.match(/(?:localStorage|sessionStorage)\.[\s\S]{0,220}/g) || [];
   assert.ok(cartStorage.length > 0, 'cart persistence must remain explicit');
-  assert.match(storefront, /data-template="${activeTemplate}"/);
+  assert.match(storefront, /data-template="\\$\\{activeTemplate\\}"/);
   assert.doesNotMatch(storefront, /(?:localStorage|sessionStorage)\.(?:getItem|setItem)\([^)]*template/);
 });
