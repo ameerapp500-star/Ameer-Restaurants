@@ -90,7 +90,7 @@ begin
     select * into v_menu_item from public.menu_items
       where id = (v_item->>'menu_item_id')::uuid
         and restaurant_id = p_restaurant_id
-        and status = 'available';
+        and status in ('available','sold_out');
     if not found then raise exception 'A selected menu item is unavailable' using errcode = '22023'; end if;
     insert into public.order_items(order_id, menu_item_id, item_name_snapshot, unit_price_minor, quantity, line_total_minor)
     values (p_order_id, v_menu_item.id, v_menu_item.name, v_menu_item.price_minor, v_quantity, v_menu_item.price_minor * v_quantity);
