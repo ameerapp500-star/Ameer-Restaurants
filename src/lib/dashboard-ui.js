@@ -48,9 +48,6 @@ export async function mountDashboard(client, root) {
   let statusTimer = null;
   let ordersPollTimer = null;
   let ordersPollInFlight = false;
-  let orderAlertTimer = null;
-  let orderAlertInFlight = false;
-  let orderAlertsOffline = false;
   let ordersRefreshSequence = 0;
   let orderSnapshotRestaurantId = null;
   let orderStatusSnapshot = new Map();
@@ -133,15 +130,14 @@ export async function mountDashboard(client, root) {
   };
   const workspace = () => {
     stopOrdersPolling();
-    stopOrderAlerts();
     const cards=restaurants.map(r=>`<button class="dash-restaurant ${activeRestaurant?.id===r.id?'selected':''}" data-restaurant="${r.id}"><span><b>${esc(r.name)}</b><small>/r/${esc(r.slug)}</small></span><em>${r.status==='published'?'منشور':'مسودة'}</em></button>`).join('');
     shell(`<section class="dash-heading"><div><div class="dash-kicker">RESTAURANT CONTROL CENTER</div><h1>مساحة مطاعمك</h1><p>أنشئ موقعك، جهّز قائمة الطعام، وتحكم بهويتك.</p></div><span class="dash-user">${esc(user.email)}</span></section><div class="dash-layout"><aside class="dash-sidebar"><h3>مطاعمي</h3>${cards||'<p class="dash-muted">ما عندك مطاعم مضافة بعد.</p>'}<button id="dashNew" class="dash-primary dash-full">+ إنشاء مطعم جديد</button></aside><section class="dash-work">${activeRestaurant?restaurantEditor():'<div class="dash-empty"><span class="dash-mark">A.</span><h2>ابدأ بموقع مطعمك</h2><p>أنشئ مطعمك الأول، ثم أضف الأقسام والوجبات والأسعار.</p><button id="dashCreateFirst" class="dash-primary">إنشاء مطعم</button></div>'}</section></div>`);
     root.querySelectorAll('[data-restaurant]').forEach(b=>b.addEventListener('click',()=>selectRestaurant(b.dataset.restaurant)));
     root.querySelector('#dashNew')?.addEventListener('click',createForm);
     root.querySelector('#dashCreateFirst')?.addEventListener('click',createForm);
-    if(activeRestaurant) { bindEditor(); startOrderAlerts(); }
+    if(activeRestaurant) bindEditor();
   };
-  const restaurantEditor = () => { const canManage = ['owner','manager'].includes(activeRole); const isOwner = activeRole === 'owner'; return `<div class="dash-panel-head"><div><div class="dash-kicker">YOUR WEBSITE</div><h2>${esc(activeRestaurant.name)}</h2><a target="_blank" rel="noopener" href="/r/${encodeURIComponent(activeRestaurant.slug)}?preview=1">معاينة الموقع ↗</a><p class="dash-subscription-status">${subscriptionStatus ? `الاشتراك: ${subscriptionLabel(subscriptionStatus.subscription_status)} · ${subscriptionStatus.plan_name ? esc(subscriptionStatus.plan_name) : 'لا توجد خطة' }${subscriptionStatus.current_period_end ? ' · ينتهي '+new Date(subscriptionStatus.current_period_end).toLocaleDateString('ar-IQ') : ''}${subscriptionStatus.cancel_at_period_end ? ' · الإلغاء مجدول بنهاية الفترة' : ''}` : 'حالة الاشتراك: لا توجد بيانات اشتراك حالياً.'}</p> <section class="dash-notifications"><h3>تنبيهات الاشتراك</h3>${subscriptionNotifications.length ? subscriptionNotifications.map(n=>`<article class="dash-notification ${n.read_at?'is-read':''}"><div><strong>${esc(n.title)}</strong><p>${esc(n.message)}</p><small>موعد الانتهاء: ${new Date(n.period_end).toLocaleDateString('ar-IQ')}</small></div>${n.read_at?'':`<button type="button" data-notification-read="${n.id}">تمت القراءة</button>`}</article>`).join('') : '<p class="dash-muted">لا توجد تنبيهات حالياً.</p>'}</section><small class="dash-role-label">صلاحيتك: ${isOwner?'صاحب المطعم':activeRole==='manager'?'مدير':'محرر القائمة'}</small></div>${canManage ? `<button id="dashPublish" class="dash-primary">${activeRestaurant.status==='published'?'إلغاء النشر':'نشر الموقع'}</button>` : ''}</div><div class="dash-tabs">${canManage ? '<button class="active" data-tab="profile">هوية المطعم</button>' : ''}<button class="${canManage?'':'active'}" data-tab="menu">قائمة الطعام</button>${canManage ? `<button data-tab="orders">الطلبات${orders.filter(order=>order.status==='new').length ? `<span class="dash-order-alert-badge" data-order-alert-badge>${orders.filter(order=>order.status==='new').length}</span>` : ''}</button>` : ''}${isOwner ? '<button data-tab="staff">الموظفون</button><button data-tab="domain">الدومين الخاص</button>' : ''}</div><div id="dashEditorContent">${canManage?profileForm():menuView()}</div>`; };
+  const restaurantEditor = () => { const canManage = ['owner','manager'].includes(activeRole); const isOwner = activeRole === 'owner'; return `<div class="dash-panel-head"><div><div class="dash-kicker">YOUR WEBSITE</div><h2>${esc(activeRestaurant.name)}</h2><a target="_blank" rel="noopener" href="/r/${encodeURIComponent(activeRestaurant.slug)}?preview=1">معاينة الموقع ↗</a><p class="dash-subscription-status">${subscriptionStatus ? `الاشتراك: ${subscriptionLabel(subscriptionStatus.subscription_status)} · ${subscriptionStatus.plan_name ? esc(subscriptionStatus.plan_name) : 'لا توجد خطة' }${subscriptionStatus.current_period_end ? ' · ينتهي '+new Date(subscriptionStatus.current_period_end).toLocaleDateString('ar-IQ') : ''}${subscriptionStatus.cancel_at_period_end ? ' · الإلغاء مجدول بنهاية الفترة' : ''}` : 'حالة الاشتراك: لا توجد بيانات اشتراك حالياً.'}</p> <section class="dash-notifications"><h3>تنبيهات الاشتراك</h3>${subscriptionNotifications.length ? subscriptionNotifications.map(n=>`<article class="dash-notification ${n.read_at?'is-read':''}"><div><strong>${esc(n.title)}</strong><p>${esc(n.message)}</p><small>موعد الانتهاء: ${new Date(n.period_end).toLocaleDateString('ar-IQ')}</small></div>${n.read_at?'':`<button type="button" data-notification-read="${n.id}">تمت القراءة</button>`}</article>`).join('') : '<p class="dash-muted">لا توجد تنبيهات حالياً.</p>'}</section><small class="dash-role-label">صلاحيتك: ${isOwner?'صاحب المطعم':activeRole==='manager'?'مدير':'محرر القائمة'}</small></div>${canManage ? `<button id="dashPublish" class="dash-primary">${activeRestaurant.status==='published'?'إلغاء النشر':'نشر الموقع'}</button>` : ''}</div><div class="dash-tabs">${canManage ? '<button class="active" data-tab="profile">هوية المطعم</button>' : ''}<button class="${canManage?'':'active'}" data-tab="menu">قائمة الطعام</button>${canManage ? '<button data-tab="orders">الطلبات</button>' : ''}${isOwner ? '<button data-tab="staff">الموظفون</button><button data-tab="domain">الدومين الخاص</button>' : ''}</div><div id="dashEditorContent">${canManage?profileForm():menuView()}</div>`; };
   const staffView = () => `<section class="dash-staff"><h3>إدارة الموظفين</h3><p>يمكنك تغيير دور المدير والمحرر أو إزالة وصوله. رابط الدعوة صالح لمدة 7 أيام، ويُقبل فقط من الحساب الذي يطابق البريد المدعو.</p>
     <form id="staffInviteForm" class="dash-staff-invite"><label>بريد الموظف<input name="email" type="email" required maxlength="254" placeholder="employee@example.com"></label><label>الصلاحية<select name="role"><option value="editor">محرر القائمة</option><option value="manager">مدير</option></select></label><button type="submit" class="dash-primary">إنشاء رابط دعوة</button></form>
     ${staffInviteLink ? `<div class="dash-invite-link"><label>رابط الدعوة — انسخه وأرسله للموظف<input id="staffInviteLink" readonly value="${esc(staffInviteLink)}"></label><button type="button" class="dash-quiet" id="copyStaffInvite">نسخ الرابط</button></div>` : ''}
@@ -261,7 +257,7 @@ export async function mountDashboard(client, root) {
   const ordersView = () => `<div class="dash-orders"><div class="dash-panel-head"><div><h3>طلبات المطعم</h3><small>طلبات جديدة: ${orders.filter(order=>order.status==='new').length} · إجمالي المعروض: ${orders.length}</small></div><button type="button" class="dash-quiet" id="dashRefreshOrders">تحديث الطلبات ↻</button></div>${orders.map(order=>`<article class="dash-order"><div class="dash-order-head"><b>طلب #${esc(order.id.slice(0,8))}</b><strong>${money(order.total_minor,order.currency)}</strong><small>${new Date(order.created_at).toLocaleString('ar-IQ')}</small></div><p>${esc(order.customer_name)} · ${esc(order.customer_phone)}</p><p>${esc(order.delivery_address||'بدون عنوان توصيل')}</p><p class="dash-order-payment">الدفع: نقداً عند الاستلام · غير مستلم</p><div class="dash-order-items">${(order.order_items||[]).map(item=>`<span>${esc(item.item_name_snapshot)} × ${item.quantity}</span>`).join('')}</div><label>حالة الطلب<select data-order-status="${order.id}">${[['new','جديد'],['confirmed','تم التأكيد'],['preparing','قيد التحضير'],['ready','جاهز'],['completed','مكتمل'],['cancelled','ملغي']].map(([value,label])=>`<option value="${value}" ${order.status===value?'selected':''}>${label}</option>`).join('')}</select></label></article>`).join('')||'<p class="dash-muted">لا توجد طلبات بعد.</p>'}</div>`;
   function bindEditor(){
     root.querySelectorAll('[data-notification-read]').forEach(button=>button.addEventListener('click',async()=>{button.disabled=true;try{const {error}=await client.from('subscription_notifications').update({read_at:new Date().toISOString()}).eq('id',button.dataset.notificationRead).eq('restaurant_id',activeRestaurant.id);if(error)throw error;await loadSubscriptionNotifications();workspace();status('تم تحديث التنبيه كمقروء.');}catch(error){button.disabled=false;status('تعذر تحديث التنبيه: '+error.message);}}));
-    root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',async()=>{stopOrdersPolling();stopOrderAlerts();root.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.tab==='profile'){root.querySelector('#dashEditorContent').innerHTML=profileForm();bindProfile();}else if(b.dataset.tab==='staff'){await openStaffTab();}else if(b.dataset.tab==='domain'){await openDomainTab();}else if(b.dataset.tab==='menu'){try{menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();}catch(e){status(e.message);}}else{try{orders=await listRestaurantOrders(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=ordersView();bindOrders();}catch(e){status(e.message);}}if(b.dataset.tab!=='orders')startOrderAlerts();}));
+    root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',async()=>{stopOrdersPolling();root.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.tab==='profile'){root.querySelector('#dashEditorContent').innerHTML=profileForm();bindProfile();}else if(b.dataset.tab==='staff'){await openStaffTab();}else if(b.dataset.tab==='domain'){await openDomainTab();}else if(b.dataset.tab==='menu'){try{menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();}catch(e){status(e.message);}}else{try{orders=await listRestaurantOrders(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=ordersView();bindOrders();}catch(e){status(e.message);}}}));
     bindProfile();
     root.querySelector('#dashPublish')?.addEventListener('click',async event=>{
       const button=event.currentTarget;
@@ -329,57 +325,6 @@ export async function mountDashboard(client, root) {
       }
     });
   }
-  const stopOrderAlerts = () => {
-    if (orderAlertTimer !== null) window.clearInterval(orderAlertTimer);
-    orderAlertTimer = null;
-  };
-  function renderOrderAlertBadge() {
-    const tab = root.querySelector('[data-tab="orders"]');
-    if (!tab) return;
-    const count = orders.filter(order => order.status === 'new').length;
-    tab.innerHTML = 'الطلبات' + (count ? '<span class="dash-order-alert-badge" data-order-alert-badge>' + count + '</span>' : '');
-  }
-  async function refreshOrderAlerts(restaurantId) {
-    if (orderAlertInFlight) return;
-    orderAlertInFlight = true;
-    try {
-      const latest = await listRestaurantOrders(client, restaurantId);
-      if (activeRestaurant?.id !== restaurantId || !root.querySelector('#dashEditorContent')) return;
-      if (orderSnapshotRestaurantId !== restaurantId) {
-        orderSnapshotRestaurantId = restaurantId;
-        orderStatusSnapshot = new Map(latest.map(order => [order.id, order.status]));
-        orders = latest;
-        renderOrderAlertBadge();
-        return;
-      }
-      const changes = diffOrderUpdates(orderStatusSnapshot, latest);
-      const recoveredConnection = orderAlertsOffline;
-      orderAlertsOffline = false;
-      orders = latest;
-      orderStatusSnapshot = changes.snapshot;
-      renderOrderAlertBadge();
-      if (changes.updates.length) {
-        const newCount = changes.updates.filter(change => change.type === 'new').length;
-        const statusCount = changes.updates.filter(change => change.type === 'status').length;
-        const message = newCount && !statusCount ? (newCount === 1 ? 'وصل طلب جديد — افتح تبويب الطلبات للتفاصيل.' : 'وصلت ' + newCount + ' طلبات جديدة — افتح تبويب الطلبات للتفاصيل.') : 'وصل تحديث جديد على حالة أحد الطلبات.';
-        status(recoveredConnection ? 'عاد الاتصال بالإنترنت. ' + message : message);
-      } else if (recoveredConnection) {
-        status('عاد الاتصال بالإنترنت، وتحديث الطلبات يعمل الآن.');
-      }
-    } catch (error) {
-      if (!orderAlertsOffline) status('تعذر الاتصال لتحديث الطلبات تلقائياً. تحقق من الإنترنت؛ ستتم إعادة المحاولة تلقائياً.', { duration: 0 });
-      orderAlertsOffline = true;
-    } finally {
-      orderAlertInFlight = false;
-    }
-  }
-  function startOrderAlerts() {
-    stopOrderAlerts();
-    if (!activeRestaurant || !['owner','manager'].includes(activeRole) || !root.querySelector('[data-tab="orders"]')) return;
-    const restaurantId = activeRestaurant.id;
-    refreshOrderAlerts(restaurantId);
-    orderAlertTimer = window.setInterval(() => refreshOrderAlerts(restaurantId), 15000);
-  }
   function bindOrders(){
     stopOrdersPolling();
     const restaurantId = activeRestaurant?.id;
@@ -401,7 +346,6 @@ export async function mountDashboard(client, root) {
         const changes = diffOrderUpdates(orderStatusSnapshot, latest);
         orders = latest;
         orderStatusSnapshot = changes.snapshot;
-        renderOrderAlertBadge();
         if (changes.updates.length || manual) {
           root.querySelector('#dashEditorContent').innerHTML = ordersView();
           bindOrders();
@@ -449,7 +393,6 @@ export async function mountDashboard(client, root) {
         const latestOrders = await listRestaurantOrders(client, restaurantId);
         if (activeRestaurant?.id !== restaurantId || !root.querySelector('#dashRefreshOrders')) return;
         orders = latestOrders;
-        renderOrderAlertBadge();
         orderSnapshotRestaurantId = restaurantId;
         orderStatusSnapshot = new Map(orders.map(order => [order.id, order.status]));
         root.querySelector('#dashEditorContent').innerHTML = ordersView();
@@ -620,7 +563,7 @@ export async function mountDashboard(client, root) {
   async function loadRestaurants(){restaurants=await listMyRestaurants(client);if(activeRestaurant){activeRestaurant=restaurants.find(r=>r.id===activeRestaurant.id)||null;if(!activeRestaurant)activeRole=null;}}
   async function loadSubscriptionStatus(){subscriptionStatus=null;if(!activeRestaurant)return;const {data,error}=await client.rpc('my_restaurant_subscription_status');if(error)throw error;subscriptionStatus=(data||[]).find(row=>row.restaurant_id===activeRestaurant.id)||null;}
   async function loadSubscriptionNotifications(){subscriptionNotifications=[];if(!activeRestaurant)return;const {data,error}=await client.from('subscription_notifications').select('id,notification_type,title,message,period_end,read_at,created_at').eq('restaurant_id',activeRestaurant.id).order('created_at',{ascending:false}).limit(10);if(error)throw error;subscriptionNotifications=data||[];}
-  async function selectRestaurant(id){try{stopOrderAlerts();stopOrdersPolling();orders=[];orderSnapshotRestaurantId=null;orderStatusSnapshot=new Map();orderAlertsOffline=false;activeRestaurant=restaurants.find(r=>r.id===id)||null;activeRole=null;staffInviteLink='';if(activeRestaurant){activeRole=await getMyRestaurantRole(client,activeRestaurant.id);if(!['owner','manager','editor'].includes(activeRole))throw new Error('حسابك لا يملك عضوية فعّالة في هذا المطعم.');menu=await listMenu(client,activeRestaurant.id);await loadSubscriptionStatus();await loadSubscriptionNotifications();}workspace();}catch(error){status(error.message);}}
+  async function selectRestaurant(id){try{activeRestaurant=restaurants.find(r=>r.id===id)||null;activeRole=null;staffInviteLink='';if(activeRestaurant){activeRole=await getMyRestaurantRole(client,activeRestaurant.id);if(!['owner','manager','editor'].includes(activeRole))throw new Error('حسابك لا يملك عضوية فعّالة في هذا المطعم.');menu=await listMenu(client,activeRestaurant.id);await loadSubscriptionStatus();await loadSubscriptionNotifications();}workspace();}catch(error){status(error.message);}}
   async function render(){let renderNotice='';try{user=await getCurrentUser(client);if(!user){authView();return;}if(passwordRecoveryRequested){passwordRecoveryView();return;}await loadRestaurants();if(pendingStaffInviteToken){const accepted=await acceptRestaurantStaffInvitation(client,pendingStaffInviteToken);pendingStaffInviteToken=null;onboardingRequested=false;await loadRestaurants();activeRestaurant=restaurants.find(r=>r.id===accepted.restaurant_id)||null;renderNotice='تم قبول الدعوة وإضافة حسابك إلى المطعم.';}if(onboardingRequested&&!restaurants.length){workspace();createForm();return;}if(onboardingRequested&&restaurants.length){onboardingRequested=false;}if(activeRestaurant){activeRole=await getMyRestaurantRole(client,activeRestaurant.id);if(!['owner','manager','editor'].includes(activeRole))throw new Error('حسابك لا يملك عضوية فعّالة في هذا المطعم.');menu=await listMenu(client,activeRestaurant.id);await loadSubscriptionStatus();await loadSubscriptionNotifications();}workspace();if(renderNotice)status(renderNotice);}catch(e){shell('<section class="dash-empty"><h2>تعذر تحميل لوحة التحكم</h2><p>'+esc(e.message)+'</p><button id="dashRetry" class="dash-primary">إعادة المحاولة</button></section>');root.querySelector('#dashRetry')?.addEventListener('click',render);}}
   client.auth.onAuthStateChange((event, session) => {
     if (event !== 'PASSWORD_RECOVERY') return;

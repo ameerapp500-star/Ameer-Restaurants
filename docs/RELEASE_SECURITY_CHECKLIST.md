@@ -80,3 +80,15 @@ Do not describe the platform as production-ready until the migration suite, auth
 - Verify no cleartext, mixed content, local file/content access, broad storage permissions, or embedded service-role credentials.
 - Build and install the APK only after the production origin and backend settings are ready; test sign-in, session persistence, logout, retry, external-link handling, and denied-origin redirects on a physical Android device.
 - The Android build workflow is manual-only and must not be run without explicit owner approval.
+
+
+## Live Supabase audit snapshot — 2026-12-16
+
+- The connected project currently reports all six expected Edge Functions as ACTIVE. This confirms deployment status only; it does not replace request-level runtime tests.
+- Live policy inspection found RLS enabled on the exposed application tables inspected. Anonymous direct reads are limited to published visible menu categories, published non-hidden menu items, and active subscription plans. Restaurant, order, membership and storage access is scoped by the corresponding authenticated policies or trusted server functions.
+- The live database reports 13 warning-level findings for authenticated execution of SECURITY DEFINER RPCs. A direct privilege audit confirmed those functions have an empty search_path, no anon EXECUTE privilege, and authenticated EXECUTE only for user-facing membership, staff, category, subscription-summary and domain-owner operations. Their function bodies validate the caller's identity/restaurant role; service-only platform-admin, subscription mutation, domain-verification and order-submission RPCs remain unavailable to authenticated. Do not blindly revoke these grants: RLS policies call the membership helpers, and the dashboard uses the owner-checked RPCs. Keep this warning under review as the RPC surface evolves.
+- Leaked-password protection is still disabled in the hosted Supabase Auth configuration. Enable it manually in Authentication → Settings → Password Security before public launch, then verify sign-up and password-change flows with a compromised-password test. This hosted setting is not controlled by repository migrations.
+- No warning-level performance or health findings were returned by the current Supabase issue checks. Low-traffic projects can still show informational unused-index notices; do not remove indexes solely on that basis before observing production query patterns.
+- The duplicate single-platform-admin unique-index migration is idempotent (IF NOT EXISTS); the live database already has the unique index. It does not require a production data change.
+
+This snapshot records read-only inspection of the connected project; it does not certify production readiness or replace the release tests listed above.
