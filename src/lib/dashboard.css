@@ -101,3 +101,23 @@
 .dash-category-move{display:grid;gap:6px;min-width:min(100%,220px);color:#d4c7b4;font-size:12px}.dash-category-move select{box-sizing:border-box;width:100%;min-width:0;background:#11110f;border:1px solid #51483d;padding:10px;color:#f4eee5;font:inherit;border-radius:2px}
 
 .dash-category-delete-row{display:flex;justify-content:flex-start;margin:8px 0 16px}.dash-category-delete-row button{min-width:132px;min-height:42px}@media(max-width:560px){.dash-category-delete-row button{width:100%}}
+
+
+/* Calm, consistent category cards for the restaurant menu editor. */
+.dash-menu-list{margin-top:26px}
+.dash-menu-list>h3{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid #ffffff20;color:#f1e8d9;font-size:16px}
+.dash-menu-list section.dash-category-card{margin:0 0 16px;padding:16px;background:linear-gradient(145deg,#211f1b,#1b1916);border:1px solid #514532;border-radius:12px;box-shadow:0 5px 18px #00000018}
+.dash-category-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #ffffff12}
+.dash-category-card-head>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.dash-category-card-head h4{margin:0;color:#ead7b7;font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.dash-category-card-head small{padding:4px 9px;border-radius:999px;background:#302b23;color:#c9bda9;font-size:10px;white-space:nowrap}
+.dash-category-state{flex:0 0 auto;padding:5px 9px;border-radius:999px;font-size:10px;white-space:nowrap}
+.dash-category-state.is-visible{background:#263329;color:#b9d4bd;border:1px solid #405b46}
+.dash-category-state.is-hidden{background:#352b24;color:#d9b994;border:1px solid #66503b}
+.dash-category-card .dash-category-edit{margin:0 0 8px;padding:12px;background:#191815;border:1px solid #39342c;border-radius:9px}
+.dash-category-card .dash-category-delete-row{margin:8px 0 12px}
+.dash-category-card article.dash-menu-item{margin-top:8px;padding:14px 4px;border-top:1px solid #ffffff12}
+.dash-category-card article.dash-menu-item:first-of-type{border-top:0}
+.dash-category-card article.dash-menu-item:last-child{padding-bottom:4px}
+.dash-category-card>.dash-muted,.dash-category-card>small{display:block;padding:10px 4px;color:#aaa196;font-size:11px}
+@media(max-width:560px){.dash-menu-list section.dash-category-card{padding:12px;margin-bottom:12px;border-radius:10px}.dash-category-card-head{align-items:flex-start}.dash-category-card-head h4{font-size:14px}.dash-category-card .dash-category-edit{padding:10px}.dash-category-card article.dash-menu-item{padding:12px 2px}}
