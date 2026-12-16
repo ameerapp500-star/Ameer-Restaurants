@@ -166,9 +166,19 @@ export async function mountPlatformAdmin(client, root) {
       if (!sub || !plan) { message('تعذر تحديد الاشتراك أو الخطة.'); return; }
       if (!window.confirm('هل استلمت المبلغ فعلياً؟ سيُسجل كدفعة مستلمة ويُجدد الاشتراك.')) return;
       busy=true; const raw=Object.fromEntries(new FormData(form));
+      const paymentKeyStorage = 'ameer:subscription-payment:' + subscriptionId;
+      let idempotencyKey = form.dataset.paymentIdempotencyKey || '';
+      try { idempotencyKey = idempotencyKey || sessionStorage.getItem(paymentKeyStorage) || ''; } catch {}
+      if (!idempotencyKey) {
+        idempotencyKey = crypto.randomUUID();
+        try { sessionStorage.setItem(paymentKeyStorage, idempotencyKey); } catch {}
+      }
+      form.dataset.paymentIdempotencyKey = idempotencyKey;
       try {
-        await recordSubscriptionPayment(client,{subscription_id:subscriptionId,amount_minor:Number(raw.amount_minor),currency:plan.currency,payment_method:raw.payment_method,reference:raw.reference,notes:raw.notes});
+        await recordSubscriptionPayment(client,{subscription_id:subscriptionId,idempotency_key:idempotencyKey,amount_minor:Number(raw.amount_minor),currency:plan.currency,payment_method:raw.payment_method,reference:raw.reference,notes:raw.notes});
         message('تم تسجيل الدفعة وتجديد الاشتراك بنجاح.'); await load();
+        try { sessionStorage.removeItem(paymentKeyStorage); } catch {}
+        delete form.dataset.paymentIdempotencyKey;
       } catch(error) { message(error.message); } finally { busy=false; }
     }));
     root.querySelectorAll('[data-cancel-subscription]').forEach(button => button.addEventListener('click', async () => {

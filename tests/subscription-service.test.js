@@ -89,6 +89,7 @@ test('sends a validated record_payment action to the platform subscription servi
   };
   const result = await recordSubscriptionPayment(client, {
     subscription_id: '123e4567-e89b-42d3-a456-426614174000',
+    idempotency_key: '123e4567-e89b-42d3-a456-426614174003',
     amount_minor: 20000,
     currency: 'IQD',
     payment_method: 'cash',
@@ -99,6 +100,7 @@ test('sends a validated record_payment action to the platform subscription servi
   assert.equal(calls.length, 1);
   assert.equal(calls[0].name, 'platform-subscriptions');
   assert.equal(calls[0].options.body.action, 'record_payment');
+  assert.equal(calls[0].options.body.idempotency_key, '123e4567-e89b-42d3-a456-426614174003');
   assert.equal(calls[0].options.body.amount_minor, 20000);
 });
 
@@ -179,7 +181,7 @@ test('requires a valid payment id, matching subscription and active renewal conf
     const client = { functions: { invoke: async () => ({ data: response, error: null }) } };
     await assert.rejects(
       recordSubscriptionPayment(client, {
-        subscription_id: id, amount_minor: 20000, currency: 'IQD', payment_method: 'cash'
+        subscription_id: id, idempotency_key: '123e4567-e89b-42d3-a456-426614174003', amount_minor: 20000, currency: 'IQD', payment_method: 'cash'
       }),
       /لم يتم تأكيد تسجيل الدفعة/
     );
@@ -198,6 +200,20 @@ test('accepts a fully confirmed subscription payment renewal', async () => {
   };
   const client = { functions: { invoke: async () => ({ data: { payment }, error: null }) } };
   assert.deepEqual(await recordSubscriptionPayment(client, {
-    subscription_id: id, amount_minor: 20000, currency: 'IQD', payment_method: 'cash'
+    subscription_id: id, idempotency_key: '123e4567-e89b-42d3-a456-426614174003', amount_minor: 20000, currency: 'IQD', payment_method: 'cash'
   }), payment);
+});
+
+test('requires a UUID idempotency key before sending a subscription payment', async () => {
+  const calls = [];
+  const client = { functions: { invoke: async (...args) => { calls.push(args); return { data: {}, error: null }; } } };
+  const payment = {
+    subscription_id: '123e4567-e89b-42d3-a456-426614174000',
+    amount_minor: 20000,
+    currency: 'IQD',
+    payment_method: 'cash'
+  };
+  await assert.rejects(recordSubscriptionPayment(client, payment), /بيانات الدفعة غير صالحة/);
+  await assert.rejects(recordSubscriptionPayment(client, { ...payment, idempotency_key: 'not-a-uuid' }), /بيانات الدفعة غير صالحة/);
+  assert.equal(calls.length, 0);
 });

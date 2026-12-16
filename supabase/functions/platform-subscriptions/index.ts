@@ -204,12 +204,14 @@ Deno.serve(async (request: Request) => {
 
   if (body.action === "record_payment") {
     const allowedKeys = new Set([
-      "action", "subscription_id", "amount_minor", "currency",
+      "action", "subscription_id", "idempotency_key", "amount_minor", "currency",
       "payment_method", "reference", "notes"
     ]);
     if (Object.keys(body).some(key => !allowedKeys.has(key)) ||
         typeof body.subscription_id !== "string" ||
         !uuid.test(body.subscription_id) ||
+        typeof body.idempotency_key !== "string" ||
+        !uuid.test(body.idempotency_key) ||
         !Number.isSafeInteger(body.amount_minor) ||
         body.amount_minor <= 0 ||
         typeof body.currency !== "string" ||
@@ -227,6 +229,7 @@ Deno.serve(async (request: Request) => {
     }
     const recorded = await db.rpc("platform_record_subscription_payment", {
       p_subscription_id: body.subscription_id,
+      p_idempotency_key: body.idempotency_key,
       p_amount_minor: body.amount_minor,
       p_currency: body.currency,
       p_payment_method: body.payment_method,

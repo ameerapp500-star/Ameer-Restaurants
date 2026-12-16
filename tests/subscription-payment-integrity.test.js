@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(new URL('../supabase/migrations/20261215125058_subscription_payment_records_and_renewal.sql', import.meta.url), 'utf8');
+const idempotencyMigration = await readFile(new URL('../supabase/migrations/20261216150000_idempotent_subscription_payment_recording.sql', import.meta.url), 'utf8');
+const idempotentPaymentFunction = idempotencyMigration.slice(
+  idempotencyMigration.indexOf('create or replace function public.platform_record_subscription_payment'),
+  idempotencyMigration.indexOf('$function$;', idempotencyMigration.indexOf('create or replace function public.platform_record_subscription_payment')) + 11
+);
 const paymentFunction = migration.slice(
   migration.indexOf('create or replace function public.platform_record_subscription_payment'),
   migration.indexOf('create or replace function public.platform_list_subscription_payments')
@@ -35,8 +40,26 @@ test('successful payment reactivates subscription and clears scheduled cancellat
   assert.match(paymentFunction, /set status = 'active'[\s\S]*?current_period_start = v_start, current_period_end = v_new_end,[\s\S]*?cancel_at_period_end = false/);
 });
 
-test('successful payment creates an immutable payment record and an audit event', () => {
+test('successful payment creates a payment record and an audit event', () => {
   assert.match(paymentFunction, /insert into private\.subscription_payments/);
   assert.match(paymentFunction, /insert into private\.subscription_events[\s\S]*?'payment_received'/);
   assert.match(paymentFunction, /return query select v_payment_id, p_subscription_id/);
+});
+
+
+test('payment RPC serializes each idempotency key before processing a renewal', () => {
+  assert.match(idempotentPaymentFunction, /p_idempotency_key uuid/);
+  assert.match(idempotentPaymentFunction, /subscription-payment:/);
+  assert.match(idempotentPaymentFunction, /where p\.idempotency_key = p_idempotency_key/);
+});
+
+test('replaying the same payment key returns the original payment without inserting again', () => {
+  assert.match(idempotentPaymentFunction, /if found then[\s\S]*?return query select v_existing_payment_id/);
+  assert.match(idempotentPaymentFunction, /p_amount_minor <> v_existing_amount or p_currency <> v_existing_currency/);
+});
+
+test('new payment records persist a unique idempotency key and disable the legacy RPC', () => {
+  assert.match(idempotencyMigration, /create unique index if not exists subscription_payments_idempotency_key_uidx/);
+  assert.match(idempotencyMigration, /revoke all on function public\.platform_record_subscription_payment\(uuid,bigint,text,text,text,text,uuid\) from public, anon, authenticated, service_role/);
+  assert.match(idempotencyMigration, /grant execute on function public\.platform_record_subscription_payment\(uuid,uuid,bigint,text,text,text,text,uuid\) to service_role/);
 });

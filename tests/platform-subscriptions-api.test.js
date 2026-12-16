@@ -13,6 +13,8 @@ test('platform subscription POST records payment only through the protected data
   assert.match(source, /body\.action === "record_payment"/);
   assert.match(source, /db\.rpc\("platform_record_subscription_payment"/);
   assert.match(source, /p_actor_user_id:\s*userId/);
+  assert.match(source, /p_idempotency_key:\s*body\.idempotency_key/);
+  assert.match(source, /!uuid\.test\(body\.idempotency_key\)/);
   assert.match(source, /!currencies\.has\(body\.currency\)/);
   assert.match(source, /!\["cash", "bank_transfer", "zaincash", "other"\]\.includes\(body\.payment_method\)/);
 });

@@ -92,13 +92,14 @@ export async function scheduleSubscriptionCancellation(client, subscriptionId) {
 }
 
 export async function recordSubscriptionPayment(client, payment) {
-  const allowedKeys = new Set(['subscription_id', 'amount_minor', 'currency', 'payment_method', 'reference', 'notes']);
+  const allowedKeys = new Set(['subscription_id', 'idempotency_key', 'amount_minor', 'currency', 'payment_method', 'reference', 'notes']);
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const currencies = new Set(['IQD', 'USD', 'SAR', 'AED', 'KWD', 'EUR']);
   const methods = new Set(['cash', 'bank_transfer', 'zaincash', 'other']);
   if (!payment || typeof payment !== 'object' || Array.isArray(payment) ||
       Object.keys(payment).some(key => !allowedKeys.has(key)) ||
       typeof payment.subscription_id !== 'string' || !uuid.test(payment.subscription_id) ||
+      typeof payment.idempotency_key !== 'string' || !uuid.test(payment.idempotency_key) ||
       !Number.isSafeInteger(payment.amount_minor) || payment.amount_minor <= 0 ||
       !currencies.has(payment.currency) || !methods.has(payment.payment_method) ||
       (payment.reference != null && (typeof payment.reference !== 'string' || payment.reference.length > 120)) ||
