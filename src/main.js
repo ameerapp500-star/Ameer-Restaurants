@@ -16,9 +16,9 @@ function mountLandingPage() {
         <div class="lv2-hero-copy">
           <div class="lv2-kicker"><i></i> مساحة رقمية تليق بمذاقك</div>
           <h1>مطعمك يستحق<br><em>واجهة تشبهه.</em></h1>
-          <p>موقع أنيق يحمل اسم مطعمك، يعرض أطباقك بطريقة تفتح الشهية، ويمنح زبائنك تجربة سهلة من أول زيارة.</p>
+          <p>موقع أنيق يحمل اسم مطعمك، يعرض أطباقك بطريقة تفتح الشهية. الخدمة مخصصة لأصحاب المطاعم ومديريها، وبعد مراجعة الطلب تفتح لك أدوات إنشاء موقعك.</p>
           <div class="lv2-actions"><a class="lv2-primary" href="/dashboard?signup=1&onboarding=1">أنشئ موقع مطعمك الآن <span>↗</span></a><a class="lv2-text-link" href="#experience">اكتشف تجربة الموقع <span>←</span></a></div>
-          <div class="lv2-proof"><span>✳</span><div><b>هوية مطعمك أولاً</b><small>ألوانك، صورك، قائمتك، واسمك.</small></div></div>
+          <div class="lv2-proof"><span>✳</span><div><b>لأصحاب المطاعم فقط</b><small>نراجع طلبك قبل فتح إنشاء موقعك.</small></div></div>
         </div>
         <div class="lv2-hero-art" aria-label="معاينة تصميم موقع مطعم">
           <div class="lv2-art-glow"></div>
