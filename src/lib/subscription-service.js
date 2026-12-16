@@ -1,3 +1,5 @@
+const SUBSCRIPTION_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export async function loadSubscriptionAdmin(client) {
   const { data, error } = await client.functions.invoke('platform-subscriptions', { method: 'GET' });
   if (error) {
@@ -50,6 +52,11 @@ export async function saveSubscriptionPlan(client, plan) {
 }
 
 export async function assignRestaurantTrial(client, restaurantId, planId, days) {
+  if (typeof restaurantId !== 'string' || !SUBSCRIPTION_UUID.test(restaurantId) ||
+      typeof planId !== 'string' || !SUBSCRIPTION_UUID.test(planId) ||
+      !Number.isInteger(days) || days < 1 || days > 90) {
+    throw new Error('بيانات التجربة المجانية غير صالحة.');
+  }
   const { data, error } = await client.functions.invoke('platform-subscriptions', {
     method: 'POST', body: { action: 'assign_trial', restaurant_id: restaurantId, plan_id: planId, days }
   });
@@ -59,10 +66,16 @@ export async function assignRestaurantTrial(client, restaurantId, planId, days) 
     throw new Error(message);
   }
   if (data?.error) throw new Error(data.error);
+  if (typeof data?.subscription_id !== 'string' || !SUBSCRIPTION_UUID.test(data.subscription_id)) {
+    throw new Error('لم يتم تأكيد إسناد التجربة المجانية.');
+  }
   return data;
 }
 
 export async function scheduleSubscriptionCancellation(client, subscriptionId) {
+  if (typeof subscriptionId !== 'string' || !SUBSCRIPTION_UUID.test(subscriptionId)) {
+    throw new Error('معرّف الاشتراك غير صالح.');
+  }
   const { data, error } = await client.functions.invoke('platform-subscriptions', {
     method: 'POST', body: { action: 'schedule_cancellation', subscription_id: subscriptionId }
   });
@@ -72,6 +85,9 @@ export async function scheduleSubscriptionCancellation(client, subscriptionId) {
     throw new Error(message);
   }
   if (data?.error) throw new Error(data.error);
+  if (data?.cancel_at_period_end !== true) {
+    throw new Error('لم يتم تأكيد جدولة إلغاء الاشتراك.');
+  }
   return data;
 }
 

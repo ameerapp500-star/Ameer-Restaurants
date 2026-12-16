@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { saveSubscriptionPlan, loadSubscriptionAdmin, recordSubscriptionPayment } from '../src/lib/subscription-service.js';
+import { saveSubscriptionPlan, loadSubscriptionAdmin, recordSubscriptionPayment, assignRestaurantTrial, scheduleSubscriptionCancellation } from '../src/lib/subscription-service.js';
 
 function mockClient() {
   const calls = [];
@@ -112,4 +112,55 @@ test('rejects malformed payment payloads before calling the platform service', a
     payment_method: 'cash'
   }), /بيانات الدفعة غير صالحة/);
   assert.equal(calls.length, 0);
+});
+
+
+test('validates trial identifiers and duration before invoking the platform service', async () => {
+  const client = mockClient();
+  for (const [restaurantId, planId, days] of [
+    ['bad-id', '123e4567-e89b-42d3-a456-426614174000', 7],
+    ['123e4567-e89b-42d3-a456-426614174000', 'bad-id', 7],
+    ['123e4567-e89b-42d3-a456-426614174000', '123e4567-e89b-42d3-a456-426614174000', 0],
+    ['123e4567-e89b-42d3-a456-426614174000', '123e4567-e89b-42d3-a456-426614174000', 91],
+    ['123e4567-e89b-42d3-a456-426614174000', '123e4567-e89b-42d3-a456-426614174000', 7.5]
+  ]) {
+    await assert.rejects(assignRestaurantTrial(client, restaurantId, planId, days), /بيانات التجربة المجانية/);
+  }
+  assert.equal(client.calls.length, 0);
+});
+
+test('requires a confirmed subscription id after assigning a trial', async () => {
+  const client = mockClient();
+  await assert.rejects(
+    assignRestaurantTrial(client, '123e4567-e89b-42d3-a456-426614174000', '123e4567-e89b-42d3-a456-426614174000', 7),
+    /لم يتم تأكيد إسناد التجربة/
+  );
+  assert.equal(client.calls.length, 1);
+});
+
+test('validates cancellation identifiers and requires explicit server confirmation', async () => {
+  const client = mockClient();
+  await assert.rejects(scheduleSubscriptionCancellation(client, 'bad-id'), /معرّف الاشتراك/);
+  assert.equal(client.calls.length, 0);
+  await assert.rejects(
+    scheduleSubscriptionCancellation(client, '123e4567-e89b-42d3-a456-426614174000'),
+    /لم يتم تأكيد جدولة إلغاء الاشتراك/
+  );
+  assert.equal(client.calls.length, 1);
+});
+
+test('accepts server-confirmed trial assignment and scheduled cancellation', async () => {
+  const id = '123e4567-e89b-42d3-a456-426614174000';
+  const calls = [];
+  const client = { functions: { invoke: async (name, options) => {
+    calls.push({ name, options });
+    return options.body.action === 'assign_trial'
+      ? { data: { subscription_id: id, status: 'trialing' }, error: null }
+      : { data: { cancel_at_period_end: true, effective_at: '2027-01-01T00:00:00Z' }, error: null };
+  } } };
+  const trial = await assignRestaurantTrial(client, id, id, 7);
+  const cancellation = await scheduleSubscriptionCancellation(client, id);
+  assert.equal(trial.subscription_id, id);
+  assert.equal(cancellation.cancel_at_period_end, true);
+  assert.equal(calls.length, 2);
 });
