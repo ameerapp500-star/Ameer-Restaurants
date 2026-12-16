@@ -120,6 +120,9 @@ begin
     raise exception 'يجب تقديم طلب إثبات نشاط مطعم والحصول على موافقة الإدارة أولاً';
   end if;
   if p_name is null or length(trim(p_name)) not between 2 and 100 then raise exception 'اسم المطعم غير صالح'; end if;
+  if lower(trim(p_name)) <> lower(trim(v_application.business_name)) then
+    raise exception 'اسم الموقع يجب أن يطابق اسم النشاط الذي تمت الموافقة عليه';
+  end if;
   if p_slug is null or length(p_slug) not between 3 and 60 or p_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' then raise exception 'رابط المطعم غير صالح'; end if;
   if p_slug in ('admin','api','auth','dashboard','login','signup','www','support','help') then raise exception 'رابط المطعم محجوز'; end if;
   if p_description is null or length(p_description) > 1000 then raise exception 'وصف المطعم طويل أكثر من اللازم'; end if;
