@@ -394,7 +394,7 @@ export async function createRestaurantStaffInvitation(client, restaurantId, emai
   requireUuid(restaurantId, 'معرّف المطعم');
   if (typeof email !== 'string') throw new Error('البريد الإلكتروني يجب أن يكون نصاً صحيحاً.');
   const cleanEmail = email.trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) throw new Error('أدخل بريداً إلكترونياً صحيحاً.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error('أدخل بريداً إلكترونياً صحيحاً.');
   if (!['manager', 'editor'].includes(role)) throw new Error('دور الدعوة غير صالح.');
   await currentUser(client);
   const rows = unwrap(await client.rpc('create_restaurant_staff_invitation', {
