@@ -3,7 +3,7 @@ import { diffOrderUpdates } from './order-notifications.js';
 import { currencyFractionDigits, toMinorUnits, fromMinorUnits, formatMenuPrice } from './money.js';
 import { uploadRestaurantAsset } from './storage-service.js';
 import { signUpWithEmail, signInWithEmail, requestPasswordReset, updatePassword, signOut, getCurrentUser } from './auth-service.js';
-import { RESTAURANT_TEMPLATES, createRestaurant, listMyRestaurants, updateRestaurant, listMenu, saveMenuCategory, deleteMenuCategory, saveMenuItem, setRestaurantPublished, listRestaurantOrders, updateRestaurantOrderStatus, getRestaurantDomain, registerRestaurantDomain, verifyRestaurantDomain, getMyRestaurantRole, listRestaurantStaff, updateRestaurantStaffRole, removeRestaurantStaff, createRestaurantStaffInvitation, listRestaurantStaffInvitations, revokeRestaurantStaffInvitation, acceptRestaurantStaffInvitation, deleteMenuItem } from './restaurant-service.js';
+import { RESTAURANT_TEMPLATES, createRestaurant, getMyRestaurantApplication, submitRestaurantApplication, listMyRestaurants, updateRestaurant, listMenu, saveMenuCategory, deleteMenuCategory, saveMenuItem, setRestaurantPublished, listRestaurantOrders, updateRestaurantOrderStatus, getRestaurantDomain, registerRestaurantDomain, verifyRestaurantDomain, getMyRestaurantRole, listRestaurantStaff, updateRestaurantStaffRole, removeRestaurantStaff, createRestaurantStaffInvitation, listRestaurantStaffInvitations, revokeRestaurantStaffInvitation, acceptRestaurantStaffInvitation, deleteMenuItem } from './restaurant-service.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = formatMenuPrice;
@@ -23,6 +23,7 @@ export async function mountDashboard(client, root) {
 
   let user = null;
   let restaurants = [];
+  let restaurantApplication = null;
   let activeRestaurant = null;
   let activeRole = null;
   let menu = { categories: [], items: [] };
@@ -96,7 +97,7 @@ export async function mountDashboard(client, root) {
             onboardingRequested=!pendingStaffInviteToken;
             await render();
           }else{
-            status('تم إرسال رابط تأكيد الحساب إلى بريدك. افتحه لإكمال إنشاء موقع مطعمك.');
+            status('تم إرسال رابط تأكيد الحساب إلى بريدك. بعد تأكيد الحساب تگدر تقدم طلب إثبات نشاط مطعمك.');
             submit.disabled=false;
             submit.textContent=originalLabel;
           }
@@ -139,12 +140,46 @@ export async function mountDashboard(client, root) {
     stopOrdersPolling();
     stopOrderAlerts();
     const cards=restaurants.map(r=>`<button class="dash-restaurant ${activeRestaurant?.id===r.id?'selected':''}" data-restaurant="${r.id}"><span><b>${esc(r.name)}</b><small>/r/${esc(r.slug)}</small></span><em>${r.status==='published'?'منشور':'مسودة'}</em></button>`).join('');
-    shell(`<section class="dash-heading"><div><div class="dash-kicker">RESTAURANT CONTROL CENTER</div><h1>مساحة مطاعمك</h1><p>أنشئ موقعك، جهّز قائمة الطعام، وتحكم بهويتك.</p></div><span class="dash-user">${esc(user.email)}</span></section><div class="dash-layout"><aside class="dash-sidebar"><h3>مطاعمي</h3>${cards||'<p class="dash-muted">ما عندك مطاعم مضافة بعد.</p>'}<button id="dashNew" class="dash-primary dash-full">+ إنشاء مطعم جديد</button></aside><section class="dash-work">${activeRestaurant?restaurantEditor():'<div class="dash-empty"><span class="dash-mark">A.</span><h2>ابدأ بموقع مطعمك</h2><p>أنشئ مطعمك الأول، ثم أضف الأقسام والوجبات والأسعار.</p><button id="dashCreateFirst" class="dash-primary">إنشاء مطعم</button></div>'}</section></div>`);
+    shell(`<section class="dash-heading"><div><div class="dash-kicker">RESTAURANT CONTROL CENTER</div><h1>مساحة مطاعمك</h1><p>أنشئ موقعك، جهّز قائمة الطعام، وتحكم بهويتك.</p></div><span class="dash-user">${esc(user.email)}</span></section><div class="dash-layout"><aside class="dash-sidebar"><h3>مطاعمي</h3>${cards||'<p class="dash-muted">ما عندك مطاعم مضافة بعد.</p>'}${restaurantApplication?.status==='approved'?'<button id="dashNew" class="dash-primary dash-full">+ إنشاء موقع المطعم</button>':''}</aside><section class="dash-work">${activeRestaurant?restaurantEditor():applicationView()}</section></div>`);
     root.querySelectorAll('[data-restaurant]').forEach(b=>b.addEventListener('click',()=>selectRestaurant(b.dataset.restaurant)));
     root.querySelector('#dashNew')?.addEventListener('click',createForm);
     root.querySelector('#dashCreateFirst')?.addEventListener('click',createForm);
+    root.querySelector('#dashCreateApproved')?.addEventListener('click',createForm);
+    bindApplicationForm();
     if(activeRestaurant) { bindEditor(); startOrderAlerts(); }
   };
+  function applicationView(){
+    if(restaurantApplication?.status==='pending') return `<section class="dash-application"><div class="dash-kicker">OWNER VERIFICATION</div><h2>طلبك قيد المراجعة</h2><p>استلمنا طلب إثبات نشاط مطعمك. فريق أمير للمطاعم يراجعه قبل فتح إنشاء الموقع. ما تحتاج تعيد إرسال الطلب.</p><dl><dt>المطعم</dt><dd>${esc(restaurantApplication.business_name)}</dd><dt>المدينة</dt><dd>${esc(restaurantApplication.city)}</dd><dt>تاريخ الإرسال</dt><dd>${new Date(restaurantApplication.created_at).toLocaleDateString('ar-IQ')}</dd></dl><span class="dash-application-status pending">قيد المراجعة</span></section>`;
+    if(restaurantApplication?.status==='approved') return `<section class="dash-application"><div class="dash-kicker">VERIFICATION APPROVED</div><h2>تمت الموافقة على طلبك</h2><p>أهلاً بك. تمت مراجعة بيانات نشاطك، وتكدر هسة تنشئ موقع مطعمك من الزر أدناه.</p><button id="dashCreateApproved" class="dash-primary">إنشاء موقع المطعم</button></section>`;
+    if(restaurantApplication?.status==='used') return `<section class="dash-application"><h2>تم استخدام الموافقة</h2><p>إذا ما ظهر موقعك بعد، حدّث الصفحة أو تواصل مع إدارة المنصة.</p></section>`;
+    return `<section class="dash-application"><div class="dash-kicker">RESTAURANT OWNER APPLICATION</div><h2>${restaurantApplication?.status==='rejected'?'تحديث طلب إثبات المطعم':'قبل إنشاء موقعك، نتحقق من نشاط المطعم'}</h2><p>منصة أمير للمطاعم مخصصة لأصحاب المطاعم ومديريها. قدّم معلومات نشاطك، وبعد مراجعة الإدارة والموافقة تگدر تنشئ موقعك. ما تحتاج تمتلك موقعاً إلكترونياً مسبقاً.</p>${restaurantApplication?.status==='rejected'?'<p class="dash-application-rejection">ملاحظة الإدارة: '+esc(restaurantApplication.review_note||'يرجى استكمال معلومات الإثبات.')+'</p>':''}<form id="dashApplicationForm" class="dash-form-grid dash-application-form">
+      <label>اسم المطعم<input name="business_name" required minlength="2" maxlength="100" value="${esc(restaurantApplication?.business_name||'')}" placeholder="مطعم مذاق البيت"></label>
+      <label>نوع النشاط<input name="business_type" required minlength="2" maxlength="80" placeholder="مطعم، مشويات، وجبات سريعة..."></label>
+      <label>المدينة<input name="city" required minlength="2" maxlength="100" placeholder="الديوانية"></label>
+      <label>عنوان المطعم<input name="address" required minlength="5" maxlength="250" placeholder="المنطقة والشارع وأقرب نقطة دالة"></label>
+      <label>رقم هاتف المطعم<input name="phone" type="tel" required minlength="5" maxlength="30" placeholder="+9647XXXXXXXXX"></label>
+      <label>رابط صفحة المطعم أو إثبات النشاط (اختياري)<input name="evidence_url" type="url" maxlength="2048" placeholder="https://..."><small>إذا ما عندك صفحة، اتركه فارغاً واشرح التفاصيل بالأسفل.</small></label>
+      <label class="dash-application-notes">تفاصيل تساعدنا نتحقق من نشاطك<input name="proof_notes" required minlength="10" maxlength="1000" placeholder="هل أنت المالك أو المدير؟ أوقات العمل، موقع المحل، أي تفاصيل مفيدة..."></label>
+      <button class="dash-primary" type="submit">إرسال طلب المراجعة</button>
+    </form><small>إرسال الطلب لا ينشئ موقعاً تلقائياً. إنشاء الموقع متاح فقط بعد موافقة الإدارة.</small></section>`;
+  }
+  function bindApplicationForm(){
+    const form=root.querySelector('#dashApplicationForm');
+    if(!form)return;
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const button=form.querySelector('button[type="submit"]');
+      if(button.disabled)return;
+      button.disabled=true;button.textContent='جارٍ إرسال طلبك…';
+      try{
+        const values=Object.fromEntries(new FormData(form));
+        await submitRestaurantApplication(client,values);
+        restaurantApplication=await getMyRestaurantApplication(client);
+        workspace();
+        status('تم إرسال طلبك بنجاح. إنشاء الموقع سيتاح بعد موافقة الإدارة.');
+      }catch(error){status(error.message);button.disabled=false;button.textContent='إرسال طلب المراجعة';}
+    });
+  }
   const restaurantEditor = () => { const canManage = ['owner','manager'].includes(activeRole); const isOwner = activeRole === 'owner'; return `<div class="dash-panel-head"><div><div class="dash-kicker">YOUR WEBSITE</div><h2>${esc(activeRestaurant.name)}</h2><a target="_blank" rel="noopener" href="/r/${encodeURIComponent(activeRestaurant.slug)}?preview=1">معاينة الموقع ↗</a><p class="dash-subscription-status">${subscriptionStatus ? `الاشتراك: ${subscriptionLabel(subscriptionStatus.subscription_status)} · ${subscriptionStatus.plan_name ? esc(subscriptionStatus.plan_name) : 'لا توجد خطة' }${subscriptionStatus.current_period_end ? ' · ينتهي '+new Date(subscriptionStatus.current_period_end).toLocaleDateString('ar-IQ') : ''}${subscriptionStatus.cancel_at_period_end ? ' · الإلغاء مجدول بنهاية الفترة' : ''}` : 'حالة الاشتراك: لا توجد بيانات اشتراك حالياً.'}</p> <section class="dash-notifications"><h3>تنبيهات الاشتراك</h3>${subscriptionNotifications.length ? subscriptionNotifications.map(n=>`<article class="dash-notification ${n.read_at?'is-read':''}"><div><strong>${esc(n.title)}</strong><p>${esc(n.message)}</p><small>موعد الانتهاء: ${new Date(n.period_end).toLocaleDateString('ar-IQ')}</small></div>${n.read_at?'':`<button type="button" data-notification-read="${n.id}">تمت القراءة</button>`}</article>`).join('') : '<p class="dash-muted">لا توجد تنبيهات حالياً.</p>'}</section><small class="dash-role-label">صلاحيتك: ${isOwner?'صاحب المطعم':activeRole==='manager'?'مدير':'محرر القائمة'}</small></div>${canManage ? `<button id="dashPublish" class="dash-primary">${activeRestaurant.status==='published'?'إلغاء النشر':'نشر الموقع'}</button>` : ''}</div><div class="dash-tabs">${canManage ? '<button class="active" data-tab="profile">هوية المطعم</button>' : ''}<button class="${canManage?'':'active'}" data-tab="menu">قائمة الطعام</button>${canManage ? `<button data-tab="orders">الطلبات${orders.filter(order=>order.status==='new').length ? `<span class="dash-order-alert-badge" data-order-alert-badge>${orders.filter(order=>order.status==='new').length}</span>` : ''}</button>` : ''}${isOwner ? '<button data-tab="staff">الموظفون</button><button data-tab="domain">الدومين الخاص</button>' : ''}</div><div id="dashEditorContent">${canManage?profileForm():menuView()}</div>`; };
   const staffView = () => `<section class="dash-staff"><h3>إدارة الموظفين</h3><p>يمكنك تغيير دور المدير والمحرر أو إزالة وصوله. رابط الدعوة صالح لمدة 7 أيام، ويُقبل فقط من الحساب الذي يطابق البريد المدعو.</p>
     <form id="staffInviteForm" class="dash-staff-invite"><label>بريد الموظف<input name="email" type="email" required maxlength="254" placeholder="employee@example.com"></label><label>الصلاحية<select name="role"><option value="editor">محرر القائمة</option><option value="manager">مدير</option></select></label><button type="submit" class="dash-primary">إنشاء رابط دعوة</button></form>
@@ -689,6 +724,7 @@ export async function mountDashboard(client, root) {
         activeRestaurant=await createRestaurant(client,d);
         restaurantCreated=true;
         activeRole='owner';
+        restaurantApplication=null;
         onboardingRequested=false;
         const cleanUrl=new URL(location.href);
         cleanUrl.searchParams.delete('onboarding');
@@ -751,7 +787,37 @@ export async function mountDashboard(client, root) {
       if (isCurrentSelection()) status(error.message);
     }
   }
-  async function render(){let renderNotice='';try{user=await getCurrentUser(client);if(!user){authView();return;}if(passwordRecoveryRequested){passwordRecoveryView();return;}await loadRestaurants();if(pendingStaffInviteToken){const accepted=await acceptRestaurantStaffInvitation(client,pendingStaffInviteToken);pendingStaffInviteToken=null;onboardingRequested=false;await loadRestaurants();activeRestaurant=restaurants.find(r=>r.id===accepted.restaurant_id)||null;renderNotice='تم قبول الدعوة وإضافة حسابك إلى المطعم.';}if(onboardingRequested&&!restaurants.length){workspace();createForm();return;}if(onboardingRequested&&restaurants.length){onboardingRequested=false;}if(activeRestaurant){activeRole=await getMyRestaurantRole(client,activeRestaurant.id);if(!['owner','manager','editor'].includes(activeRole))throw new Error('حسابك لا يملك عضوية فعّالة في هذا المطعم.');menu=await listMenu(client,activeRestaurant.id);await loadSubscriptionStatus();await loadSubscriptionNotifications();}workspace();if(renderNotice)status(renderNotice);}catch(e){shell('<section class="dash-empty"><h2>تعذر تحميل لوحة التحكم</h2><p>'+esc(e.message)+'</p><button id="dashRetry" class="dash-primary">إعادة المحاولة</button></section>');root.querySelector('#dashRetry')?.addEventListener('click',render);}}
+  async function render(){
+    let renderNotice='';
+    try{
+      user=await getCurrentUser(client);
+      if(!user){authView();return;}
+      if(passwordRecoveryRequested){passwordRecoveryView();return;}
+      await loadRestaurants();
+      if(pendingStaffInviteToken){
+        const accepted=await acceptRestaurantStaffInvitation(client,pendingStaffInviteToken);
+        pendingStaffInviteToken=null;onboardingRequested=false;
+        await loadRestaurants();
+        activeRestaurant=restaurants.find(r=>r.id===accepted.restaurant_id)||null;
+        renderNotice='تم قبول الدعوة وإضافة حسابك إلى المطعم.';
+      }
+      if(!restaurants.length) restaurantApplication=await getMyRestaurantApplication(client);
+      else restaurantApplication=null;
+      if(onboardingRequested&&restaurants.length) onboardingRequested=false;
+      if(activeRestaurant){
+        activeRole=await getMyRestaurantRole(client,activeRestaurant.id);
+        if(!['owner','manager','editor'].includes(activeRole))throw new Error('حسابك لا يملك عضوية فعّالة في هذا المطعم.');
+        menu=await listMenu(client,activeRestaurant.id);
+        await loadSubscriptionStatus();
+        await loadSubscriptionNotifications();
+      }
+      workspace();
+      if(renderNotice)status(renderNotice);
+    }catch(e){
+      shell('<section class="dash-empty"><h2>تعذر تحميل لوحة التحكم</h2><p>'+esc(e.message)+'</p><button id="dashRetry" class="dash-primary">إعادة المحاولة</button></section>');
+      root.querySelector('#dashRetry')?.addEventListener('click',render);
+    }
+  }
   client.auth.onAuthStateChange((event, session) => {
     if (event !== 'PASSWORD_RECOVERY') return;
     user = session?.user || null;
