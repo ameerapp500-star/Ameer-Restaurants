@@ -31,7 +31,7 @@ test('staff and domain tab responses are ignored after changing tab or restauran
 
 test('menu and order tab responses are generation-checked before updating the editor', () => {
   const start = source.indexOf("root.querySelectorAll('[data-tab]').forEach");
-  const end = source.indexOf('bindProfile();', start);
+  const end = source.indexOf("root.querySelector('#dashPublish')", start);
   const handler = source.slice(start, end);
   assert.match(handler, /const viewGeneration = \+\+editorViewGeneration/);
   assert.match(handler, /const isCurrent = \(\) => viewGeneration === editorViewGeneration/);
