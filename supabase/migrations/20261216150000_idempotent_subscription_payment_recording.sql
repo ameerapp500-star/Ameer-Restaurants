@@ -48,6 +48,9 @@ declare
   v_existing_restaurant_id uuid;
   v_existing_amount bigint;
   v_existing_currency text;
+  v_existing_payment_method text;
+  v_existing_reference text;
+  v_existing_notes text;
   v_existing_actor uuid;
 begin
   if not exists (select 1 from private.platform_admins a where a.user_id = p_actor_user_id) then
@@ -82,9 +85,11 @@ begin
   -- Serialize duplicate requests even when they target different subscriptions.
   perform pg_advisory_xact_lock(hashtextextended('subscription-payment:' || p_idempotency_key::text, 0));
 
-  select p.id, p.subscription_id, p.restaurant_id, p.amount_minor, p.currency, p.received_by
+  select p.id, p.subscription_id, p.restaurant_id, p.amount_minor, p.currency,
+         p.payment_method, p.reference, p.notes, p.received_by
     into v_existing_payment_id, v_existing_subscription_id, v_existing_restaurant_id,
-         v_existing_amount, v_existing_currency, v_existing_actor
+         v_existing_amount, v_existing_currency, v_existing_payment_method,
+         v_existing_reference, v_existing_notes, v_existing_actor
   from private.subscription_payments p
   where p.idempotency_key = p_idempotency_key;
 
@@ -93,6 +98,9 @@ begin
        or v_existing_restaurant_id <> v_restaurant_id
        or v_existing_amount <> p_amount_minor
        or v_existing_currency <> p_currency
+       or v_existing_payment_method <> p_payment_method
+       or v_existing_reference is distinct from nullif(trim(coalesce(p_reference,'')), '')
+       or v_existing_notes is distinct from nullif(trim(coalesce(p_notes,'')), '')
        or v_existing_actor <> p_actor_user_id then
       raise exception 'Payment idempotency key was already used for a different payment';
     end if;
@@ -142,6 +150,7 @@ begin
     jsonb_build_object('payment_id', v_payment_id, 'amount_minor', p_amount_minor,
       'currency', p_currency, 'payment_method', p_payment_method,
       'reference', nullif(trim(coalesce(p_reference,'')), ''),
+      'notes', nullif(trim(coalesce(p_notes,'')), ''),
       'period_start', v_start, 'period_end', v_new_end,
       'idempotency_key', p_idempotency_key)
   );

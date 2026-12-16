@@ -63,3 +63,10 @@ test('new payment records persist a unique idempotency key and disable the legac
   assert.match(idempotencyMigration, /revoke all on function public\.platform_record_subscription_payment\(uuid,bigint,text,text,text,text,uuid\)\s+from public, anon, authenticated, service_role/);
   assert.match(idempotencyMigration, /grant execute on function public\.platform_record_subscription_payment\(uuid,uuid,bigint,text,text,text,text,uuid\)\s+to service_role/);
 });
+
+test('replayed payment key rejects changed method, reference, or notes', () => {
+  assert.match(idempotentPaymentFunction, /v_existing_payment_method <> p_payment_method/);
+  assert.match(idempotentPaymentFunction, /v_existing_reference is distinct from nullif\(trim\(coalesce\(p_reference,''\)\), ''\)/);
+  assert.match(idempotentPaymentFunction, /v_existing_notes is distinct from nullif\(trim\(coalesce\(p_notes,''\)\), ''\)/);
+  assert.match(idempotentPaymentFunction, /'notes', nullif\(trim\(coalesce\(p_notes,''\)\), ''\)/);
+});
