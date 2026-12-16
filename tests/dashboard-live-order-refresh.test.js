@@ -45,3 +45,27 @@ test('dashboard mobile controls meet comfortable touch sizing and prevent small-
     assert.match(styles, /\.dash-primary,.dash-quiet,.dash-link\{min-height:44px\}/);
   });
 });
+
+
+test('background order polling shows a persistent error when the network is unavailable in the orders tab', () => {
+  const start = source.indexOf('function bindOrders');
+  const end = source.indexOf('function bindMenu', start);
+  const polling = source.slice(start, end);
+  assert.match(polling, /if \(!orderAlertsOffline\) status\('تعذر الاتصال لتحديث الطلبات تلقائياً[\s\S]*?\{ duration: 0 \}\)/);
+  assert.match(polling, /orderAlertsOffline = true/);
+});
+
+test('successful background polling clears the offline state and reports recovery even when there are no order changes', () => {
+  const start = source.indexOf('function bindOrders');
+  const end = source.indexOf('function bindMenu', start);
+  const polling = source.slice(start, end);
+  assert.match(polling, /const recoveredConnection = orderAlertsOffline;\s*orderAlertsOffline = false/);
+  assert.match(polling, /else if \(recoveredConnection\) \{\s*status\('عاد الاتصال بالإنترنت، وتحديث الطلبات يعمل الآن\.'/);
+});
+
+test('stale order polling failures cannot overwrite the active restaurant or a newer refresh status', () => {
+  const start = source.indexOf('function bindOrders');
+  const end = source.indexOf('function bindMenu', start);
+  const polling = source.slice(start, end);
+  assert.match(polling, /requestSequence === ordersRefreshSequence && activeRestaurant\?\.id === restaurantId && root\.querySelector\('#dashRefreshOrders'\)/);
+});
