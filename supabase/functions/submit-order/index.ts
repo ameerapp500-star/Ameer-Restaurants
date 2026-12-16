@@ -14,7 +14,7 @@ function corsHeaders(origin: string) {
 function isAllowedOrigin(origin: string | null): origin is string {
   if (!origin) return false;
   if (origin === allowedOrigin || origin === "https://ameer-restaurants.vercel.app") return true;
-  return /^https:\/\/ameer-restaurants-[a-z0-9-]+-ameer-restaurants\.vercel\.app$/.test(origin);
+  return /^https:\/\/(?:[a-f0-9]{8}\.)?ameer-restaurants\.pages\.dev$/.test(origin) ||\n    /^https:\/\/ameer-restaurants-[a-z0-9-]+-ameer-restaurants\.vercel\.app$/.test(origin);
 }
 
 function response(status: number, body: Record<string, unknown>, origin = allowedOrigin) {
