@@ -155,3 +155,10 @@
 .theme-preview-fresh i{background:#fff;border-color:#34d399}
 @media(max-width:760px){.dash-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.dash-template-picker{padding:12px}.dash-template-grid{gap:7px}.dash-template-option{padding:7px}.dash-template-preview{height:48px}}
+
+
+.dash-template-intro{margin:2px 0 12px;color:#625d52;font-size:12px;line-height:1.8}
+.dash-template-preview-link{display:flex;align-items:center;justify-content:center;min-height:42px;margin:4px 0 10px;padding:10px 14px;border:1px solid #556143;border-radius:10px;background:#556143;color:#fff;text-decoration:none;font-size:13px;font-weight:900}
+.dash-template-preview-link:hover{background:#3d4630}
+.dash-template-option:has(input:checked) b{color:#3d4630}
+.dash-template-option input:disabled{opacity:.55}
