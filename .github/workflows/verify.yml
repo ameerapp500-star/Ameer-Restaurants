@@ -24,6 +24,8 @@ jobs:
           cache: npm
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Audit locked dependencies for high and critical vulnerabilities
+        run: npm audit --audit-level=high
       - name: Run automated tests
         run: npm test
       - name: Build production bundle
