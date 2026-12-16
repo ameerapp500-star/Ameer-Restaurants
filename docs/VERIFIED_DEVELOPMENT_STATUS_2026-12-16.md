@@ -151,3 +151,15 @@ Keep all ongoing work on `storefront-olive-refresh`. Do not merge to `main`, dep
 - Development branch is 189 commits ahead of `main`, 0 behind. PR #1 remains open, Draft=true, merged=false.
 - Vercel check remains failure due `build-rate-limit`; no new deployment or browser verification is claimed.
 - Supabase, production data, Edge Functions, and `main` were not changed.
+
+
+## Staff and custom-domain release-contract batch — 2026-12-16
+
+- Added `tests/staff-permissions-contract.test.js`: owner-only invitations, manager/editor role limits, normalized email, hashed single-use tokens, seven-day expiry, confirmed-email matching, invitation row locking, owner-only membership changes, and protection of the original owner.
+- Added `tests/custom-domain-lifecycle-contract.test.js`: owner-only and plan-gated registration, unique normalized hostnames, token rotation on hostname change, service-role-only verification finalization, authenticated DNS TXT verification, and UI wording that distinguishes proof of ownership from actual hosting/TLS activation.
+- The code and UI already enforce those boundaries; this batch adds explicit regression coverage. It does not claim custom-domain hosting is implemented.
+- Latest code head at this verification: `bd2f1a1f5a524f6b3266f238c85d1f7b62f95364`.
+- CI push run [49811097395](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49811097395) and PR run [49811106670](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49811106670) passed: 235/235 tests, zero high/critical npm audit findings, production bundle built successfully.
+- The previous order-polling fix remains included: persistent offline status, automatic retry/recovery messaging, and stale-request protection.
+- No runtime schema, live Supabase data, Edge Function deployment, Vercel production deployment, or `main` changes were made.
+- Remaining external release gates: Vercel build quota/provider suitability; apply and verify pending migrations only with explicit approval; deploy and verify Edge Functions; separate-account role-isolation and real image/domain flows; implement frontend custom-hostname routing and TLS before advertising custom domains as live.
