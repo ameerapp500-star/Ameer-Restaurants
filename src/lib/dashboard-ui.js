@@ -437,9 +437,33 @@ export async function mountDashboard(client, root) {
     const metadata=user?.user_metadata||{};
     area.innerHTML=`<div class="dash-panel-head"><div><div class="dash-kicker">NEW RESTAURANT</div><h2>أنشئ موقع مطعمك</h2><p>أدخل البيانات الأساسية الآن، ويمكنك إضافة الشعار والصور وتخصيص الهوية من لوحة المطعم.</p></div></div><form id="dashCreateForm" class="dash-form-grid"><label>اسم المطعم<input name="name" required minlength="2" maxlength="100" placeholder="مطعم مذاق البيت"></label><label>الرابط الخاص بالإنجليزية<input name="slug" required pattern="[a-z0-9-]{3,60}" placeholder="your-restaurant"><small>سيكون رابط موقعك: /r/اسم-الرابط</small></label><label>وصف المطعم<textarea name="description" maxlength="1000" placeholder="نبذة قصيرة عن مطعمك"></textarea></label><label>رقم الهاتف<input name="phone" type="tel" inputmode="tel" value="${esc(metadata.phone||'')}" maxlength="30" placeholder="+9647XXXXXXXXX"></label><label>رقم واتساب<input name="whatsapp" type="tel" inputmode="tel" maxlength="30" placeholder="+9647XXXXXXXXX"></label><label>عنوان المطعم<input name="address" maxlength="250" placeholder="المدينة والمنطقة والشارع"></label><label>العملة<select name="currency"><option>IQD</option><option>USD</option><option>SAR</option><option>AED</option><option>KWD</option><option>EUR</option></select></label><button class="dash-primary" type="submit">إنشاء موقعي كمسودة</button><button class="dash-quiet" type="button" id="dashCancelCreate">إلغاء</button></form>`;
     root.querySelector('#dashCancelCreate').addEventListener('click',workspace);
-    root.querySelector('#dashCreateForm').addEventListener('submit',async e=>{e.preventDefault();const button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;try{const d=Object.fromEntries(new FormData(e.currentTarget));activeRestaurant=await createRestaurant(client,d);activeRole='owner';onboardingRequested=false;const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('onboarding');cleanUrl.searchParams.delete('signup');history.replaceState({},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);await loadRestaurants();await loadSubscriptionStatus();await loadSubscriptionNotifications();workspace();status('تم إنشاء موقعك كمسودة. أكمل الشعار والقائمة ثم عاين الموقع قبل النشر.');}catch(err){status(err.message);button.disabled=false;}});
-    root.querySelector('#dashCancelCreate').addEventListener('click',workspace);
-    root.querySelector('#dashCreateForm').addEventListener('submit',async e=>{e.preventDefault();try{const d=Object.fromEntries(new FormData(e.currentTarget));activeRestaurant=await createRestaurant(client,d);activeRole='owner';await loadRestaurants();await loadSubscriptionStatus();await loadSubscriptionNotifications();workspace();status('تم إنشاء المطعم كمسودة.');}catch(err){status(err.message);}});
+    root.querySelector('#dashCreateForm').addEventListener('submit',async e=>{
+      e.preventDefault();
+      const form=e.currentTarget;
+      const button=form.querySelector('button[type="submit"]');
+      if(button.disabled)return;
+      button.disabled=true;
+      button.textContent='جارٍ إنشاء موقعك…';
+      try{
+        const d=Object.fromEntries(new FormData(form));
+        activeRestaurant=await createRestaurant(client,d);
+        activeRole='owner';
+        onboardingRequested=false;
+        const cleanUrl=new URL(location.href);
+        cleanUrl.searchParams.delete('onboarding');
+        cleanUrl.searchParams.delete('signup');
+        history.replaceState({},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+        await loadRestaurants();
+        await loadSubscriptionStatus();
+        await loadSubscriptionNotifications();
+        workspace();
+        status('تم إنشاء موقعك كمسودة. أكمل الشعار والقائمة ثم عاين الموقع قبل النشر.');
+      }catch(err){
+        status(err.message);
+        button.disabled=false;
+        button.textContent='إنشاء موقعي كمسودة';
+      }
+    });
   }
   async function loadRestaurants(){restaurants=await listMyRestaurants(client);if(activeRestaurant){activeRestaurant=restaurants.find(r=>r.id===activeRestaurant.id)||null;if(!activeRestaurant)activeRole=null;}}
   async function loadSubscriptionStatus(){subscriptionStatus=null;if(!activeRestaurant)return;const {data,error}=await client.rpc('my_restaurant_subscription_status');if(error)throw error;subscriptionStatus=(data||[]).find(row=>row.restaurant_id===activeRestaurant.id)||null;}
