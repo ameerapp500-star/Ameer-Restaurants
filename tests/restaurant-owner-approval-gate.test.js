@@ -12,7 +12,7 @@ test('applications are owner-readable but cannot be inserted or modified directl
   assert.match(migration,/alter table public\.restaurant_applications enable row level security/i);
   assert.match(migration,/owners view their own restaurant applications[\s\S]*owner_user_id = \(select auth\.uid\(\)\)/i);
   assert.match(migration,/revoke all on public\.restaurant_applications from public, anon, authenticated/i);
-  assert.match(migration,/grant select on public\.restaurant_applications to authenticated/i);
+  assert.match(migration,/grant select on public\.restaurant_applications to authenticated, service_role/i);
 });
 test('direct restaurant inserts are revoked and the old policy is removed', () => {
   assert.match(migration,/drop policy if exists "owners create restaurants"/i);
