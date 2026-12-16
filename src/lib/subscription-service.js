@@ -108,5 +108,12 @@ export async function recordSubscriptionPayment(client, payment) {
   const { data, error } = await client.functions.invoke('platform-subscriptions', { method: 'POST', body: { action: 'record_payment', ...payment } });
   if (error) { let message = error.message || 'تعذر تسجيل الدفعة.'; try { const body = await error.context?.json?.(); if (body?.error) message = body.error; } catch {} throw new Error(message); }
   if (data?.error) throw new Error(data.error);
-  return data.payment;
+  const paymentResult = data?.payment;
+  if (!paymentResult || typeof paymentResult !== 'object' ||
+      !SUBSCRIPTION_UUID.test(paymentResult.payment_id || '') ||
+      paymentResult.subscription_id !== payment.subscription_id ||
+      paymentResult.status !== 'active') {
+    throw new Error('لم يتم تأكيد تسجيل الدفعة وتجديد الاشتراك.');
+  }
+  return paymentResult;
 }

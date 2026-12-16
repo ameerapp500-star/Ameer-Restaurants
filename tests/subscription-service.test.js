@@ -78,7 +78,7 @@ test('loads recorded payments alongside plans, subscriptions and events', async 
 
 test('sends a validated record_payment action to the platform subscription service', async () => {
   const calls = [];
-  const payment = { payment_id: 'payment-1', status: 'active' };
+  const payment = { payment_id: '123e4567-e89b-42d3-a456-426614174001', subscription_id: '123e4567-e89b-42d3-a456-426614174000', status: 'active' };
   const client = {
     functions: {
       invoke: async (name, options) => {
@@ -163,4 +163,41 @@ test('accepts server-confirmed trial assignment and scheduled cancellation', asy
   assert.equal(trial.subscription_id, id);
   assert.equal(cancellation.cancel_at_period_end, true);
   assert.equal(calls.length, 2);
+});
+
+
+test('requires a valid payment id, matching subscription and active renewal confirmation', async () => {
+  const id = '123e4567-e89b-42d3-a456-426614174000';
+  const invalidResponses = [
+    { payment: { payment_id: 'bad-id', subscription_id: id, status: 'active' } },
+    { payment: { payment_id: id, subscription_id: '123e4567-e89b-42d3-a456-426614174001', status: 'active' } },
+    { payment: { payment_id: id, subscription_id: id, status: 'past_due' } },
+    {},
+    { payment: null }
+  ];
+  for (const response of invalidResponses) {
+    const client = { functions: { invoke: async () => ({ data: response, error: null }) } };
+    await assert.rejects(
+      recordSubscriptionPayment(client, {
+        subscription_id: id, amount_minor: 20000, currency: 'IQD', payment_method: 'cash'
+      }),
+      /لم يتم تأكيد تسجيل الدفعة/
+    );
+  }
+});
+
+test('accepts a fully confirmed subscription payment renewal', async () => {
+  const id = '123e4567-e89b-42d3-a456-426614174000';
+  const payment = {
+    payment_id: '123e4567-e89b-42d3-a456-426614174001',
+    subscription_id: id,
+    restaurant_id: '123e4567-e89b-42d3-a456-426614174002',
+    status: 'active',
+    current_period_start: '2026-12-16T00:00:00Z',
+    current_period_end: '2027-01-16T00:00:00Z'
+  };
+  const client = { functions: { invoke: async () => ({ data: { payment }, error: null }) } };
+  assert.deepEqual(await recordSubscriptionPayment(client, {
+    subscription_id: id, amount_minor: 20000, currency: 'IQD', payment_method: 'cash'
+  }), payment);
 });
