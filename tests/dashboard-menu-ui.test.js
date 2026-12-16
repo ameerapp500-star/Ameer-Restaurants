@@ -65,3 +65,14 @@ test('suggested meal types are available in add, edit, and reassignment controls
   assert.match(source, /dash-category-delete-row/);
   assert.match(source, /categoryId\.startsWith\('__new_category__:'/);
 });
+
+
+test('category creation and renaming reject duplicate names using normalized Arabic text', async () => {
+  const source = await readFile(new URL('../src/lib/dashboard-ui.js', import.meta.url), 'utf8');
+  assert.match(source, /const categoryNameKey = name => String\(name \|\| ''\)\.normalize\('NFKC'\)/);
+  assert.match(source, /const findDuplicateCategory = \(categories, name, excludeId = ''\)/);
+  assert.match(source, /const duplicate=findDuplicateCategory\(menu\.categories,d\.name\)/);
+  assert.match(source, /const duplicate=findDuplicateCategory\(menu\.categories,values\.name,form\.dataset\.categoryForm\)/);
+  assert.match(source, /هذا القسم موجود مسبقاً باسم/);
+  assert.match(source, /لا يمكن تغيير الاسم؛ يوجد قسم آخر باسم/);
+});
