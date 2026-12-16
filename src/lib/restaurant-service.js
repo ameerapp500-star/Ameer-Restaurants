@@ -502,6 +502,27 @@ export async function listRestaurantOrders(client, restaurantId) {
   return unwrap(await client.from('orders').select('*, order_items(*)').eq('restaurant_id', restaurantId).order('created_at', { ascending: false }).limit(100));
 }
 
+export async function editRestaurantOrderItems(client, restaurantId, orderId, items) {
+  requireClient(client);
+  requireUuid(restaurantId, 'معرّف المطعم');
+  requireUuid(orderId, 'معرّف الطلب');
+  await currentUser(client);
+  if (!Array.isArray(items) || items.length < 1 || items.length > 50) {
+    throw new Error('يجب أن يحتوي الطلب على صنف واحد على الأقل.');
+  }
+  const { data, error } = await client.rpc('owner_edit_restaurant_order', {
+    p_restaurant_id: restaurantId,
+    p_order_id: orderId,
+    p_items: items
+  });
+  if (error) throw new Error(error.message || 'تعذر تعديل الطلب.');
+  if (!data?.order || data.order.id !== orderId || data.order.restaurant_id !== restaurantId ||
+      !Array.isArray(data.order_items)) {
+    throw new Error('لم يصل تأكيد صحيح لحفظ تعديل الطلب. حدّث القائمة للتحقق.');
+  }
+  return { ...data.order, order_items: data.order_items };
+}
+
 export async function updateRestaurantOrderStatus(client, restaurantId, orderId, status, previousStatus) {
   requireClient(client);
   requireUuid(restaurantId, 'معرّف المطعم');
