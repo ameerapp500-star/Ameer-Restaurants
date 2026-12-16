@@ -133,3 +133,10 @@ Keep all ongoing work on `storefront-olive-refresh`. Do not merge to `main`, dep
 - The Vercel status check for this head is still `failure` with the target indicating `build-rate-limit`; no working preview URL has been verified from this check.
 - Fresh read-only Supabase verification: project ACTIVE_HEALTHY; all six Edge Functions ACTIVE at image v5, subscriptions v6, submit-order v8, platform-admin v5, public-storefront v8, domains v5. Counts remain 1 restaurant, 9 orders, 1 subscription, 0 payment records, 0 staff invitations. `ameer-test` remains draft with template `fresh`. Live `private.subscription_payments.idempotency_key` is still absent; the corresponding migration remains unapplied.
 - No production SQL, migration, Edge Function deployment, Vercel production deployment, data mutation, PR merge, or change to `main` was performed.
+
+
+## Vercel preview clarification — 2026-12-16
+
+- Vercel's PR bot reported a READY preview deployment at [BVbUVgv8fNWvXVzjxc8mBxz8gRaw](https://vercel.com/ameer-restaurants/ameer-restaurants/BVbUVgv8fNWvXVzjxc8mBxz8gRaw) with preview URL [ameer-restaurants-git-storefront-olive-07fdf8-ameer-restaurants.vercel.app](https://ameer-restaurants-git-storefront-olive-07fdf8-ameer-restaurants.vercel.app). This was the last explicitly reported Ready deployment in the PR comments.
+- Commits after `067778e2db9ebb7f566e78b3539a119c80aaf045` through the current `0864588c3a9c3a22311a3630f9939d40c1509281` change only tests and documentation; compare confirms no application source or runtime file changed after that Ready preview.
+- Later Vercel checks for newer commits report the 24-hour Hobby/free deployment quota error (`api-deployments-free-per-day` / `build-rate-limit`). Therefore the Ready preview is a valid preview of the same application source, but it is not a fresh deployment of the newest docs/test-only commit. Browser/HTTP smoke testing of the preview is still outstanding; the web inspection service could not fetch the Vercel host.
