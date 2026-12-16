@@ -11,12 +11,31 @@ function passwordValue(value) {
   if (password.length < 8) throw new Error('كلمة المرور يجب ألا تقل عن 8 أحرف.');
   return password;
 }
+function signupMetadataValue(value, label, maximum) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string') throw new Error(`${label}: يجب إدخال نص صحيح.`);
+  const clean = value.trim();
+  if (clean.length < 2 || clean.length > maximum) throw new Error(`${label}: الطول غير صحيح.`);
+  return clean;
+}
+function signupPhoneValue(value) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string' || !/^[+0-9().\\s-]+$/.test(value.trim())) {
+    throw new Error('رقم الهاتف: استخدم الأرقام وعلامات الهاتف فقط.');
+  }
+  const clean = value.trim();
+  const digits = clean.replace(/\\D/g, '');
+  if (digits.length < 5 || digits.length > 20) throw new Error('رقم الهاتف: عدد الأرقام غير صحيح.');
+  return clean;
+}
 
 export async function signUpWithEmail(client, { email, password, redirectTo, fullName, phone } = {}) {
   requireAuthClient(client);
   const metadata = {};
-  if (typeof fullName === 'string' && fullName.trim()) metadata.full_name = fullName.trim().slice(0, 120);
-  if (typeof phone === 'string' && phone.trim()) metadata.phone = phone.trim().slice(0, 30);
+  const normalizedName = signupMetadataValue(fullName, 'الاسم الكامل', 120);
+  const normalizedPhone = signupPhoneValue(phone);
+  if (normalizedName) metadata.full_name = normalizedName;
+  if (normalizedPhone) metadata.phone = normalizedPhone;
   const options = { ...(redirectTo ? { emailRedirectTo: redirectTo } : {}), data: metadata };
   const { data, error } = await client.auth.signUp({ email: emailValue(email), password: passwordValue(password), options });
   if (error) throw new Error(error.message);

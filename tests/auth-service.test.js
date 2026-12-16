@@ -65,13 +65,19 @@ test('includes bounded owner name and phone metadata in signup', async () => {
   });
 });
 
-test('does not copy non-string signup metadata into the user profile', async () => {
+test('rejects malformed owner name and phone metadata before signup', async () => {
   const client = authClient();
-  await signUpWithEmail(client, {
+  await assert.rejects(signUpWithEmail(client, {
     email: 'owner@example.com',
     password: 'password123',
     fullName: { role: 'admin' },
-    phone: ['+9647800492739']
-  });
-  assert.deepEqual(client.calls[0][1].options.data, {});
+    phone: '+9647800492739'
+  }), /الاسم الكامل/);
+  await assert.rejects(signUpWithEmail(client, {
+    email: 'owner@example.com',
+    password: 'password123',
+    fullName: 'صاحب المطعم',
+    phone: 'call-me'
+  }), /رقم الهاتف/);
+  assert.equal(client.calls.length, 0);
 });
