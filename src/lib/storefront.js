@@ -81,7 +81,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       </div>
       <footer class="storefront-footer"><b>${safe(restaurant.name)}</b><span>تم إنشاء الموقع بواسطة Ameer Restaurants</span></footer>
       <div class="store-cart-bar"><span>سلتك: <b id="storeCartCount">0</b> وجبة · <strong id="storeCartTotal">${money(0,restaurant.currency)}</strong></span><button id="storeOpenCart" type="button" disabled>عرض السلة وإكمال الطلب</button></div>
-      <section class="store-cart-modal" id="storeCartModal" hidden><div class="store-cart-card"><button type="button" id="storeCloseCart" class="store-cart-close" aria-label="إغلاق">×</button><h2>سلة الطلب</h2><div id="storeCartLines"></div><div class="store-cart-total">المجموع: <strong id="storeModalTotal"></strong></div><form id="storeCheckout" autocomplete="off" data-form-type="other"><label>الاسم<input name="customer_name" autocomplete="new-password" readonly data-lpignore="true" required minlength="2" maxlength="100"></label><label>رقم الهاتف<input name="customer_phone" type="tel" autocomplete="new-password" readonly data-lpignore="true" required minlength="5" maxlength="30"></label><label>عنوان التوصيل<textarea name="delivery_address" autocomplete="off" readonly maxlength="500"></textarea></label><label>ملاحظات<textarea name="notes" autocomplete="off" readonly maxlength="1000"></textarea></label><button class="store-checkout-submit" type="submit">تأكيد الطلب وإرساله عبر واتساب</button><p class="store-payment-note">الدفع نقداً عند الاستلام — لا يوجد دفع إلكتروني.</p><p id="storeCheckoutResult" role="status"></p></form><small>يُعاد احتساب الأسعار والتوفر من قاعدة بيانات المطعم عند إرسال الطلب.</small></div></section>
+      <section class="store-cart-modal" id="storeCartModal" role="dialog" aria-modal="true" aria-labelledby="storeCartTitle" tabindex="-1" hidden><div class="store-cart-card"><button type="button" id="storeCloseCart" class="store-cart-close" aria-label="إغلاق">×</button><h2 id="storeCartTitle">سلة الطلب</h2><div id="storeCartLines"></div><div class="store-cart-total">المجموع: <strong id="storeModalTotal"></strong></div><form id="storeCheckout" autocomplete="off" data-form-type="other"><label>الاسم<input name="customer_name" autocomplete="new-password" readonly data-lpignore="true" required minlength="2" maxlength="100"></label><label>رقم الهاتف<input name="customer_phone" type="tel" autocomplete="new-password" readonly data-lpignore="true" required minlength="5" maxlength="30"></label><label>عنوان التوصيل<textarea name="delivery_address" autocomplete="off" readonly maxlength="500"></textarea></label><label>ملاحظات<textarea name="notes" autocomplete="off" readonly maxlength="1000"></textarea></label><button class="store-checkout-submit" type="submit">تأكيد الطلب وإرساله عبر واتساب</button><p class="store-payment-note">الدفع نقداً عند الاستلام — لا يوجد دفع إلكتروني.</p><p id="storeCheckoutResult" role="status"></p></form><small>يُعاد احتساب الأسعار والتوفر من قاعدة بيانات المطعم عند إرسال الطلب.</small></div></section>
     </main>`;
 
 
@@ -128,8 +128,27 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       if(minus){pendingOrderKey=null;const id=minus.dataset.cartMinus;const next=(cart.get(id)||0)-1;if(next<1)cart.delete(id);else cart.set(id,next);renderCart();persistCheckout();}
       if(remove){pendingOrderKey=null;cart.delete(remove.dataset.cartRemove);renderCart();persistCheckout();}
     });
-    root.querySelector('#storeOpenCart').addEventListener('click',()=>{cartModal.hidden=false;});
-    root.querySelector('#storeHeroCart').addEventListener('click',()=>{if(cart.size)cartModal.hidden=false;else root.querySelector('#menu-categories').scrollIntoView({behavior:'smooth'});});
+    let cartOpener = null;
+    function openCart(trigger) {
+      cartOpener = trigger;
+      cartModal.hidden = false;
+      root.querySelector('#storeCloseCart').focus();
+    }
+    function closeCart() {
+      cartModal.hidden = true;
+      cartOpener?.focus();
+    }
+    root.querySelector('#storeOpenCart').addEventListener('click',event=>openCart(event.currentTarget));
+    root.querySelector('#storeHeroCart').addEventListener('click',event=>{if(cart.size)openCart(event.currentTarget);else root.querySelector('#menu-categories').scrollIntoView({behavior:'smooth'});});
+    cartModal.addEventListener('keydown',event=>{
+      if(event.key==='Escape'){event.preventDefault();closeCart();return;}
+      if(event.key!=='Tab')return;
+      const focusable=[...cartModal.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),a[href]')].filter(element=>element.getClientRects().length);
+      if(!focusable.length){event.preventDefault();cartModal.focus();return;}
+      const first=focusable[0],last=focusable[focusable.length-1];
+      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+    });
     root.querySelector('#storeSearchToggle').addEventListener('click',()=>{
       const wrap=root.querySelector('#storeSearchWrap');
       wrap.hidden=!wrap.hidden;
@@ -146,8 +165,8 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       });
     }
     root.querySelector('#storeSearchInput').addEventListener('input',event=>filterStoreItems(event.target.value));
-    root.querySelector('#storeCloseCart').addEventListener('click',()=>{cartModal.hidden=true;});
-    cartModal.addEventListener('click',event=>{if(event.target===cartModal)cartModal.hidden=true;});
+    root.querySelector('#storeCloseCart').addEventListener('click',closeCart);
+    cartModal.addEventListener('click',event=>{if(event.target===cartModal)closeCart();});
     const checkoutForm = root.querySelector('#storeCheckout');
     // Ignore legacy saved customer details from older versions and clear browser-restored form values.
     checkoutForm.reset();

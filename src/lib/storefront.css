@@ -389,3 +389,8 @@
 .restaurant-site.theme-olive-menu[data-template] .store-cart-card textarea{background:var(--theme-bg);color:var(--theme-text);border-color:var(--theme-border)}
 .restaurant-site.theme-olive-menu[data-template="luxury"] .store-hero{background:#090909}
 .restaurant-site.theme-olive-menu[data-template="luxury"] .store-item{box-shadow:0 5px 20px #0005}
+
+
+/* Visible keyboard focus across the customer storefront and checkout dialog. */
+.restaurant-site :is(a,button,input,textarea,select):focus-visible{outline:2px solid var(--restaurant-accent,var(--theme-accent,#c89b52));outline-offset:3px}
+.restaurant-site .store-cart-modal[role="dialog"]{overscroll-behavior:contain}
