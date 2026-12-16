@@ -12,9 +12,12 @@ function passwordValue(value) {
   return password;
 }
 
-export async function signUpWithEmail(client, { email, password, redirectTo } = {}) {
+export async function signUpWithEmail(client, { email, password, redirectTo, fullName, phone } = {}) {
   requireAuthClient(client);
-  const options = redirectTo ? { emailRedirectTo: redirectTo } : undefined;
+  const metadata = {};
+  if (typeof fullName === 'string' && fullName.trim()) metadata.full_name = fullName.trim().slice(0, 120);
+  if (typeof phone === 'string' && phone.trim()) metadata.phone = phone.trim().slice(0, 30);
+  const options = { ...(redirectTo ? { emailRedirectTo: redirectTo } : {}), data: metadata };
   const { data, error } = await client.auth.signUp({ email: emailValue(email), password: passwordValue(password), options });
   if (error) throw new Error(error.message);
   return data;
