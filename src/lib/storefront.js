@@ -56,7 +56,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       return `<a class="store-category-card" href="#category-${safe(category.id)}">${image ? `<img loading="lazy" decoding="async" src="${safe(image)}" alt="">` : '<span class="store-category-placeholder" aria-hidden="true">✦</span>'}<span class="store-category-shade"></span><span class="store-category-frame"></span><strong>${safe(category.name)}</strong></a>`;
     }).join('');
     const categorySections = visibleCategories.map(category => {
-      return `<section class="store-category" id="category-${safe(category.id)}"><div class="store-section-heading"><div><h2>${safe(category.name)}</h2>${category.description ? `<p>${safe(category.description)}</p>` : ''}</div><a href="#menu-top">للأعلى ↑</a></div><div class="store-items">${category.menuItems.map(item => `<article class="store-item" data-store-search="${safe((item.name+' '+(item.description||'')+' '+category.name).toLowerCase())}">${item.image_url ? `<img loading="lazy" decoding="async" width="108" height="108" src="${safe(item.image_url)}" alt="${safe(item.name)}">` : '<div class="store-item-image-placeholder" aria-hidden="true">✦</div>'}<div class="store-item-info"><h3>${safe(item.name)}</h3>${item.description ? `<p>${safe(item.description)}</p>` : ''}<div class="store-item-action"><strong>${money(item.price_minor, item.currency)}</strong>${item.status === 'sold_out' ? '<small>نفدت الكمية</small>' : `<button class="store-add" type="button" data-add-item="${safe(item.id)}">أضف للسلة <span aria-hidden="true">+</span></button>`}</div></div></article>`).join('')}</div></section>`;
+      return `<section class="store-category" id="category-${safe(category.id)}"><div class="store-section-heading"><div><h2>${safe(category.name)}</h2>${category.description ? `<p>${safe(category.description)}</p>` : ''}</div><a href="#menu-top">للأعلى ↑</a></div><div class="store-items">${category.menuItems.map(item => `<article class="store-item" data-item-status="${safe(item.status || 'available')}" data-store-search="${safe((item.name+' '+(item.description||'')+' '+category.name).toLowerCase())}">${item.image_url ? `<img loading="lazy" decoding="async" width="108" height="108" src="${safe(item.image_url)}" alt="${safe(item.name)}">` : '<div class="store-item-image-placeholder" aria-hidden="true">✦</div>'}<div class="store-item-info"><h3>${safe(item.name)}</h3>${item.description ? `<p>${safe(item.description)}</p>` : ''}<div class="store-item-action"><strong>${money(item.price_minor, item.currency)}</strong>${item.status === 'sold_out' ? '<small>نفدت الكمية</small>' : `<button class="store-add" type="button" data-add-item="${safe(item.id)}">أضف للسلة <span aria-hidden="true">+</span></button>`}</div></div></article>`).join('')}</div></section>`;
     }).join('');
     const coverStyle = restaurant.cover_url ? '' : 'store-hero-no-cover';
     const phoneLink = restaurant.phone ? `<a href="tel:${safe(restaurant.phone)}"><span aria-hidden="true">☎</span> اتصال</a>` : '';
@@ -148,28 +148,47 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     function normalizeMenuSearch(value){
       return String(value||'').toLocaleLowerCase().normalize('NFD')
         .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
-        .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').trim();
+        .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ة/g,'ه')
+        .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    }
+    function editDistance(a,b){
+      if(a===b)return 0;
+      if(Math.abs(a.length-b.length)>2)return 3;
+      let prev=Array.from({length:b.length+1},(_,i)=>i);
+      for(let i=1;i<=a.length;i++){
+        const row=[i]; let min=i;
+        for(let j=1;j<=b.length;j++){
+          row[j]=Math.min(row[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+          min=Math.min(min,row[j]);
+        }
+        if(min>2)return 3;
+        prev=row;
+      }
+      return prev[b.length];
+    }
+    function searchWordMatches(word,text){
+      const tokens=text.split(/\s+/).filter(Boolean);
+      if(tokens.some(token=>token.includes(word)||word.includes(token)))return true;
+      if(word.length<4)return false;
+      return tokens.some(token=>editDistance(word,token)<=Math.min(2,Math.floor(word.length/4)));
     }
     function filterStoreItems(value){
       const raw=String(value||'').trim();
       const words=normalizeMenuSearch(raw).split(/\s+/).filter(Boolean);
-      let matches=0;
+      let matches=0,available=0,soldOut=0,comingSoon=0;
       root.querySelectorAll('.store-item[data-store-search]').forEach(card=>{
         const haystack=normalizeMenuSearch(card.dataset.storeSearch);
-        const matched=!words.length||words.every(word=>haystack.includes(word));
+        const matched=!words.length||words.every(word=>searchWordMatches(word,haystack));
         card.hidden=!matched;
-        if(matched)matches++;
+        if(matched){matches++;const state=card.dataset.itemStatus||'available';if(state==='sold_out')soldOut++;else if(state==='coming_soon')comingSoon++;else available++;}
       });
-      root.querySelectorAll('.store-category').forEach(section=>{
-        section.hidden=!!words.length&&!section.querySelector('.store-item:not([hidden])');
-      });
-      root.querySelectorAll('.store-category-card').forEach(card=>{
-        const target=root.querySelector(card.getAttribute('href'));
-        card.hidden=!!words.length&&(!target||target.hidden);
-      });
+      root.querySelectorAll('.store-category').forEach(section=>{section.hidden=!!words.length&&!section.querySelector('.store-item:not([hidden])');});
+      root.querySelectorAll('.store-category-card').forEach(card=>{const target=root.querySelector(card.getAttribute('href'));card.hidden=!!words.length&&(!target||target.hidden);});
       const status=root.querySelector('#storeSearchStatus');
       if(status){
-        status.textContent=!raw?'اكتب اسم الوجبة أو القسم حتى تظهر النتائج.':matches?'وجدنا '+matches+' صنفاً يطابق بحثك.':'ما لقينا وجبة بهذا الاسم. جرّب كلمة ثانية.';
+        if(!raw)status.textContent='اكتب اسم الوجبة أو القسم حتى تظهر النتائج.';
+        else if(!matches)status.textContent='هذا العنصر غير موجود في قائمة الطعام. جرّب اسماً آخر.';
+        else {const parts=['وجدنا '+matches+' نتيجة'];if(available)parts.push(available+' متوفر');if(soldOut)parts.push(soldOut+' نافد حالياً');if(comingSoon)parts.push(comingSoon+' يتوفر قريباً');status.textContent=parts.join(' · ');}
       }
     }
     root.querySelector('#storeSearchInput').addEventListener('input',event=>filterStoreItems(event.target.value));
