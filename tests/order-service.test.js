@@ -238,3 +238,27 @@ test('accepts a UUID-confirmed server order identifier', async () => {
   });
   assert.equal(result.order_id, uuid);
 });
+
+
+test('forwards authenticated owner preview mode only when explicitly enabled', async () => {
+  const client = mockClient();
+  await submitGuestOrder(client, {
+    restaurantSlug: 'my-restaurant',
+    customerName: 'Customer',
+    customerPhone: '07700000000',
+    idempotencyKey: uuid,
+    items: [{ menu_item_id: uuid, quantity: 1 }],
+    preview: true
+  });
+  assert.equal(client.calls[0].options.body.preview, true);
+
+  const publicClient = mockClient();
+  await submitGuestOrder(publicClient, {
+    restaurantSlug: 'my-restaurant',
+    customerName: 'Customer',
+    customerPhone: '07700000000',
+    idempotencyKey: uuid,
+    items: [{ menu_item_id: uuid, quantity: 1 }]
+  });
+  assert.equal('preview' in publicClient.calls[0].options.body, false);
+});
