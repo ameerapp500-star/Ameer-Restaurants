@@ -30,7 +30,7 @@ test('rejects invalid statuses before making a database request', async () => {
     from() { writes++; throw new Error('unexpected database write'); }
   };
   await assert.rejects(
-    updateRestaurantOrderStatus(client, 'restaurant-1', 'order-1', 'unknown', 'new'),
+    updateRestaurantOrderStatus(client, '123e4567-e89b-42d3-a456-426614174010', '123e4567-e89b-42d3-a456-426614174011', 'unknown', 'new'),
     /انتقال حالة الطلب/
   );
   assert.equal(writes, 0);
@@ -45,13 +45,13 @@ test('allows correcting completed orders back to ready and then cancelled', asyn
         update(payload) { calls.push({ table, payload, filters: [] }); return chain; },
         eq(key, value) { calls.at(-1).filters.push([key, value]); return chain; },
         select() { return chain; },
-        async maybeSingle() { return { data: { id: 'order-1', status: calls.at(-1).payload.status }, error: null }; }
+        async maybeSingle() { return { data: { id: '123e4567-e89b-42d3-a456-426614174011', status: calls.at(-1).payload.status }, error: null }; }
       };
       return chain;
     }
   };
-  const ready = await updateRestaurantOrderStatus(client, 'restaurant-1', 'order-1', 'ready', 'completed');
-  const cancelled = await updateRestaurantOrderStatus(client, 'restaurant-1', 'order-1', 'cancelled', 'ready');
+  const ready = await updateRestaurantOrderStatus(client, '123e4567-e89b-42d3-a456-426614174010', '123e4567-e89b-42d3-a456-426614174011', 'ready', 'completed');
+  const cancelled = await updateRestaurantOrderStatus(client, '123e4567-e89b-42d3-a456-426614174010', '123e4567-e89b-42d3-a456-426614174011', 'cancelled', 'ready');
   assert.equal(ready.status, 'ready');
   assert.equal(cancelled.status, 'cancelled');
   assert.deepEqual(calls.map(call => call.filters.at(-1)), [['status', 'completed'], ['status', 'ready']]);
@@ -66,19 +66,19 @@ test('updates only the restaurant order still in the expected previous state', a
         update(payload) { calls.push({ table, payload, filters: [] }); return chain; },
         eq(key, value) { calls.at(-1).filters.push([key, value]); return chain; },
         select() { return chain; },
-        async maybeSingle() { return { data: { id: 'order-1', status: 'confirmed' }, error: null }; }
+        async maybeSingle() { return { data: { id: '123e4567-e89b-42d3-a456-426614174011', status: 'confirmed' }, error: null }; }
       };
       return chain;
     }
   };
-  const result = await updateRestaurantOrderStatus(client, 'restaurant-1', 'order-1', 'confirmed', 'new');
+  const result = await updateRestaurantOrderStatus(client, '123e4567-e89b-42d3-a456-426614174010', '123e4567-e89b-42d3-a456-426614174011', 'confirmed', 'new');
   assert.equal(result.status, 'confirmed');
   assert.deepEqual(calls[0], {
     table: 'orders',
     payload: { status: 'confirmed' },
     filters: [
-      ['restaurant_id', 'restaurant-1'],
-      ['id', 'order-1'],
+      ['restaurant_id', '123e4567-e89b-42d3-a456-426614174010'],
+      ['id', '123e4567-e89b-42d3-a456-426614174011'],
       ['status', 'new']
     ]
   });
@@ -98,7 +98,7 @@ test('reports a concurrent status change clearly when the expected previous stat
     }
   };
   await assert.rejects(
-    updateRestaurantOrderStatus(client, 'restaurant-1', 'order-1', 'ready', 'preparing'),
+    updateRestaurantOrderStatus(client, '123e4567-e89b-42d3-a456-426614174010', '123e4567-e89b-42d3-a456-426614174011', 'ready', 'preparing'),
     /حالة الطلب تغيّرت من مستخدم آخر/
   );
 });
@@ -106,9 +106,9 @@ test('reports a concurrent status change clearly when the expected previous stat
 
 test('rejects a database confirmation for a different order or status', async () => {
   for (const data of [
-    { id: 'different-order', status: 'ready' },
-    { id: 'order-1', status: 'completed' },
-    { id: 'order-1', status: 'ready', restaurant_id: 'different-restaurant' }
+    { id: '123e4567-e89b-42d3-a456-426614174012', status: 'ready' },
+    { id: '123e4567-e89b-42d3-a456-426614174011', status: 'completed' },
+    { id: '123e4567-e89b-42d3-a456-426614174011', status: 'ready', restaurant_id: '123e4567-e89b-42d3-a456-426614174013' }
   ]) {
     const client = {
       auth: { getUser: async () => ({ data: { user: { id: 'manager-1' } }, error: null }) },
@@ -123,7 +123,7 @@ test('rejects a database confirmation for a different order or status', async ()
       }
     };
     await assert.rejects(
-      updateRestaurantOrderStatus(client, 'restaurant-1', 'order-1', 'ready', 'preparing'),
+      updateRestaurantOrderStatus(client, '123e4567-e89b-42d3-a456-426614174010', '123e4567-e89b-42d3-a456-426614174011', 'ready', 'preparing'),
       /تأكيد مطابق/
     );
   }
@@ -137,12 +137,12 @@ test('accepts only a matching order status confirmation from the selected tenant
         update() { return chain; },
         eq() { return chain; },
         select() { return chain; },
-        async maybeSingle() { return { data: { id: 'order-1', restaurant_id: 'restaurant-1', status: 'ready' }, error: null }; }
+        async maybeSingle() { return { data: { id: '123e4567-e89b-42d3-a456-426614174011', restaurant_id: '123e4567-e89b-42d3-a456-426614174010', status: 'ready' }, error: null }; }
       };
       return chain;
     }
   };
-  const result = await updateRestaurantOrderStatus(client, 'restaurant-1', 'order-1', 'ready', 'preparing');
-  assert.equal(result.id, 'order-1');
+  const result = await updateRestaurantOrderStatus(client, '123e4567-e89b-42d3-a456-426614174010', '123e4567-e89b-42d3-a456-426614174011', 'ready', 'preparing');
+  assert.equal(result.id, '123e4567-e89b-42d3-a456-426614174011');
   assert.equal(result.status, 'ready');
 });

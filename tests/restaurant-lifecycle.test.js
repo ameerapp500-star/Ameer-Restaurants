@@ -19,11 +19,11 @@ function createClient({ visibleCategories = [], availableItems = 0 } = {}) {
         async in(key, values) { query.filters.push([key, values]); return chain; },
         async single() {
           calls.push(query);
-          return { data: { id: 'restaurant-1', ...query.payload }, error: null };
+          return { data: { id: '123e4567-e89b-42d3-a456-426614174010', ...query.payload }, error: null };
         },
         async maybeSingle() {
           calls.push(query);
-          return { data: { id: 'restaurant-1', ...query.payload }, error: null };
+          return { data: { id: '123e4567-e89b-42d3-a456-426614174010', ...query.payload }, error: null };
         },
         then(resolve, reject) {
           calls.push(query);
@@ -62,33 +62,33 @@ test('invalid restaurant currency is rejected before creating any database recor
 
 test('publishing is blocked when no visible category exists', async () => {
   const client = createClient();
-  await assert.rejects(setRestaurantPublished(client, 'restaurant-1', true), /أضف قسماً ظاهراً/);
+  await assert.rejects(setRestaurantPublished(client, '123e4567-e89b-42d3-a456-426614174010', true), /أضف قسماً ظاهراً/);
   assert.equal(client.calls.some(call => call.table === 'restaurants' && call.operation === 'update'), false);
 });
 
 test('publishing is blocked when visible categories contain no available meals', async () => {
-  const client = createClient({ visibleCategories: [{ id: 'category-1' }], availableItems: 0 });
-  await assert.rejects(setRestaurantPublished(client, 'restaurant-1', true), /أضف وجبة متاحة/);
+  const client = createClient({ visibleCategories: [{ id: '123e4567-e89b-42d3-a456-426614174011' }], availableItems: 0 });
+  await assert.rejects(setRestaurantPublished(client, '123e4567-e89b-42d3-a456-426614174010', true), /أضف وجبة متاحة/);
   assert.equal(client.calls.some(call => call.table === 'restaurants' && call.operation === 'update'), false);
 });
 
 test('publishing requires an available meal inside a visible category before changing status', async () => {
-  const client = createClient({ visibleCategories: [{ id: 'category-1' }], availableItems: 1 });
-  const restaurant = await setRestaurantPublished(client, 'restaurant-1', true);
+  const client = createClient({ visibleCategories: [{ id: '123e4567-e89b-42d3-a456-426614174011' }], availableItems: 1 });
+  const restaurant = await setRestaurantPublished(client, '123e4567-e89b-42d3-a456-426614174010', true);
   const update = client.calls.find(call => call.table === 'restaurants' && call.operation === 'update');
   assert.equal(restaurant.status, 'published');
   assert.deepEqual(update.payload, { status: 'published' });
-  assert.deepEqual(update.filters, [['id', 'restaurant-1']]);
+  assert.deepEqual(update.filters, [['id', '123e4567-e89b-42d3-a456-426614174010']]);
 });
 
 test('unpublishing returns the restaurant to draft without requiring visible menu items', async () => {
   const client = createClient();
-  const restaurant = await setRestaurantPublished(client, 'restaurant-1', false);
+  const restaurant = await setRestaurantPublished(client, '123e4567-e89b-42d3-a456-426614174010', false);
   assert.equal(restaurant.status, 'draft');
   assert.deepEqual(client.calls, [{
     table: 'restaurants',
     operation: 'update',
     payload: { status: 'draft' },
-    filters: [['id', 'restaurant-1']]
+    filters: [['id', '123e4567-e89b-42d3-a456-426614174010']]
   }]);
 });

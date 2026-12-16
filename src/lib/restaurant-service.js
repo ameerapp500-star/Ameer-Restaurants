@@ -287,6 +287,7 @@ export async function saveMenuItem(client, restaurantId, item) {
   if (typeof item.price_minor !== 'number') throw new Error('السعر يجب أن يُرسل كرقم وليس كنص.');
   const price = item.price_minor;
   if (!Number.isSafeInteger(price) || price < 0) throw new Error('السعر يجب أن يكون رقماً صحيحاً غير سالب.');
+  const categoryId = requireUuid(item.category_id, 'معرّف القسم');
   const restaurant = unwrap(await client.from('restaurants').select('currency').eq('id', restaurantId).single());
   if (item.currency !== undefined && item.currency !== null && typeof item.currency !== 'string') {
     throw new Error('عملة الوجبة يجب أن تكون نصاً صحيحاً.');
@@ -297,7 +298,7 @@ export async function saveMenuItem(client, restaurantId, item) {
   if (item.sort_order !== undefined && (!Number.isSafeInteger(item.sort_order) || item.sort_order < 0)) throw new Error('ترتيب الوجبة غير صالح.');
   const payload = {
     restaurant_id: restaurantId,
-    category_id: requireUuid(item.category_id, 'معرّف القسم'),
+    category_id: categoryId,
     name: requireText(item.name, 'اسم الوجبة', 1, 100),
     description: optionalText(item.description, 'وصف الوجبة', 1000) || '',
     price_minor: price,
