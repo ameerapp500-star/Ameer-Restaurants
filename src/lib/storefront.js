@@ -147,12 +147,12 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     });
     function normalizeMenuSearch(value){
       return String(value||'').toLocaleLowerCase().normalize('NFD')
-        .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,'')
+        .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
         .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').trim();
     }
     function filterStoreItems(value){
       const raw=String(value||'').trim();
-      const words=normalizeMenuSearch(raw).split(/\\s+/).filter(Boolean);
+      const words=normalizeMenuSearch(raw).split(/\s+/).filter(Boolean);
       let matches=0;
       root.querySelectorAll('.store-item[data-store-search]').forEach(card=>{
         const haystack=normalizeMenuSearch(card.dataset.storeSearch);
