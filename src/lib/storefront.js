@@ -74,7 +74,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         <div class="store-hero-copy">${restaurant.logo_url ? `<img class="store-hero-logo" src="${safe(restaurant.logo_url)}" width="70" height="70" decoding="async" alt="">` : ''}<h1>${safe(restaurant.name)}</h1><p>${safe(restaurant.description || 'اكتشفوا أشهى أطباقنا واطلبوا بسهولة')}</p><a href="#menu-categories" class="store-hero-cta">اكتشف تجربة المنيو <span aria-hidden="true">↗</span></a></div>
       </header>
       <div class="store-quick-actions">${phoneLink}${whatsappLink}${addressLink || '<a href="#menu-categories">تصفح القائمة</a>'}</div>
-      <div class="store-search-wrap" id="storeSearchWrap" hidden><input id="storeSearchInput" type="search" placeholder="ابحث عن وجبة أو قسم..." autocomplete="off"></div>
+      <div class="store-search-wrap" id="storeSearchWrap" hidden><label class="store-search-label" for="storeSearchInput">ابحث في قائمة الطعام</label><input id="storeSearchInput" type="search" placeholder="مثلاً: برغر، دجاج، عصير..." autocomplete="off" enterkeyhint="search"><p class="store-search-status" id="storeSearchStatus" role="status" aria-live="polite">اكتب اسم الوجبة أو القسم حتى تظهر النتائج.</p></div>
       <div class="store-menu-content" id="menu">
         <section class="store-categories-block" id="menu-categories"><div class="store-main-heading"><div><h2>قائمة الطعام</h2><span></span></div><a href="#all-menu-items">تصفح الأصناف ↓</a></div><div class="store-category-grid">${categoryCards || '<p>قائمة الطعام قيد التجهيز.</p>'}</div></section>
         <div id="all-menu-items">${categorySections}</div>
@@ -145,16 +145,39 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       if(!wrap.hidden) root.querySelector('#storeSearchInput').focus();
       else { root.querySelector('#storeSearchInput').value=''; filterStoreItems(''); }
     });
+    function normalizeMenuSearch(value){
+      return String(value||'').toLocaleLowerCase().normalize('NFD')
+        .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,'')
+        .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').trim();
+    }
     function filterStoreItems(value){
-      const term=String(value||'').trim().toLocaleLowerCase();
-      root.querySelectorAll('.store-item[data-store-search]').forEach(card=>{card.hidden=!!term&&!card.dataset.storeSearch.includes(term);});
-      root.querySelectorAll('.store-category').forEach(section=>{section.hidden=!!term&&!section.querySelector('.store-item:not([hidden])');});
+      const raw=String(value||'').trim();
+      const words=normalizeMenuSearch(raw).split(/\\s+/).filter(Boolean);
+      let matches=0;
+      root.querySelectorAll('.store-item[data-store-search]').forEach(card=>{
+        const haystack=normalizeMenuSearch(card.dataset.storeSearch);
+        const matched=!words.length||words.every(word=>haystack.includes(word));
+        card.hidden=!matched;
+        if(matched)matches++;
+      });
+      root.querySelectorAll('.store-category').forEach(section=>{
+        section.hidden=!!words.length&&!section.querySelector('.store-item:not([hidden])');
+      });
       root.querySelectorAll('.store-category-card').forEach(card=>{
         const target=root.querySelector(card.getAttribute('href'));
-        card.hidden=!!term&&(!target||target.hidden);
+        card.hidden=!!words.length&&(!target||target.hidden);
       });
+      const status=root.querySelector('#storeSearchStatus');
+      if(status){
+        status.textContent=!raw?'اكتب اسم الوجبة أو القسم حتى تظهر النتائج.':matches?'وجدنا '+matches+' صنفاً يطابق بحثك.':'ما لقينا وجبة بهذا الاسم. جرّب كلمة ثانية.';
+      }
     }
     root.querySelector('#storeSearchInput').addEventListener('input',event=>filterStoreItems(event.target.value));
+    root.querySelector('#storeSearchInput').addEventListener('keydown',event=>{
+      if(event.key!=='Enter')return;
+      const first=root.querySelector('.store-item:not([hidden])');
+      if(first){event.preventDefault();first.scrollIntoView({behavior:'smooth',block:'center'});}
+    });
     root.querySelector('#storeCloseCart').addEventListener('click',closeCart);
     cartModal.addEventListener('click',event=>{if(event.target===cartModal)closeCart();});
     const checkoutForm = root.querySelector('#storeCheckout');
