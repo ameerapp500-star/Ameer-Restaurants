@@ -48,7 +48,7 @@ This checklist records the security boundaries that must be verified before a pr
 
 - Verify the live Supabase Auth Site URL and exact allowed redirect URLs for the production origin, `/dashboard`, and the invitation-confirmation redirect that preserves the `staff_invite` query parameter. Confirm that unapproved origins and redirect targets are rejected.
 - Verify the live email-confirmation and password-recovery templates, link expiry settings, SMTP sender/domain authentication, and delivery/return links using real test accounts. Repository source cannot prove these hosted Auth settings.
-- The current repository tree has no npm lockfile, while `package.json` uses caret dependency ranges for Vite and `@supabase/supabase-js`. Before release, pin reviewed dependency versions, generate and commit the appropriate lockfile, switch CI installation to `npm ci`, and review dependency advisories. Do not treat `npm install` without a committed lockfile as a reproducible release install.
+- `package-lock.json` is committed (lockfile v3), and CI installs from it with `npm ci`; CI also runs `npm audit --audit-level=high`. The latest verified run reported zero vulnerabilities. Dependency ranges in `package.json` remain caret ranges, but the committed lockfile makes CI installs reproducible. Refresh dependencies deliberately and commit the matching lockfile.
 - Record the deployed Supabase Auth, Postgres, and Edge Runtime versions and check applicable Supabase breaking changes/security notices before production activation.
 
 ## Release gate
@@ -87,8 +87,15 @@ Do not describe the platform as production-ready until the migration suite, auth
 - The connected project currently reports all six expected Edge Functions as ACTIVE. This confirms deployment status only; it does not replace request-level runtime tests.
 - Live policy inspection found RLS enabled on the exposed application tables inspected. Anonymous direct reads are limited to published visible menu categories, published non-hidden menu items, and active subscription plans. Restaurant, order, membership and storage access is scoped by the corresponding authenticated policies or trusted server functions.
 - The live database reports 13 warning-level findings for authenticated execution of SECURITY DEFINER RPCs. A direct privilege audit confirmed those functions have an empty search_path, no anon EXECUTE privilege, and authenticated EXECUTE only for user-facing membership, staff, category, subscription-summary and domain-owner operations. Their function bodies validate the caller's identity/restaurant role; service-only platform-admin, subscription mutation, domain-verification and order-submission RPCs remain unavailable to authenticated. Do not blindly revoke these grants: RLS policies call the membership helpers, and the dashboard uses the owner-checked RPCs. Keep this warning under review as the RPC surface evolves.
-- Leaked-password protection is still disabled in the hosted Supabase Auth configuration. Enable it manually in Authentication → Settings → Password Security before public launch, then verify sign-up and password-change flows with a compromised-password test. This hosted setting is not controlled by repository migrations.
+- Leaked-password protection is currently disabled in hosted Supabase Auth. Per the owner's budget decision, do not upgrade Supabase or enable paid Pro-only password-leak protection before launch. Add both to the post-launch paid-hardening checklist: activate Supabase Pro when project revenue/budget permits, enable leaked-password protection in Authentication → Settings → Password Security, then verify sign-up and password-change flows. This hosted setting is not controlled by repository migrations.
 - No warning-level performance or health findings were returned by the current Supabase issue checks. Low-traffic projects can still show informational unused-index notices; do not remove indexes solely on that basis before observing production query patterns.
 - The duplicate single-platform-admin unique-index migration is idempotent (IF NOT EXISTS); the live database already has the unique index. It does not require a production data change.
+
+
+## Post-launch paid hardening (deferred by owner budget decision)
+
+- Do not purchase Supabase Pro before launch.
+- After launch, when project revenue/budget permits, upgrade to Supabase Pro and enable leaked-password protection together.
+- Until then, keep all available free protections enabled and do not represent the deferred paid control as active.
 
 This snapshot records read-only inspection of the connected project; it does not certify production readiness or replace the release tests listed above.
