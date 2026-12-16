@@ -23,3 +23,11 @@ test('extracts a restaurant slug only from the /r/:slug route', () => {
   assert.equal(getRestaurantSlugFromPath('/dashboard'), null);
   assert.equal(getRestaurantSlugFromPath('/r/Bad%20Slug'), 'bad-slug');
 });
+
+test('rejects ambiguous, nested, or encoded-separator restaurant paths', () => {
+  assert.equal(getRestaurantSlugFromPath('/r/one/two'), null);
+  assert.equal(getRestaurantSlugFromPath('//r/my-food-place'), null);
+  assert.equal(getRestaurantSlugFromPath('/r/my%2Ffood'), null);
+  assert.equal(getRestaurantSlugFromPath('/r/my%5Cfood'), null);
+  assert.equal(getRestaurantSlugFromPath('/r/%E0%A4%A'), null);
+});

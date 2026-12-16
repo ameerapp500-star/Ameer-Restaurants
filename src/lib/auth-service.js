@@ -1,6 +1,17 @@
 function requireAuthClient(client) {
   if (!client?.auth) throw new Error('اتصال الحسابات غير مهيأ بعد.');
 }
+function redirectUrl(value, label) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string') throw new Error(`${label}: رابط العودة غير صالح.`);
+  let target;
+  try { target = new URL(value); } catch { throw new Error(`${label}: رابط العودة غير صالح.`); }
+  const currentOrigin = globalThis.location?.origin;
+  if (!currentOrigin || target.origin !== currentOrigin || !['https:', 'http:'].includes(target.protocol) || target.username || target.password) {
+    throw new Error(`${label}: يجب أن يكون رابط العودة داخل موقع المنصة فقط.`);
+  }
+  return target.href;
+}
 function emailValue(value) {
   const email = String(value || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('أدخل بريداً إلكترونياً صحيحاً.');
@@ -36,7 +47,8 @@ export async function signUpWithEmail(client, { email, password, redirectTo, ful
   const normalizedPhone = signupPhoneValue(phone);
   if (normalizedName) metadata.full_name = normalizedName;
   if (normalizedPhone) metadata.phone = normalizedPhone;
-  const options = { ...(redirectTo ? { emailRedirectTo: redirectTo } : {}), data: metadata };
+  const safeRedirect = redirectUrl(redirectTo, 'تأكيد الحساب');
+  const options = { ...(safeRedirect ? { emailRedirectTo: safeRedirect } : {}), data: metadata };
   const { data, error } = await client.auth.signUp({ email: emailValue(email), password: passwordValue(password), options });
   if (error) throw new Error(error.message);
   return data;
@@ -51,7 +63,8 @@ export async function signInWithEmail(client, { email, password } = {}) {
 
 export async function requestPasswordReset(client, { email, redirectTo } = {}) {
   requireAuthClient(client);
-  const options = redirectTo ? { redirectTo } : undefined;
+  const safeRedirect = redirectUrl(redirectTo, 'استعادة كلمة المرور');
+  const options = safeRedirect ? { redirectTo: safeRedirect } : undefined;
   const { data, error } = await client.auth.resetPasswordForEmail(emailValue(email), options);
   if (error) throw new Error(error.message);
   return data;
