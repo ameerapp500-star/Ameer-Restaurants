@@ -378,3 +378,42 @@ test('requires a boolean when publishing or unpublishing a restaurant', async ()
     assert.equal(client.calls.length, 0);
   }
 });
+
+
+test('deletes a menu item only within the selected restaurant after checking its asset pointer', async () => {
+  const { deleteMenuItem } = await import('../src/lib/restaurant-service.js');
+  const calls = [];
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } }, error: null }) },
+    from(table) {
+      const query = { table, filters: [] };
+      const chain = {
+        select(columns) { query.select = columns; return chain; },
+        eq(column, value) { query.filters.push([column, value]); return chain; },
+        async maybeSingle() {
+          calls.push({ ...query, operation: 'read' });
+          return { data: { image_path: null }, error: null };
+        },
+        delete() { query.operation = 'delete'; return chain; },
+        async single() {
+          calls.push({ ...query });
+          return { data: { id: 'item-1' }, error: null };
+        }
+      };
+      return chain;
+    },
+    storage: { from() { return { remove: async () => ({ error: null }) }; } }
+  };
+  const result = await deleteMenuItem(client, '123e4567-e89b-42d3-a456-426614174000',
+    '123e4567-e89b-42d3-a456-426614174001');
+  assert.equal(result.id, 'item-1');
+  assert.deepEqual(calls[0].filters, [
+    ['id', '123e4567-e89b-42d3-a456-426614174001'],
+    ['restaurant_id', '123e4567-e89b-42d3-a456-426614174000']
+  ]);
+  assert.equal(calls[1].operation, 'delete');
+  assert.deepEqual(calls[1].filters, [
+    ['restaurant_id', '123e4567-e89b-42d3-a456-426614174000'],
+    ['id', '123e4567-e89b-42d3-a456-426614174001']
+  ]);
+});
