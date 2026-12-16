@@ -176,8 +176,10 @@ export async function mountPlatformAdmin(client, root) {
         notes: raw.notes
       };
       try {
+        let paymentStorage = null;
+        try { paymentStorage = window.sessionStorage; } catch {}
         const idempotency = getPaymentIdempotencyKey({
-          storage: window.sessionStorage,
+          storage: paymentStorage,
           subscriptionId,
           payment,
           currentFingerprint: form.dataset.paymentIdempotencyFingerprint,
@@ -186,7 +188,7 @@ export async function mountPlatformAdmin(client, root) {
         form.dataset.paymentIdempotencyFingerprint = idempotency.fingerprint;
         form.dataset.paymentIdempotencyKey = idempotency.key;
         await recordSubscriptionPayment(client, { ...payment, idempotency_key: idempotency.key });
-        clearPaymentIdempotencyKey(window.sessionStorage, subscriptionId, idempotency.fingerprint);
+        clearPaymentIdempotencyKey(paymentStorage, subscriptionId, idempotency.fingerprint);
         delete form.dataset.paymentIdempotencyKey;
         delete form.dataset.paymentIdempotencyFingerprint;
         message('تم تسجيل الدفعة وتجديد الاشتراك بنجاح.');
