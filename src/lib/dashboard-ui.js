@@ -56,6 +56,8 @@ export async function mountDashboard(client, root) {
   let ordersRefreshSequence = 0;
   let orderSnapshotRestaurantId = null;
   let orderStatusSnapshot = new Map();
+  let restaurantSelectionGeneration = 0;
+  let editorViewGeneration = 0;
   const stopOrdersPolling = () => { if (ordersPollTimer !== null) window.clearInterval(ordersPollTimer); ordersPollTimer = null; ordersRefreshSequence += 1; };
   const status = (message, { duration = 4200 } = {}) => {
     const el = root.querySelector('#dashStatus');
@@ -150,11 +152,20 @@ export async function mountDashboard(client, root) {
     <h4>الموظفون الحاليون</h4>${staff.map(member=>`<article class="dash-staff-row" data-staff-row><div class="dash-staff-identity"><b>${esc(member.email || member.user_id)}</b><small>${member.role==='owner'?'صاحب المطعم':member.role==='manager'?'مدير':'محرر القائمة'} · انضم ${new Date(member.joined_at).toLocaleDateString('ar-IQ')}</small></div>${member.role==='owner'?'<span class="dash-role-label">المالك الأصلي</span>':`<select data-staff-role><option value="manager" ${member.role==='manager'?'selected':''}>مدير</option><option value="editor" ${member.role==='editor'?'selected':''}>محرر القائمة</option></select><button type="button" class="dash-quiet" data-staff-save="${esc(member.user_id)}">حفظ الدور</button><button type="button" class="dash-danger" data-staff-remove="${esc(member.user_id)}">إزالة</button>`}</article>`).join('')||'<p class="dash-muted">لا يوجد موظفون مسجلون لهذا المطعم.</p>'}
     <h4>روابط الدعوة غير المستخدمة</h4>${staffInvitations.map(inv=>`<article class="dash-staff-row"><div class="dash-staff-identity"><b>${esc(inv.invited_email)}</b><small>${inv.invited_role==='manager'?'مدير':'محرر القائمة'} · تنتهي ${new Date(inv.expires_at).toLocaleDateString('ar-IQ')} ${new Date(inv.expires_at)<=new Date()?'· منتهية':''}</small></div><button type="button" class="dash-danger" data-invite-revoke="${esc(inv.invitation_id)}">إلغاء الدعوة</button></article>`).join('')||'<p class="dash-muted">لا توجد دعوات معلقة.</p>'}
   </section>`;
-  async function openStaffTab() {
+  async function openStaffTab(viewGeneration, restaurantId) {
     const target = root.querySelector('#dashEditorContent');
+    if (!target) return;
     target.innerHTML = '<p class="dash-muted">جاري تحميل الموظفين…</p>';
-    try { [staff, staffInvitations] = await Promise.all([listRestaurantStaff(client, activeRestaurant.id), listRestaurantStaffInvitations(client, activeRestaurant.id)]); target.innerHTML = staffView(); bindStaffControls(); }
-    catch (error) { target.innerHTML = '<p class="dash-muted">تعذر تحميل الموظفين: ' + esc(error.message) + '</p>'; }
+    try {
+      const [nextStaff, nextInvitations] = await Promise.all([listRestaurantStaff(client, restaurantId), listRestaurantStaffInvitations(client, restaurantId)]);
+      if (viewGeneration !== editorViewGeneration || activeRestaurant?.id !== restaurantId || !root.querySelector('[data-tab="staff"].active')) return;
+      staff = nextStaff;
+      staffInvitations = nextInvitations;
+      target.innerHTML = staffView();
+      bindStaffControls();
+    } catch (error) {
+      if (viewGeneration === editorViewGeneration && activeRestaurant?.id === restaurantId && root.querySelector('[data-tab="staff"].active')) target.innerHTML = '<p class="dash-muted">تعذر تحميل الموظفين: ' + esc(error.message) + '</p>';
+    }
   }
   function bindStaffControls() {
     root.querySelector('#staffInviteForm')?.addEventListener('submit', async event => {
@@ -225,11 +236,19 @@ export async function mountDashboard(client, root) {
       <form id="dashDomainReplace"><label>تغيير الدومين<input name="hostname" required maxlength="253" placeholder="new.example.com"></label><button class="dash-primary" type="submit">تغيير الدومين وإعادة التحقق</button></form>
     </section>`;
   };
-  async function openDomainTab() {
+  async function openDomainTab(viewGeneration, restaurantId) {
     const target = root.querySelector('#dashEditorContent');
+    if (!target) return;
     target.innerHTML = '<p class="dash-muted">جاري تحميل بيانات الدومين…</p>';
-    try { restaurantDomain = await getRestaurantDomain(client, activeRestaurant.id); target.innerHTML = domainView(); bindDomainControls(); }
-    catch (error) { target.innerHTML = '<p class="dash-muted">تعذر تحميل الدومين: ' + esc(error.message) + '</p>'; }
+    try {
+      const nextDomain = await getRestaurantDomain(client, restaurantId);
+      if (viewGeneration !== editorViewGeneration || activeRestaurant?.id !== restaurantId || !root.querySelector('[data-tab="domain"].active')) return;
+      restaurantDomain = nextDomain;
+      target.innerHTML = domainView();
+      bindDomainControls();
+    } catch (error) {
+      if (viewGeneration === editorViewGeneration && activeRestaurant?.id === restaurantId && root.querySelector('[data-tab="domain"].active')) target.innerHTML = '<p class="dash-muted">تعذر تحميل الدومين: ' + esc(error.message) + '</p>';
+    }
   }
   function bindDomainControls() {
     root.querySelectorAll('#dashDomainForm, #dashDomainReplace').forEach(formNode => formNode.addEventListener('submit', async event => {
@@ -263,7 +282,47 @@ export async function mountDashboard(client, root) {
   const ordersView = () => `<div class="dash-orders"><div class="dash-panel-head"><div><h3>طلبات المطعم</h3><small>طلبات جديدة: ${orders.filter(order=>order.status==='new').length} · إجمالي المعروض: ${orders.length}</small></div><button type="button" class="dash-quiet" id="dashRefreshOrders">تحديث الطلبات ↻</button></div>${orders.map(order=>`<article class="dash-order"><div class="dash-order-head"><b>طلب #${esc(order.id.slice(0,8))}</b><strong>${money(order.total_minor,order.currency)}</strong><small>${new Date(order.created_at).toLocaleString('ar-IQ')}</small></div><p>${esc(order.customer_name)} · ${esc(order.customer_phone)}</p><p>${esc(order.delivery_address||'بدون عنوان توصيل')}</p><p class="dash-order-payment">الدفع: نقداً عند الاستلام · غير مستلم</p><div class="dash-order-items">${(order.order_items||[]).map(item=>`<span>${esc(item.item_name_snapshot)} × ${item.quantity}</span>`).join('')}</div><label>حالة الطلب<select data-order-status="${order.id}">${[['new','جديد'],['confirmed','تم التأكيد'],['preparing','قيد التحضير'],['ready','جاهز'],['completed','مكتمل'],['cancelled','ملغي']].map(([value,label])=>`<option value="${value}" ${order.status===value?'selected':''}>${label}</option>`).join('')}</select></label></article>`).join('')||'<p class="dash-muted">لا توجد طلبات بعد.</p>'}</div>`;
   function bindEditor(){
     root.querySelectorAll('[data-notification-read]').forEach(button=>button.addEventListener('click',async()=>{button.disabled=true;try{const {error}=await client.from('subscription_notifications').update({read_at:new Date().toISOString()}).eq('id',button.dataset.notificationRead).eq('restaurant_id',activeRestaurant.id);if(error)throw error;await loadSubscriptionNotifications();workspace();status('تم تحديث التنبيه كمقروء.');}catch(error){button.disabled=false;status('تعذر تحديث التنبيه: '+error.message);}}));
-    root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',async()=>{stopOrdersPolling();stopOrderAlerts();root.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.tab==='profile'){root.querySelector('#dashEditorContent').innerHTML=profileForm();bindProfile();}else if(b.dataset.tab==='staff'){await openStaffTab();}else if(b.dataset.tab==='domain'){await openDomainTab();}else if(b.dataset.tab==='menu'){try{menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();}catch(e){status(e.message);}}else{try{orders=await listRestaurantOrders(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=ordersView();bindOrders();}catch(e){status(e.message);}}if(b.dataset.tab!=='orders')startOrderAlerts();}));
+    root.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', async () => {
+      stopOrdersPolling();
+      stopOrderAlerts();
+      const viewGeneration = ++editorViewGeneration;
+      const restaurantId = activeRestaurant?.id;
+      root.querySelectorAll('[data-tab]').forEach(tab => tab.classList.toggle('active', tab === button));
+      const isCurrent = () => viewGeneration === editorViewGeneration &&
+        activeRestaurant?.id === restaurantId &&
+        root.querySelector('[data-tab="' + button.dataset.tab + '"].active');
+      if (button.dataset.tab === 'profile') {
+        root.querySelector('#dashEditorContent').innerHTML = profileForm();
+        bindProfile();
+      } else if (button.dataset.tab === 'staff') {
+        await openStaffTab(viewGeneration, restaurantId);
+      } else if (button.dataset.tab === 'domain') {
+        await openDomainTab(viewGeneration, restaurantId);
+      } else if (button.dataset.tab === 'menu') {
+        try {
+          const nextMenu = await listMenu(client, restaurantId);
+          if (!isCurrent()) return;
+          menu = nextMenu;
+          root.querySelector('#dashEditorContent').innerHTML = menuView();
+          bindMenu();
+        } catch (error) {
+          if (isCurrent()) status(error.message);
+        }
+      } else if (button.dataset.tab === 'orders') {
+        try {
+          const nextOrders = await listRestaurantOrders(client, restaurantId);
+          if (!isCurrent()) return;
+          orders = nextOrders;
+          orderSnapshotRestaurantId = restaurantId;
+          orderStatusSnapshot = new Map(orders.map(order => [order.id, order.status]));
+          root.querySelector('#dashEditorContent').innerHTML = ordersView();
+          bindOrders();
+        } catch (error) {
+          if (isCurrent()) status(error.message);
+        }
+      }
+      if (button.dataset.tab !== 'orders' && isCurrent()) startOrderAlerts();
+    }));
     bindProfile();
     root.querySelector('#dashPublish')?.addEventListener('click',async event=>{
       const button=event.currentTarget;
@@ -633,9 +692,45 @@ export async function mountDashboard(client, root) {
     });
   }
   async function loadRestaurants(){restaurants=await listMyRestaurants(client);if(activeRestaurant){activeRestaurant=restaurants.find(r=>r.id===activeRestaurant.id)||null;if(!activeRestaurant)activeRole=null;}}
-  async function loadSubscriptionStatus(){subscriptionStatus=null;if(!activeRestaurant)return;const {data,error}=await client.rpc('my_restaurant_subscription_status');if(error)throw error;subscriptionStatus=(data||[]).find(row=>row.restaurant_id===activeRestaurant.id)||null;}
-  async function loadSubscriptionNotifications(){subscriptionNotifications=[];if(!activeRestaurant)return;const {data,error}=await client.from('subscription_notifications').select('id,notification_type,title,message,period_end,read_at,created_at').eq('restaurant_id',activeRestaurant.id).order('created_at',{ascending:false}).limit(10);if(error)throw error;subscriptionNotifications=data||[];}
-  async function selectRestaurant(id){try{stopOrderAlerts();stopOrdersPolling();orders=[];orderSnapshotRestaurantId=null;orderStatusSnapshot=new Map();orderAlertsOffline=false;activeRestaurant=restaurants.find(r=>r.id===id)||null;activeRole=null;staffInviteLink='';if(activeRestaurant){activeRole=await getMyRestaurantRole(client,activeRestaurant.id);if(!['owner','manager','editor'].includes(activeRole))throw new Error('حسابك لا يملك عضوية فعّالة في هذا المطعم.');menu=await listMenu(client,activeRestaurant.id);await loadSubscriptionStatus();await loadSubscriptionNotifications();}workspace();}catch(error){status(error.message);}}
+  async function loadSubscriptionStatus(restaurantId = activeRestaurant?.id){if(!restaurantId)return;const {data,error}=await client.rpc('my_restaurant_subscription_status');if(error)throw error;if(activeRestaurant?.id===restaurantId)subscriptionStatus=(data||[]).find(row=>row.restaurant_id===restaurantId)||null;}
+  async function loadSubscriptionNotifications(restaurantId = activeRestaurant?.id){if(!restaurantId)return;const {data,error}=await client.from('subscription_notifications').select('id,notification_type,title,message,period_end,read_at,created_at').eq('restaurant_id',restaurantId).order('created_at',{ascending:false}).limit(10);if(error)throw error;if(activeRestaurant?.id===restaurantId)subscriptionNotifications=data||[];}
+  async function selectRestaurant(id) {
+    const selectionGeneration = ++restaurantSelectionGeneration;
+    ++editorViewGeneration;
+    stopOrderAlerts();
+    stopOrdersPolling();
+    orders = [];
+    orderSnapshotRestaurantId = null;
+    orderStatusSnapshot = new Map();
+    orderAlertsOffline = false;
+    activeRestaurant = restaurants.find(restaurant => restaurant.id === id) || null;
+    activeRole = null;
+    staffInviteLink = '';
+    subscriptionStatus = null;
+    subscriptionNotifications = [];
+    restaurantDomain = null;
+    const selectedRestaurant = activeRestaurant;
+    if (!selectedRestaurant) { workspace(); return; }
+    const isCurrentSelection = () => selectionGeneration === restaurantSelectionGeneration &&
+      activeRestaurant?.id === selectedRestaurant.id;
+    try {
+      const role = await getMyRestaurantRole(client, selectedRestaurant.id);
+      if (!isCurrentSelection()) return;
+      if (!['owner', 'manager', 'editor'].includes(role)) throw new Error('حسابك لا يملك عضوية فعّالة في هذا المطعم.');
+      activeRole = role;
+      const nextMenu = await listMenu(client, selectedRestaurant.id);
+      if (!isCurrentSelection()) return;
+      menu = nextMenu;
+      await Promise.all([
+        loadSubscriptionStatus(selectedRestaurant.id),
+        loadSubscriptionNotifications(selectedRestaurant.id)
+      ]);
+      if (!isCurrentSelection()) return;
+      workspace();
+    } catch (error) {
+      if (isCurrentSelection()) status(error.message);
+    }
+  }
   async function render(){let renderNotice='';try{user=await getCurrentUser(client);if(!user){authView();return;}if(passwordRecoveryRequested){passwordRecoveryView();return;}await loadRestaurants();if(pendingStaffInviteToken){const accepted=await acceptRestaurantStaffInvitation(client,pendingStaffInviteToken);pendingStaffInviteToken=null;onboardingRequested=false;await loadRestaurants();activeRestaurant=restaurants.find(r=>r.id===accepted.restaurant_id)||null;renderNotice='تم قبول الدعوة وإضافة حسابك إلى المطعم.';}if(onboardingRequested&&!restaurants.length){workspace();createForm();return;}if(onboardingRequested&&restaurants.length){onboardingRequested=false;}if(activeRestaurant){activeRole=await getMyRestaurantRole(client,activeRestaurant.id);if(!['owner','manager','editor'].includes(activeRole))throw new Error('حسابك لا يملك عضوية فعّالة في هذا المطعم.');menu=await listMenu(client,activeRestaurant.id);await loadSubscriptionStatus();await loadSubscriptionNotifications();}workspace();if(renderNotice)status(renderNotice);}catch(e){shell('<section class="dash-empty"><h2>تعذر تحميل لوحة التحكم</h2><p>'+esc(e.message)+'</p><button id="dashRetry" class="dash-primary">إعادة المحاولة</button></section>');root.querySelector('#dashRetry')?.addEventListener('click',render);}}
   client.auth.onAuthStateChange((event, session) => {
     if (event !== 'PASSWORD_RECOVERY') return;
