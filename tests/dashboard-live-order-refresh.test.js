@@ -69,3 +69,12 @@ test('stale order polling failures cannot overwrite the active restaurant or a n
   const polling = source.slice(start, end);
   assert.match(polling, /requestSequence === ordersRefreshSequence && activeRestaurant\?\.id === restaurantId && root\.querySelector\('#dashRefreshOrders'\)/);
 });
+
+
+test('owners and managers use one shared background poller instead of a second orders-tab interval', () => {
+  const start = source.indexOf('function bindOrders');
+  const end = source.indexOf('function bindMenu', start);
+  const polling = source.slice(start, end);
+  assert.match(polling, /if \(!\['owner','manager'\]\.includes\(activeRole\)\) \{\s*ordersPollTimer = window\.setInterval/);
+  assert.match(polling, /if \(!\['owner','manager'\]\.includes\(activeRole\) && ordersPollTimer === null/);
+});
