@@ -395,6 +395,7 @@ export async function mountDashboard(client, root) {
         const changes = diffOrderUpdates(orderStatusSnapshot, latest);
         orders = latest;
         orderStatusSnapshot = changes.snapshot;
+        renderOrderAlertBadge();
         if (changes.updates.length || manual) {
           root.querySelector('#dashEditorContent').innerHTML = ordersView();
           bindOrders();
@@ -442,6 +443,7 @@ export async function mountDashboard(client, root) {
         const latestOrders = await listRestaurantOrders(client, restaurantId);
         if (activeRestaurant?.id !== restaurantId || !root.querySelector('#dashRefreshOrders')) return;
         orders = latestOrders;
+        renderOrderAlertBadge();
         orderSnapshotRestaurantId = restaurantId;
         orderStatusSnapshot = new Map(orders.map(order => [order.id, order.status]));
         root.querySelector('#dashEditorContent').innerHTML = ordersView();
