@@ -74,11 +74,10 @@ Deno.serve(async (request: Request) => {
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   if (request.method === "GET") {
-    const { data, error } = await db.from("restaurant_applications")
-      .select("id,business_name,business_type,city,address,phone,evidence_url,proof_notes,created_at")
+    const applications = await db.from("restaurant_applications").select("id,business_name,business_type,city,address,phone,evidence_url,proof_notes,created_at")
       .eq("status", "pending").order("created_at", { ascending: true }).limit(100);
-    if (error) return reply(500, { error: "Could not load restaurant applications" }, headers);
-    return reply(200, { applications: data || [] }, headers);
+    if (applications.error) return reply(500, { error: "Could not load restaurant applications" }, headers);
+    return reply(200, { applications: applications.data || [] }, headers);
   }
 
   const declaredLength = Number(request.headers.get("content-length") || 0);
