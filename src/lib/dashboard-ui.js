@@ -402,6 +402,13 @@ export async function mountDashboard(client, root) {
     const count = orders.filter(order => order.status === 'new').length;
     tab.innerHTML = 'الطلبات' + (count ? '<span class="dash-order-alert-badge" data-order-alert-badge>' + count + '</span>' : '');
   }
+  function refreshVisibleOrdersIfNeeded() {
+    const tab = root.querySelector('[data-tab="orders"]');
+    const content = root.querySelector('#dashEditorContent');
+    if (!tab?.classList.contains('active') || !content) return;
+    content.innerHTML = ordersView();
+    bindOrders();
+  }
   async function refreshOrderAlerts(restaurantId) {
     if (orderAlertInFlight) {
       orderAlertPendingRestaurantId = restaurantId;
@@ -417,6 +424,7 @@ export async function mountDashboard(client, root) {
         orderStatusSnapshot = new Map(latest.map(order => [order.id, order.status]));
         orders = latest;
         renderOrderAlertBadge();
+        refreshVisibleOrdersIfNeeded();
         return;
       }
       const changes = diffOrderUpdates(orderStatusSnapshot, latest);
@@ -425,6 +433,7 @@ export async function mountDashboard(client, root) {
       orders = latest;
       orderStatusSnapshot = changes.snapshot;
       renderOrderAlertBadge();
+      if (changes.updates.length) refreshVisibleOrdersIfNeeded();
       if (changes.updates.length) {
         const newCount = changes.updates.filter(change => change.type === 'new').length;
         const statusCount = changes.updates.filter(change => change.type === 'status').length;
@@ -451,6 +460,7 @@ export async function mountDashboard(client, root) {
     stopOrderAlerts();
     if (!activeRestaurant || !['owner','manager'].includes(activeRole) || !root.querySelector('[data-tab="orders"]')) return;
     const restaurantId = activeRestaurant.id;
+    orderAlertsOffline = false;
     refreshOrderAlerts(restaurantId);
     orderAlertTimer = window.setInterval(() => refreshOrderAlerts(restaurantId), 15000);
   }
