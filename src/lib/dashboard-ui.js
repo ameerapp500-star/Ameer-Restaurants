@@ -24,6 +24,7 @@ export async function mountDashboard(client, root) {
   let user = null;
   let restaurants = [];
   let restaurantApplication = null;
+  let applicationWorkspaceOpen = false;
   let activeRestaurant = null;
   let activeRole = null;
   let menu = { categories: [], items: [] };
@@ -140,19 +141,21 @@ export async function mountDashboard(client, root) {
     stopOrdersPolling();
     stopOrderAlerts();
     const cards=restaurants.map(r=>`<button class="dash-restaurant ${activeRestaurant?.id===r.id?'selected':''}" data-restaurant="${r.id}"><span><b>${esc(r.name)}</b><small>/r/${esc(r.slug)}</small></span><em>${r.status==='published'?'منشور':'مسودة'}</em></button>`).join('');
-    shell(`<section class="dash-heading"><div><div class="dash-kicker">RESTAURANT CONTROL CENTER</div><h1>مساحة مطاعمك</h1><p>أنشئ موقعك، جهّز قائمة الطعام، وتحكم بهويتك.</p></div><span class="dash-user">${esc(user.email)}</span></section><div class="dash-layout"><aside class="dash-sidebar"><h3>مطاعمي</h3>${cards||'<p class="dash-muted">ما عندك مطاعم مضافة بعد.</p>'}${restaurantApplication?.status==='approved'?'<button id="dashNew" class="dash-primary dash-full">+ إنشاء موقع المطعم</button>':''}</aside><section class="dash-work">${activeRestaurant?restaurantEditor():applicationView()}</section></div>`);
+    shell(`<section class="dash-heading"><div><div class="dash-kicker">RESTAURANT CONTROL CENTER</div><h1>مساحة مطاعمك</h1><p>أنشئ موقعك، جهّز قائمة الطعام، وتحكم بهويتك.</p></div><span class="dash-user">${esc(user.email)}</span></section><div class="dash-layout"><aside class="dash-sidebar"><h3>مطاعمي</h3>${cards||'<p class="dash-muted">ما عندك مطاعم مضافة بعد.</p>'}${restaurantApplication?.status==='approved'?'<button id="dashNew" class="dash-primary dash-full">+ إنشاء موقع المطعم</button>':restaurants.length?'<button id="dashRequestNew" class="dash-quiet dash-full">طلب إنشاء مطعم آخر</button>':''}</aside><section class="dash-work">${applicationWorkspaceOpen||!activeRestaurant?applicationView():restaurantEditor()}</section></div>`);
     root.querySelectorAll('[data-restaurant]').forEach(b=>b.addEventListener('click',()=>selectRestaurant(b.dataset.restaurant)));
     root.querySelector('#dashNew')?.addEventListener('click',createForm);
     root.querySelector('#dashCreateFirst')?.addEventListener('click',createForm);
     root.querySelector('#dashCreateApproved')?.addEventListener('click',createForm);
+    root.querySelector('#dashRequestNew')?.addEventListener('click',()=>{applicationWorkspaceOpen=true;workspace();});
+    root.querySelector('#dashBackToRestaurants')?.addEventListener('click',()=>{applicationWorkspaceOpen=false;if(restaurants[0])selectRestaurant(restaurants[0].id);else workspace();});
     bindApplicationForm();
     if(activeRestaurant) { bindEditor(); startOrderAlerts(); }
   };
   function applicationView(){
-    if(restaurantApplication?.status==='pending') return `<section class="dash-application"><div class="dash-kicker">OWNER VERIFICATION</div><h2>طلبك قيد المراجعة</h2><p>استلمنا طلب إثبات نشاط مطعمك. فريق أمير للمطاعم يراجعه قبل فتح إنشاء الموقع. ما تحتاج تعيد إرسال الطلب.</p><dl><dt>المطعم</dt><dd>${esc(restaurantApplication.business_name)}</dd><dt>المدينة</dt><dd>${esc(restaurantApplication.city)}</dd><dt>تاريخ الإرسال</dt><dd>${new Date(restaurantApplication.created_at).toLocaleDateString('ar-IQ')}</dd></dl><span class="dash-application-status pending">قيد المراجعة</span></section>`;
-    if(restaurantApplication?.status==='approved') return `<section class="dash-application"><div class="dash-kicker">VERIFICATION APPROVED</div><h2>تمت الموافقة على طلبك</h2><p>أهلاً بك. تمت مراجعة بيانات نشاطك، وتكدر هسة تنشئ موقع مطعمك من الزر أدناه.</p><button id="dashCreateApproved" class="dash-primary">إنشاء موقع المطعم</button></section>`;
-    if(restaurantApplication?.status==='used') return `<section class="dash-application"><h2>تم استخدام الموافقة</h2><p>إذا ما ظهر موقعك بعد، حدّث الصفحة أو تواصل مع إدارة المنصة.</p></section>`;
-    return `<section class="dash-application"><div class="dash-kicker">RESTAURANT OWNER APPLICATION</div><h2>${restaurantApplication?.status==='rejected'?'تحديث طلب إثبات المطعم':'قبل إنشاء موقعك، نتحقق من نشاط المطعم'}</h2><p>منصة أمير للمطاعم مخصصة لأصحاب المطاعم ومديريها. قدّم معلومات نشاطك، وبعد مراجعة الإدارة والموافقة تگدر تنشئ موقعك. ما تحتاج تمتلك موقعاً إلكترونياً مسبقاً.</p>${restaurantApplication?.status==='rejected'?'<p class="dash-application-rejection">ملاحظة الإدارة: '+esc(restaurantApplication.review_note||'يرجى استكمال معلومات الإثبات.')+'</p>':''}<form id="dashApplicationForm" class="dash-form-grid dash-application-form">
+    const backButton=restaurants.length?'<button id="dashBackToRestaurants" type="button" class="dash-quiet">العودة إلى مطاعمي</button>':'';
+    if(restaurantApplication?.status==='pending') return `<section class="dash-application">${backButton}<section class="dash-application"><div class="dash-kicker">OWNER VERIFICATION</div><h2>طلبك قيد المراجعة</h2><p>استلمنا طلب إثبات نشاط مطعمك. فريق أمير للمطاعم يراجعه قبل فتح إنشاء الموقع. ما تحتاج تعيد إرسال الطلب.</p><dl><dt>المطعم</dt><dd>${esc(restaurantApplication.business_name)}</dd><dt>المدينة</dt><dd>${esc(restaurantApplication.city)}</dd><dt>تاريخ الإرسال</dt><dd>${new Date(restaurantApplication.created_at).toLocaleDateString('ar-IQ')}</dd></dl><span class="dash-application-status pending">قيد المراجعة</span></section>`;
+    if(restaurantApplication?.status==='approved') return `<section class="dash-application">${backButton}<div class="dash-kicker">VERIFICATION APPROVED</div><h2>تمت الموافقة على طلبك</h2><p>أهلاً بك. تمت مراجعة بيانات نشاطك، وتكدر هسة تنشئ موقع مطعمك من الزر أدناه.</p><button id="dashCreateApproved" class="dash-primary">إنشاء موقع المطعم</button></section>`;
+        return `<section class="dash-application">${backButton}<div class="dash-kicker">RESTAURANT OWNER APPLICATION</div><h2>${restaurantApplication?.status==='rejected'?'تحديث طلب إثبات المطعم':restaurantApplication?.status==='used'?'تقديم طلب لمطعم آخر':'قبل إنشاء موقعك، نتحقق من نشاط المطعم'}</h2><p>منصة أمير للمطاعم مخصصة لأصحاب المطاعم ومديريها. قدّم معلومات نشاطك، وبعد مراجعة الإدارة والموافقة تگدر تنشئ موقعك. ما تحتاج تمتلك موقعاً إلكترونياً مسبقاً.</p>${restaurantApplication?.status==='rejected'?'<p class="dash-application-rejection">ملاحظة الإدارة: '+esc(restaurantApplication.review_note||'يرجى استكمال معلومات الإثبات.')+'</p>':''}<form id="dashApplicationForm" class="dash-form-grid dash-application-form">
       <label>اسم المطعم<input name="business_name" required minlength="2" maxlength="100" value="${esc(restaurantApplication?.business_name||'')}" placeholder="مطعم مذاق البيت"></label>
       <label>نوع النشاط<input name="business_type" required minlength="2" maxlength="80" placeholder="مطعم، مشويات، وجبات سريعة..."></label>
       <label>المدينة<input name="city" required minlength="2" maxlength="100" placeholder="الديوانية"></label>
@@ -725,6 +728,7 @@ export async function mountDashboard(client, root) {
         restaurantCreated=true;
         activeRole='owner';
         restaurantApplication=null;
+        applicationWorkspaceOpen=false;
         onboardingRequested=false;
         const cleanUrl=new URL(location.href);
         cleanUrl.searchParams.delete('onboarding');
@@ -801,8 +805,7 @@ export async function mountDashboard(client, root) {
         activeRestaurant=restaurants.find(r=>r.id===accepted.restaurant_id)||null;
         renderNotice='تم قبول الدعوة وإضافة حسابك إلى المطعم.';
       }
-      if(!restaurants.length) restaurantApplication=await getMyRestaurantApplication(client);
-      else restaurantApplication=null;
+      restaurantApplication=await getMyRestaurantApplication(client);
       if(onboardingRequested&&restaurants.length) onboardingRequested=false;
       if(activeRestaurant){
         activeRole=await getMyRestaurantRole(client,activeRestaurant.id);
