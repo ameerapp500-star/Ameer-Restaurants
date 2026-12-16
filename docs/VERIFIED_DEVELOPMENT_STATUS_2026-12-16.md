@@ -163,3 +163,14 @@ Keep all ongoing work on `storefront-olive-refresh`. Do not merge to `main`, dep
 - The previous order-polling fix remains included: persistent offline status, automatic retry/recovery messaging, and stale-request protection.
 - No runtime schema, live Supabase data, Edge Function deployment, Vercel production deployment, or `main` changes were made.
 - Remaining external release gates: Vercel build quota/provider suitability; apply and verify pending migrations only with explicit approval; deploy and verify Edge Functions; separate-account role-isolation and real image/domain flows; implement frontend custom-hostname routing and TLS before advertising custom domains as live.
+
+
+## Hosting blocker mitigation — 2026-12-16
+
+- Prepared a Cloudflare Pages fallback for this Vite SPA: `public/_redirects` serves direct SPA routes; `public/_headers` adds baseline browser security headers and safe HTML/asset cache policy.
+- Added `docs/CLOUDFLARE_PAGES_DEPLOYMENT.md` with exact Vite build settings, preview-only environment variable setup, `main` production-branch protection, and the boundary between frontend hosting and Supabase backend activation.
+- Updated `docs/VERCEL_DEPLOYMENT.md`: Vercel Hobby is development-preview-only, not approved for commercial production hosting. Updated `docs/PRODUCTION_RELEASE_GATE.md` with a commercial hosting approval gate.
+- Added `tests/cloudflare-hosting-fallback.test.js`; latest CI push run [49812704609](https://github.com/ameerapp500-star/Ameer-Restaurants/actions/runs/49812704609) passed 239/239 tests, npm audit reported zero high/critical vulnerabilities, and the Vite production build succeeded.
+- Current application commit: `ae7e14315f135c78b6fea0dcdb1ceec25057b146`. Vercel still reports `build-rate-limit`. Cloudflare is prepared in source but not connected or deployed; no account authorization or Cloudflare credentials are available in this repository workflow.
+- Branch `storefront-olive-refresh` is 201 commits ahead of `main`, zero behind. PR #1 remains open and Draft. No merge, production DNS change, production deploy, Supabase migration, Edge Function deployment, or live-data write was performed.
+- Remaining external gates: owner connects GitHub to Cloudflare and creates a development preview; approve/apply pending Supabase migrations; deploy and request-test Edge Functions; perform real multi-account, image, order, DNS/TLS and mobile browser tests. Do not mark the platform production-ready until these gates pass.
