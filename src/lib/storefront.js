@@ -13,13 +13,17 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
   if (!root) throw new Error('لم يتم العثور على مساحة عرض الموقع.');
   root.innerHTML = '<main dir="rtl" class="storefront-state"><p>جاري تحميل موقع المطعم…</p></main>';
   try {
-    const preview = new URLSearchParams(window.location.search).get('preview') === '1';
+    const searchParams = new URLSearchParams(window.location.search);
+    const preview = searchParams.get('preview') === '1';
     const data = await getPublicStorefront(client, slug, { preview });
     if (!data) {
       root.innerHTML = '<main dir="rtl" class="storefront-state"><h1>الموقع غير متاح</h1><p>تأكد من الرابط أو تواصل مع المطعم.</p></main>';
       return true;
     }
     const { restaurant, categories, items } = data;
+    const allowedTemplates = new Set(['signature','minimal','vibrant','modern','classic','luxury','rustic','fresh']);
+    const requestedPreviewTemplate = preview ? searchParams.get('template') : null;
+    const activeTemplate = allowedTemplates.has(requestedPreviewTemplate) ? requestedPreviewTemplate : (allowedTemplates.has(restaurant.template) ? restaurant.template : 'signature');
     const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
     const moneyFormatters = new Map();
     const money = (value, currency) => {
@@ -52,7 +56,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     const phoneLink = restaurant.phone ? `<a href="tel:${safe(restaurant.phone)}"><span aria-hidden="true">☎</span> اتصال</a>` : '';
     const whatsappLink = restaurant.whatsapp ? `<a href="https://wa.me/${safe(restaurant.whatsapp.replace(/\\D/g,''))}" target="_blank" rel="noopener"><span aria-hidden="true">◉</span> واتساب</a>` : '';
     const addressLink = restaurant.address ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(restaurant.address)}" target="_blank" rel="noopener">الطريق إلينا</a>` : '';
-    root.innerHTML = `<main class="restaurant-site theme-olive-menu" data-template="${['signature','minimal','vibrant','modern','classic','luxury','rustic','fresh'].includes(restaurant.template)?restaurant.template:'signature'}" dir="${restaurant.locale === 'en' ? 'ltr' : 'rtl'}" style="--restaurant-primary:${safeColor(restaurant.brand_primary, '#46583d')};--restaurant-accent:${safeColor(restaurant.brand_accent, '#c5a15b')}">
+    root.innerHTML = `<main class="restaurant-site theme-olive-menu" data-template="${activeTemplate}" dir="${restaurant.locale === 'en' ? 'ltr' : 'rtl'}" style="--restaurant-primary:${safeColor(restaurant.brand_primary, '#46583d')};--restaurant-accent:${safeColor(restaurant.brand_accent, '#c5a15b')}">
       <div class="store-brand-strip" id="menu-top"><span class="store-brand-mark">A</span><span><b>AMEER</b><small>RESTAURANTS</small></span><span class="store-brand-spacer"></span><span class="store-brand-tag">مساحة رقمية تليق بمذاقك</span></div>
       <header class="store-hero ${coverStyle}">
         ${restaurant.cover_url ? `<img class="store-hero-image" src="${safe(restaurant.cover_url)}" width="1400" height="620" fetchpriority="high" decoding="async" alt="">` : ''}
