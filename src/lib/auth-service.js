@@ -54,6 +54,15 @@ export async function signUpWithEmail(client, { email, password, redirectTo, ful
   return data;
 }
 
+export async function resendSignupConfirmation(client, { email, redirectTo } = {}) {
+  requireAuthClient(client);
+  const safeRedirect = redirectUrl(redirectTo, 'تأكيد الحساب');
+  const options = safeRedirect ? { emailRedirectTo: safeRedirect } : undefined;
+  const { data, error } = await client.auth.resend({ type: 'signup', email: emailValue(email), options });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 export async function signInWithEmail(client, { email, password } = {}) {
   requireAuthClient(client);
   const { data, error } = await client.auth.signInWithPassword({ email: emailValue(email), password: String(password || '') });
