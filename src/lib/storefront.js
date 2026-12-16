@@ -167,15 +167,24 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     root.querySelector('#storeCloseCart').addEventListener('click',closeCart);
     cartModal.addEventListener('click',event=>{if(event.target===cartModal)closeCart();});
     const checkoutForm = root.querySelector('#storeCheckout');
-    // Ignore legacy saved customer details from older versions and clear browser-restored form values.
-    checkoutForm.reset();
-    for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
-      const field = checkoutForm.elements.namedItem(fieldName);
-      if (field) {
-        field.value = '';
-        field.defaultValue = '';
+    // Customer details are deliberately never persisted. Clear them on initial render
+    // and whenever the customer returns from the WhatsApp handoff (including BFCache).
+    function clearCheckoutDetails() {
+      checkoutForm.reset();
+      for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
+        const field = checkoutForm.elements.namedItem(fieldName);
+        if (field) {
+          field.value = '';
+          field.defaultValue = '';
+          field.setAttribute('readonly', '');
+        }
       }
     }
+    clearCheckoutDetails();
+    window.addEventListener('pageshow', clearCheckoutDetails);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') clearCheckoutDetails();
+    });
     savedCheckout = { cart: [...cart.entries()], idempotencyKey: pendingOrderKey };
     persistCheckout();
     // Prevent Android/Chrome autofill from silently restoring the previous customer's details.
