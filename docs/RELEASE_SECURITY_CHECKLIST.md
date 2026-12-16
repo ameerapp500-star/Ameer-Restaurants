@@ -99,3 +99,9 @@ Do not describe the platform as production-ready until the migration suite, auth
 - Until then, keep all available free protections enabled and do not represent the deferred paid control as active.
 
 This snapshot records read-only inspection of the connected project; it does not certify production readiness or replace the release tests listed above.
+
+## Automated cross-feature regression coverage added — 2026-12-16
+
+A new `tests/release-hardening-regressions.test.js` suite adds regression checks for tenant-scoped storefront queries and draft preview membership, strict bounded order requests and server-side price derivation, order idempotency, image role/signature/dimension checks and compare-and-swap cleanup, owner-only DNS TXT verification and custom-domain uniqueness, platform-admin gating, subscription-payment idempotency and exact plan-price matching, safe empty-category deletion, all eight template identifiers, order notification diffs, and client payment-key reuse/rotation.
+
+These tests protect source-level contracts and selected pure client utilities. They do not replace disposable-database RLS tests, actual image decoding/Storage tests, DNS and TLS routing tests, real browser/mobile workflows, or live payment deployment verification. Do not mark those runtime gates complete based on this suite alone.
