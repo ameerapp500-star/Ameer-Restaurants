@@ -10,7 +10,7 @@ const adminFunction = read('../supabase/functions/platform-admin/index.ts');
 
 test('applications are owner-readable but cannot be inserted or modified directly', () => {
   assert.match(migration,/alter table public\.restaurant_applications enable row level security/i);
-  assert.match(migration,/owners view their own restaurant applications[\s\S]*owner_user_id = \(select auth\.uid\(\)\)/i);
+  assert.match(migration,/owners view their own restaurant applications[\s\S]*owner_user_id\s*=\s*\(select auth\.uid\(\)\)/i);
   assert.match(migration,/revoke all on public\.restaurant_applications from public, anon, authenticated/i);
   assert.match(migration,/grant select on public\.restaurant_applications to authenticated, service_role/i);
 });
@@ -27,8 +27,8 @@ test('application submission requires authentication and validates business evid
   assert.match(migration,/status in \('pending','approved'\)/i);
 });
 test('tenant creation requires an approved application owned by the caller and consumes it', () => {
-  assert.match(migration,/a\.owner_user_id=v_user_id and a\.status='approved'/i);
-  assert.match(migration,/set status='used',used_at=now\(\)/i);
+  assert.match(migration,/a\.owner_user_id\s*=\s*v_user_id\s+and\s+a\.status\s*=\s*'approved'/i);
+  assert.match(migration,/set status\s*=\s*'used'[\s\S]*used_at\s*=\s*now\(\)/i);
   assert.match(service,/client\.rpc\('create_restaurant_from_approved_application'/);
   assert.doesNotMatch(service,/client\.from\('restaurants'\)\.insert/);
 });
@@ -41,7 +41,7 @@ test('dashboard shows pending, approved and rejected states rather than automati
   assert.doesNotMatch(dashboard,/workspace\(\);createForm\(\);return/);
 });
 test('platform admin reviews applications through the protected Edge Function', () => {
-  assert.match(migration,/private\.platform_admins pa where pa\.user_id=p_actor_user_id/i);
+  assert.match(migration,/private\.platform_admins pa where pa\.user_id\s*=\s*p_actor_user_id/i);
   assert.match(migration,/grant execute on function public\.platform_admin_review_restaurant_application[\s\S]*to service_role/i);
   assert.match(adminFunction,/approve_application/);
   assert.match(adminFunction,/platform_admin_review_restaurant_application/);
@@ -49,7 +49,7 @@ test('platform admin reviews applications through the protected Edge Function', 
   assert.match(adminUi,/data-reject-application/);
 });
 test('reviews record reviewer and timestamp and reject non-pending requests', () => {
-  assert.match(migration,/reviewed_by\\s*=\\s*p_actor_user_id/);
-  assert.match(migration,/reviewed_at=now\(\)/);
+  assert.match(migration,/reviewed_by\s*=\s*p_actor_user_id/);
+  assert.match(migration,/reviewed_at\s*=\s*now\(\)/);
   assert.match(migration,/Only pending applications can be reviewed/);
 });
