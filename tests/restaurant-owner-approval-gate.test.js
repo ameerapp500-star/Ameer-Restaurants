@@ -30,6 +30,8 @@ test('tenant creation requires an approved application owned by the caller and c
   assert.match(migration,/a\.owner_user_id\s*=\s*v_user_id\s+and\s+a\.status\s*=\s*'approved'/i);
   assert.match(migration,/lower\(trim\(p_name\)\) <> lower\(trim\(v_application\.business_name\)\)/i);
   assert.match(dashboard,/اسم المطعم المعتمد[\s\S]*readonly/);
+  assert.match(migration,/p_currency is null or p_currency not in/i);
+  assert.match(migration,/p_locale is null or p_locale not in/i);
   assert.match(migration,/set status\s*=\s*'used'[\s\S]*used_at\s*=\s*now\(\)/i);
   assert.match(service,/client\.rpc\('create_restaurant_from_approved_application'/);
   assert.doesNotMatch(service,/client\.from\('restaurants'\)\.insert/);
