@@ -2,7 +2,7 @@ import './dashboard.css';
 import { diffOrderUpdates } from './order-notifications.js';
 import { currencyFractionDigits, toMinorUnits, fromMinorUnits, formatMenuPrice } from './money.js';
 import { uploadRestaurantAsset } from './storage-service.js';
-import { signUpWithEmail, signInWithEmail, requestPasswordReset, updatePassword, signOut, getCurrentUser } from './auth-service.js';
+import { signUpWithEmail, resendSignupConfirmation, signInWithEmail, requestPasswordReset, updatePassword, signOut, getCurrentUser } from './auth-service.js';
 import { RESTAURANT_TEMPLATES, createRestaurant, getMyRestaurantApplication, submitRestaurantApplication, listMyRestaurants, updateRestaurant, listMenu, saveMenuCategory, deleteMenuCategory, saveMenuItem, setRestaurantPublished, listRestaurantOrders, updateRestaurantOrderStatus, getRestaurantDomain, registerRestaurantDomain, verifyRestaurantDomain, getMyRestaurantRole, listRestaurantStaff, updateRestaurantStaffRole, removeRestaurantStaff, createRestaurantStaffInvitation, listRestaurantStaffInvitations, revokeRestaurantStaffInvitation, acceptRestaurantStaffInvitation, deleteMenuItem } from './restaurant-service.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -99,6 +99,21 @@ export async function mountDashboard(client, root) {
             await render();
           }else{
             status('تم إرسال رابط تأكيد الحساب إلى بريدك. بعد تأكيد الحساب تگدر تقدم طلب إثبات نشاط مطعمك.');
+            const statusArea=root.querySelector('#dashStatus');
+            if(statusArea){
+              const resend=document.createElement('button');
+              resend.type='button';
+              resend.className='dash-quiet';
+              resend.textContent='إعادة إرسال رابط التأكيد';
+              resend.addEventListener('click',async()=>{
+                resend.disabled=true;
+                try{
+                  await resendSignupConfirmation(client,{email:data.email,redirectTo:location.origin+'/dashboard?onboarding=1'});
+                  status('تم إرسال رابط تأكيد جديد. استخدم أحدث رسالة وصلتك فقط.');
+                }catch(error){status(error.message);resend.disabled=false;}
+              });
+              statusArea.append(' ',resend);
+            }
             submit.disabled=false;
             submit.textContent=originalLabel;
           }
