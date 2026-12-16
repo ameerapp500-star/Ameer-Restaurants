@@ -102,3 +102,47 @@ test('reports a concurrent status change clearly when the expected previous stat
     /حالة الطلب تغيّرت من مستخدم آخر/
   );
 });
+
+
+test('rejects a database confirmation for a different order or status', async () => {
+  for (const data of [
+    { id: 'different-order', status: 'ready' },
+    { id: 'order-1', status: 'completed' },
+    { id: 'order-1', status: 'ready', restaurant_id: 'different-restaurant' }
+  ]) {
+    const client = {
+      auth: { getUser: async () => ({ data: { user: { id: 'manager-1' } }, error: null }) },
+      from() {
+        const chain = {
+          update() { return chain; },
+          eq() { return chain; },
+          select() { return chain; },
+          async maybeSingle() { return { data, error: null }; }
+        };
+        return chain;
+      }
+    };
+    await assert.rejects(
+      updateRestaurantOrderStatus(client, 'restaurant-1', 'order-1', 'ready', 'preparing'),
+      /تأكيد مطابق/
+    );
+  }
+});
+
+test('accepts only a matching order status confirmation from the selected tenant', async () => {
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'manager-1' } }, error: null }) },
+    from() {
+      const chain = {
+        update() { return chain; },
+        eq() { return chain; },
+        select() { return chain; },
+        async maybeSingle() { return { data: { id: 'order-1', restaurant_id: 'restaurant-1', status: 'ready' }, error: null }; }
+      };
+      return chain;
+    }
+  };
+  const result = await updateRestaurantOrderStatus(client, 'restaurant-1', 'order-1', 'ready', 'preparing');
+  assert.equal(result.id, 'order-1');
+  assert.equal(result.status, 'ready');
+});

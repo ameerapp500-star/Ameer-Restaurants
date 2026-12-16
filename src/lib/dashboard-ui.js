@@ -519,20 +519,21 @@ export async function mountDashboard(client, root) {
       const nextStatus = select.value;
       select.disabled = true;
       try {
-        await updateRestaurantOrderStatus(client, restaurantId, select.dataset.orderStatus, nextStatus, previous);
-        const latestOrders = await listRestaurantOrders(client, restaurantId);
+        const updatedOrder = await updateRestaurantOrderStatus(client, restaurantId, select.dataset.orderStatus, nextStatus, previous);
         if (activeRestaurant?.id !== restaurantId || !root.querySelector('#dashRefreshOrders')) return;
-        orders = latestOrders;
-        renderOrderAlertBadge();
+        orders = orders.map(order => order.id === updatedOrder.id ? { ...order, ...updatedOrder } : order);
         orderSnapshotRestaurantId = restaurantId;
         orderStatusSnapshot = new Map(orders.map(order => [order.id, order.status]));
+        renderOrderAlertBadge();
         root.querySelector('#dashEditorContent').innerHTML = ordersView();
         bindOrders();
         status('تم تحديث حالة الطلب.');
       } catch (error) {
         if (previous) select.value = previous;
         select.disabled = false;
-        status('تعذر تحديث حالة الطلب: ' + error.message);
+        if (activeRestaurant?.id === restaurantId && root.querySelector('#dashRefreshOrders')) {
+          status('تعذر تحديث حالة الطلب: ' + error.message);
+        }
       } finally {
         if (ordersPollTimer === null && activeRestaurant?.id === restaurantId && root.querySelector('#dashRefreshOrders')) {
           ordersPollTimer = window.setInterval(() => refresh(), 15000);

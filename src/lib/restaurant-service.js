@@ -463,5 +463,9 @@ export async function updateRestaurantOrderStatus(client, restaurantId, orderId,
     .maybeSingle();
   if (result.error) throw new Error(result.error.message || 'تعذر تحديث حالة الطلب.');
   if (!result.data) throw new Error('حالة الطلب تغيّرت من مستخدم آخر. حدّث قائمة الطلبات ثم جرّب مرة ثانية.');
+  if (result.data.id !== orderId || result.data.status !== status ||
+      (result.data.restaurant_id != null && result.data.restaurant_id !== restaurantId)) {
+    throw new Error('لم يتم استلام تأكيد مطابق لتحديث حالة الطلب. حدّث القائمة للتحقق من الحالة الحالية.');
+  }
   return result.data;
 }
