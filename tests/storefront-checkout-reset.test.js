@@ -6,7 +6,7 @@ async function storefrontSource() {
   return readFile(new URL('../src/lib/storefront.js', import.meta.url), 'utf8');
 }
 
-test('a successfully recorded order keeps the editable cart before WhatsApp handoff', async () => {
+test('a successfully recorded order keeps the editable cart and checkout details before WhatsApp handoff', async () => {
   const source = await storefrontSource();
   const submitAt = source.indexOf('const order=await submitGuestOrder(');
   const persistAt = source.indexOf('persistCheckout();', submitAt);
@@ -14,22 +14,35 @@ test('a successfully recorded order keeps the editable cart before WhatsApp hand
   assert.ok(submitAt >= 0 && persistAt > submitAt && whatsappAt > persistAt);
   assert.ok(!source.slice(submitAt, whatsappAt).includes('cart.clear()'));
   assert.ok(!source.slice(submitAt, whatsappAt).includes('removeItem(checkoutStorageKey)'));
+  assert.ok(source.slice(submitAt, whatsappAt).includes('hasSubmittedOrder = true'));
 });
 
-test('only cart and idempotency key are persisted, never customer details', async () => {
+test('checkout persistence stores cart, retry key, customer details and submitted-order state', async () => {
   const source = await storefrontSource();
   assert.ok(source.includes('let savedCheckout = null'));
-  assert.ok(source.includes('Customer details must never survive'));
-  assert.ok(source.includes('JSON.stringify({ cart: [...cart.entries()], idempotencyKey: pendingOrderKey })'));
-  assert.ok(source.includes('checkoutForm.reset()'));
+  assert.ok(source.includes('const customerDetails = form ? Object.fromEntries(new FormData(form)) : {}'));
+  assert.ok(source.includes('JSON.stringify({ cart: [...cart.entries()], idempotencyKey: pendingOrderKey, customerDetails, hasSubmittedOrder })'));
+  assert.ok(source.includes('savedCheckout?.customerDetails || {}'));
+  assert.ok(source.includes('field.value = savedDetails[fieldName]'));
 });
 
-test('customer details are cleared again when returning from WhatsApp or restoring the page', async () => {
+test('customer details remain after WhatsApp return and a separate new-order action clears all previous data', async () => {
   const source = await storefrontSource();
-  assert.ok(source.includes('function clearCheckoutDetails()'));
-  assert.ok(source.includes("window.addEventListener('pageshow', clearCheckoutDetails)"));
-  assert.ok(source.includes("document.addEventListener('visibilitychange'"));
-  assert.ok(source.includes("field.setAttribute('readonly', '')"));
+  assert.ok(source.includes('const newOrderButton = root.querySelector(\'#storeNewOrder\')'));
+  assert.ok(source.includes('newOrderButton.hidden = !hasSubmittedOrder'));
+  const resetAt = source.indexOf('newOrderButton.addEventListener(\'click\'');
+  assert.ok(resetAt >= 0);
+  const resetEnd = source.indexOf('});', resetAt);
+  const handler = source.slice(resetAt, resetEnd);
+  assert.ok(handler.includes('cart.clear()'));
+  assert.ok(handler.includes('pendingOrderKey = null'));
+  assert.ok(handler.includes('hasSubmittedOrder = false'));
+  assert.ok(handler.includes('checkoutForm.reset()'));
+  for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
+    assert.ok(handler.includes(fieldName));
+  }
+  assert.ok(handler.includes('localStorage.removeItem(checkoutStorageKey)'));
+  assert.ok(handler.includes('persistCheckout()'));
 });
 
 test('failed order submission keeps the checkout details and cart', async () => {
@@ -54,7 +67,7 @@ test('editing the preserved cart clears its idempotency key', async () => {
 
 test('checkout persists cart with idempotency key for safe retry', async () => {
   const source = await storefrontSource();
-  assert.ok(source.includes('JSON.stringify({ cart: [...cart.entries()], idempotencyKey: pendingOrderKey })'));
+  assert.ok(source.includes('JSON.stringify({ cart: [...cart.entries()], idempotencyKey: pendingOrderKey, customerDetails, hasSubmittedOrder })'));
   assert.ok(source.includes('persistCheckout();'));
 });
 
