@@ -16,7 +16,7 @@ A website or social profile is not mandatory. If no online presence exists, the 
 - Clients cannot directly insert or modify application rows.
 - Direct authenticated inserts into `public.restaurants` are revoked and the former insert policy is removed.
 - Submission and tenant creation use authenticated SQL functions.
-- Tenant creation checks `auth.uid()`, locks an approved application belonging to that user, creates the tenant and consumes approval in one transaction.
+- Tenant creation checks `auth.uid()`, locks an approved application belonging to that user, requires the new website name to match the approved business name, creates the tenant and consumes approval in one transaction.
 - Application review is a service-role-only SQL function called by the existing platform-admin Edge Function after its database-backed administrator check.
 - The UI is not the security boundary; direct API calls are blocked by database permissions and function checks.
 
