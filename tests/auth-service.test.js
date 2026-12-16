@@ -9,6 +9,15 @@ import {
   signOut
 } from '../src/lib/auth-service.js';
 
+async function withLocationOrigin(origin, callback) {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: { origin } });
+  try { return await callback(); } finally {
+    if (previous) Object.defineProperty(globalThis, 'location', previous);
+    else delete globalThis.location;
+  }
+}
+
 function authClient() {
   const calls = [];
   return {
@@ -27,7 +36,7 @@ function authClient() {
 
 test('normalizes email and passes the signup redirect', async () => {
   const client = authClient();
-  await signUpWithEmail(client, { email: ' TEST@EXAMPLE.COM ', password: 'password123', redirectTo: 'https://example.com/dashboard' });
+  await withLocationOrigin('https://example.com', () => signUpWithEmail(client, { email: ' TEST@EXAMPLE.COM ', password: 'password123', redirectTo: 'https://example.com/dashboard' }));
   assert.equal(client.calls[0][1].email, 'test@example.com');
   assert.equal(client.calls[0][1].options.emailRedirectTo, 'https://example.com/dashboard');
 });
@@ -41,7 +50,7 @@ test('rejects invalid email and short passwords before calling auth', async () =
 
 test('uses the password recovery redirect option', async () => {
   const client = authClient();
-  await requestPasswordReset(client, { email: 'test@example.com', redirectTo: 'https://example.com/dashboard?recovery=1' });
+  await withLocationOrigin('https://example.com', () => requestPasswordReset(client, { email: 'test@example.com', redirectTo: 'https://example.com/dashboard?recovery=1' }));
   assert.deepEqual(client.calls[0], ['resetPasswordForEmail', 'test@example.com', { redirectTo: 'https://example.com/dashboard?recovery=1' }]);
 });
 
@@ -101,5 +110,16 @@ test('rejects phone values with too few digits after formatting is removed', asy
     fullName: 'صاحب المطعم',
     phone: '+(12)'
   }), /عدد الأرقام غير صحيح/);
+  assert.equal(client.calls.length, 0);
+});
+
+
+test('rejects external and malformed auth return URLs before calling Supabase', async () => {
+  const client = authClient();
+  await withLocationOrigin('https://ameer-restaurants.vercel.app', async () => {
+    await assert.rejects(signUpWithEmail(client, { email: 'owner@example.com', password: 'password123', redirectTo: 'https://attacker.example/collect' }), /داخل موقع المنصة/);
+    await assert.rejects(requestPasswordReset(client, { email: 'owner@example.com', redirectTo: 'javascript:alert(1)' }), /داخل موقع المنصة/);
+    await assert.rejects(requestPasswordReset(client, { email: 'owner@example.com', redirectTo: 'https://user:pass@ameer-restaurants.vercel.app/dashboard' }), /داخل موقع المنصة/);
+  });
   assert.equal(client.calls.length, 0);
 });
