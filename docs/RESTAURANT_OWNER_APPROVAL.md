@@ -21,7 +21,7 @@ A website or social profile is not mandatory. If no online presence exists, the 
 - The UI is not the security boundary; direct API calls are blocked by database permissions and function checks.
 
 ## Activation and release
-The migration is committed to the development branch only. It has not been applied to the live Supabase project, and the updated Edge Function has not been deployed.
+The migration is committed to the development branch only and has not been applied to the live Supabase project. The matching `platform-admin` and `platform-subscriptions` Edge Functions are already deployed and ACTIVE at version 12; keep their source synchronized with this branch before activation.
 
 Activation must be a coordinated release, not a migration-only change:
 1. First create and verify a Cloudflare Pages development preview from `storefront-olive-refresh`, using only the public Supabase URL and anon/publishable key. Keep `main` as the production branch and do not attach the production domain.
