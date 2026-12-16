@@ -92,8 +92,12 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     try { savedCheckout = JSON.parse(localStorage.getItem(checkoutStorageKey) || 'null'); } catch {}
     let pendingOrderKey = savedCheckout?.idempotencyKey || null;
     function persistCheckout() {
-      // Persist the cart only. Customer details must never survive into a later visit/order.
-      try { localStorage.setItem(checkoutStorageKey, JSON.stringify({ cart: [...cart.entries()], idempotencyKey: pendingOrderKey })); } catch {}
+      // Preserve the cart and customer details so the customer can revise the order after returning from WhatsApp.
+      try {
+        const form = root.querySelector('#storeCheckout');
+        const customerDetails = form ? Object.fromEntries(new FormData(form)) : {};
+        localStorage.setItem(checkoutStorageKey, JSON.stringify({ cart: [...cart.entries()], idempotencyKey: pendingOrderKey, customerDetails }));
+      } catch {}
     }
     if (Array.isArray(savedCheckout?.cart)) {
       for (const entry of savedCheckout.cart) {
@@ -167,40 +171,15 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     root.querySelector('#storeCloseCart').addEventListener('click',closeCart);
     cartModal.addEventListener('click',event=>{if(event.target===cartModal)closeCart();});
     const checkoutForm = root.querySelector('#storeCheckout');
-    // Customer details are deliberately never persisted. Clear them on initial render
-    // and whenever the customer returns from the WhatsApp handoff (including BFCache).
-    function clearCheckoutDetails() {
-      checkoutForm.reset();
-      for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
-        const field = checkoutForm.elements.namedItem(fieldName);
-        if (field) {
-          field.value = '';
-          field.defaultValue = '';
-          field.setAttribute('readonly', '');
-        }
-      }
+    // Restore previously entered customer details when the storefront is revisited.
+    // This lets the customer edit the cart and/or checkout after returning from WhatsApp.
+    const savedDetails = savedCheckout?.customerDetails || {};
+    for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
+      const field = checkoutForm.elements.namedItem(fieldName);
+      if (field && typeof savedDetails[fieldName] === 'string') field.value = savedDetails[fieldName];
     }
-    clearCheckoutDetails();
-    // Android may restore/autofill form values after the first foreground event.
-    // Re-clear shortly after returning, but never overwrite a field the customer
-    // has already focused to start a new order.
-    function clearCheckoutDetailsOnReturn() {
-      clearCheckoutDetails();
-      for (const delay of [0, 250, 1000]) {
-        window.setTimeout(() => {
-          if (!checkoutForm.contains(document.activeElement)) clearCheckoutDetails();
-        }, delay);
-      }
-    }
-    window.addEventListener('pageshow', clearCheckoutDetailsOnReturn);
-    window.addEventListener('focus', clearCheckoutDetailsOnReturn);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') clearCheckoutDetailsOnReturn();
-    });
-    savedCheckout = { cart: [...cart.entries()], idempotencyKey: pendingOrderKey };
+    savedCheckout = { cart: [...cart.entries()], idempotencyKey: pendingOrderKey, customerDetails: savedDetails };
     persistCheckout();
-    // Prevent Android/Chrome autofill from silently restoring the previous customer's details.
-    // Fields become editable only after the customer deliberately focuses them.
     checkoutForm.querySelectorAll('input[name], textarea[name]').forEach(field => {
       field.addEventListener('focus', () => { field.removeAttribute('readonly'); });
     });
@@ -221,11 +200,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         // Keep the cart available when the customer returns from WhatsApp.
         // Reusing this idempotency key prevents an unchanged retry from creating a duplicate order;
         // any cart edit clears the key and allows a genuinely revised order.
-        form.reset();
-        for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
-          const field = form.elements.namedItem(fieldName);
-          if (field) field.value = '';
-        }
+        // Keep customer details after the WhatsApp handoff so the order can be edited and retried.
         persistCheckout();
         renderCart();
         const lines=Array.isArray(order.items)&&order.items.length?order.items.map(item=>`• ${item.name} × ${item.quantity} — ${money(item.line_total_minor,order.currency || restaurant.currency)}`).join('\n'):orderItems.map(({menu_item_id,quantity})=>`• ${itemMap.get(menu_item_id)?.name || 'وجبة'} × ${quantity}`).join('\n');
