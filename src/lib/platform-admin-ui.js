@@ -45,7 +45,52 @@ export async function mountPlatformAdmin(client, root) {
         <div class="platform-application-actions"><button type="button" data-approve-application="${a.id}">موافقة وتفعيل</button><button type="button" class="platform-reject" data-reject-application="${a.id}">رفض الطلب</button></div>
       </article>`).join('') : '<p class="platform-empty">لا توجد طلبات جديدة بانتظار المراجعة.</p>'}
       </section>
-      ${subscriptionHtml}`);
+      <section class="platform-list platform-subscriptions">
+        <div class="platform-list-head"><h2>الخطط والاشتراكات</h2><small>إدارة تجارب المطاعم والخطط</small></div>
+        ${subscriptionLoadError ? `<p class="platform-empty">${esc(subscriptionLoadError)}</p>` : ''}
+        ${subscriptionData ? '<div class="platform-stats platform-subscription-stats">' +
+          '<article><small>اشتراكات فعّالة</small><strong>' + (subscriptionData.subscriptions || []).filter(item => item.status === "active").length + '</strong></article>' +
+          '<article><small>فترات تجريبية</small><strong>' + (subscriptionData.subscriptions || []).filter(item => item.status === "trialing").length + '</strong></article>' +
+          '<article><small>متأخرة</small><strong>' + (subscriptionData.subscriptions || []).filter(item => item.status === "past_due").length + '</strong></article>' +
+          '<article><small>منتهية أو ملغاة</small><strong>' + (subscriptionData.subscriptions || []).filter(item => ["expired","cancelled"].includes(item.status)).length + '</strong></article>' +
+          '<article><small>الخطط المفعّلة</small><strong>' + (subscriptionData.plans || []).filter(plan => plan.is_active).length + '</strong></article></div>' +
+          '<p class="platform-revenue-note">تُسجّل الدفعات يدوياً بعد استلام المبلغ فعلياً. لا توجد بوابة دفع إلكترونية مربوطة.</p>' : ''}
+        <div class="platform-plan-grid">
+          ${(subscriptionData?.plans || []).map(p => `<article class="platform-plan"><strong>${esc(p.name)}</strong><small>${esc(p.code)} · ${p.billing_interval === 'year' ? 'سنوي' : 'شهري'}</small><b>${esc(money(p.price_minor, p.currency))}</b><small>${p.is_active ? 'مفعّلة' : 'مخفية'}</small><button type="button" data-edit-plan="${p.id}">تعديل الخطة</button></article>`).join('') || '<p class="platform-empty">لا توجد خطط بعد. أنشئ أول خطة من النموذج.</p>'}
+        </div>
+        <form id="platformPlanForm" class="platform-plan-form">
+          <h3 id="platformPlanFormTitle">إنشاء خطة جديدة</h3><input type="hidden" name="id">
+          <label>اسم الخطة<input name="name" required minlength="2" maxlength="80" placeholder="الخطة الأساسية"></label>
+          <label>رمز الخطة<input name="code" required pattern="[a-z0-9][a-z0-9_-]{1,39}" placeholder="basic"></label>
+          <label>الوصف<input name="description" maxlength="500"></label>
+          <label>مزايا الخطة، افصل بينها بفاصلة<input name="features" maxlength="1200" placeholder="دعم فني، دومين مخصص"></label>
+          <label>ترتيب العرض<input name="sort_order" type="number" step="1" value="0"></label>
+          <label>الفترة<select name="billing_interval"><option value="month">شهري</option><option value="year">سنوي</option></select></label>
+          <label>العملة<select name="currency"><option>IQD</option><option>USD</option><option>SAR</option><option>AED</option><option>KWD</option><option>EUR</option></select></label>
+          <label>السعر بوحدة العملة الصغرى<input name="price_minor" type="number" min="0" step="1" required value="0"></label>
+          <label>أقصى عدد وجبات<input name="max_menu_items" type="number" min="0" step="1" placeholder="اتركه فارغاً بلا حد"></label>
+          <label>أقصى عدد موظفين<input name="max_staff" type="number" min="0" step="1" placeholder="اتركه فارغاً بلا حد"></label>
+          <label class="platform-check"><input name="custom_domain_enabled" type="checkbox"> دومين مخصص</label>
+          <label class="platform-check"><input name="is_active" type="checkbox" checked> الخطة ظاهرة</label>
+          <div class="platform-plan-form-actions"><button type="submit">حفظ الخطة</button><button id="platformPlanCancel" type="button" class="muted" hidden>إلغاء التعديل</button></div>
+        </form>
+        <form id="platformTrialForm" class="platform-plan-form">
+          <h3>منح فترة تجريبية لمطعم</h3>
+          <label>المطعم<select name="restaurant_id" required>${Array.from(new Map((subscriptionData?.subscriptions || []).map(s => [s.restaurant_id, {id:s.restaurant_id,name:s.restaurant_name,slug:s.restaurant_slug}])).values()).map(r => `<option value="${r.id}">${esc(r.name)} · ${esc(r.slug)}</option>`).join('')}</select></label>
+          <label>الخطة<select name="plan_id" required>${(subscriptionData?.plans || []).filter(p => p.is_active).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
+          <label>عدد الأيام<input name="days" type="number" min="1" max="90" value="7" required></label>
+          <button type="submit" ${!(subscriptionData?.plans || []).some(p => p.is_active) || !(subscriptionData?.subscriptions || []).length ? 'disabled' : ''}>منح تجربة</button>
+        </form>
+        <h3>الاشتراكات الحالية</h3>
+        ${(subscriptionData?.subscriptions || []).map(s => `<article class="platform-audit-row"><div><strong>${esc(s.restaurant_name)}</strong><small>${esc(s.plan_name)} · ${esc(s.status)}${s.cancel_at_period_end ? " · الإلغاء مجدول" : ""}</small></div><div><small>${s.current_period_end ? "ينتهي: "+date(s.current_period_end) : "دون تاريخ انتهاء"}</small>${["trialing","active","past_due"].includes(s.status) && !s.cancel_at_period_end ? `<button type="button" data-cancel-subscription="${s.subscription_id}">إلغاء بنهاية الفترة</button>` : ""}</div></article>`).join("") || '<p class="platform-empty">لا توجد اشتراكات مسجلة.</p>'}
+        <h3>تسجيل دفعة وتجديد اشتراك</h3>
+        <p class="platform-revenue-note">سجّل الدفعة فقط بعد استلامها. يجب أن يطابق المبلغ سعر الخطة والعملة.</p>
+        ${(subscriptionData?.subscriptions || []).filter(s => ['trialing','active','past_due','expired'].includes(s.status)).map(s => { const p=(subscriptionData?.plans || []).find(plan=>plan.id===s.plan_id); if(!p) return ''; return '<form class="platform-payment-form" data-payment-form="'+s.subscription_id+'"><strong>'+esc(s.restaurant_name)+' · '+esc(s.plan_name)+' · '+esc(s.status)+'</strong><label>المبلغ حسب سعر الخطة<input name="amount_minor" type="number" min="1" step="1" required readonly value="'+p.price_minor+'"></label><label>العملة<input value="'+esc(p.currency)+'" readonly></label><label>طريقة الدفع<select name="payment_method"><option value="cash">نقداً</option><option value="bank_transfer">تحويل مصرفي</option><option value="zaincash">زين كاش</option><option value="other">أخرى</option></select></label><label>رقم الوصل أو المرجع<input name="reference" maxlength="120" placeholder="اختياري"></label><label>ملاحظات<input name="notes" maxlength="500" placeholder="اختياري"></label><button type="submit">تأكيد استلام الدفعة وتجديد الاشتراك</button></form>'; }).join('') || '<p class="platform-empty">لا توجد اشتراكات قابلة للتجديد.</p>'}
+        <h3>سجل الدفعات المستلمة</h3>
+        ${(subscriptionData?.payments || []).map(p => '<article class="platform-audit-row"><div><strong>'+esc(p.restaurant_name)+' · '+esc(money(p.amount_minor,p.currency))+'</strong><small>'+esc(({cash:'نقداً',bank_transfer:'تحويل مصرفي',zaincash:'زين كاش',other:'أخرى'})[p.payment_method] || p.payment_method)+(p.reference ? ' · المرجع: '+esc(p.reference) : '')+'</small></div><small>'+date(p.received_at)+'</small></article>').join('') || '<p class="platform-empty">لا توجد دفعات مسجلة بعد.</p>'}
+        <h3>سجل أحداث الاشتراكات</h3>
+        ${(subscriptionData?.events || []).map(e => `<article class="platform-audit-row"><div><strong>${esc(e.restaurant_name)}</strong><small>${esc(e.event_type)} · ${esc(e.previous_status || '—')} ← ${esc(e.new_status || '—')}</small></div><small>${date(e.created_at)}</small></article>`).join('') || '<p class="platform-empty">لا توجد أحداث بعد.</p>'}
+      </section>`);
     root.querySelector('#platformRefresh')?.addEventListener('click', load);
     const planForm = root.querySelector('#platformPlanForm');
     const resetPlanForm = () => {
