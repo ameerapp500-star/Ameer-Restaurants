@@ -3,6 +3,8 @@ import { getRestaurantSlugFromPath } from './tenant.js';
 import { getPublicStorefront } from './restaurant-service.js';
 import { submitGuestOrder } from './order-service.js';
 
+const routeRenderTokens = new WeakMap();
+
 function safeColor(value, fallback) {
   return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
 }
@@ -11,11 +13,15 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
   const slug = getRestaurantSlugFromPath(pathname);
   if (!slug) return false;
   if (!root) throw new Error('لم يتم العثور على مساحة عرض الموقع.');
+  const renderToken = Symbol('storefront-render');
+  routeRenderTokens.set(root, renderToken);
   root.innerHTML = '<main dir="rtl" class="storefront-state"><p>جاري تحميل موقع المطعم…</p></main>';
   try {
     const searchParams = new URLSearchParams(window.location.search);
     const preview = searchParams.get('preview') === '1';
     const data = await getPublicStorefront(client, slug, { preview });
+    // A slower previous route must never replace a newer restaurant already rendered in this root.
+    if (routeRenderTokens.get(root) !== renderToken) return true;
     if (!data) {
       root.innerHTML = '<main dir="rtl" class="storefront-state"><h1>الموقع غير متاح</h1><p>تأكد من الرابط أو تواصل مع المطعم.</p></main>';
       return true;
@@ -250,6 +256,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     persistCheckout();
     return true;
   } catch (error) {
+    if (routeRenderTokens.get(root) !== renderToken) return true;
     root.innerHTML = '<main dir="rtl" class="storefront-state"><h1>تعذر تحميل الموقع</h1><p>حدث خطأ أثناء تحميل بيانات المطعم. حاول تحديث الصفحة بعد قليل.</p></main>';
     throw error;
   }

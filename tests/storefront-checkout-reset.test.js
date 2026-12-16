@@ -64,3 +64,12 @@ test('checkout fields block silent browser autofill until the customer focuses e
   assert.match(source, /checkoutForm\.querySelectorAll\('input\[name\], textarea\[name\]'\)/);
   assert.match(source, /field\.addEventListener\('focus', \(\) => \{ field\.removeAttribute\('readonly'\); \}\)/);
 });
+
+
+test('a stale storefront request cannot overwrite a newer route rendered into the same root', async () => {
+  const source = await readFile(new URL('../src/lib/storefront.js', import.meta.url), 'utf8');
+  assert.match(source, /const routeRenderTokens = new WeakMap\(\)/);
+  assert.match(source, /routeRenderTokens\.set\(root, renderToken\)/);
+  assert.match(source, /const data = await getPublicStorefront\(client, slug, \{ preview \}\);\s*\/\/ A slower previous route must never replace a newer restaurant already rendered in this root\.\s*if \(routeRenderTokens\.get\(root\) !== renderToken\) return true;/);
+  assert.match(source, /catch \(error\) \{\s*if \(routeRenderTokens\.get\(root\) !== renderToken\) return true;/);
+});
