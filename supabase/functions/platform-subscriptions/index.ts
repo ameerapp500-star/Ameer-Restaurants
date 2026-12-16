@@ -1,15 +1,21 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const allowedOrigin = Deno.env.get("PLATFORM_ADMIN_ALLOWED_ORIGIN") || "";
-const headers = {
-  "Access-Control-Allow-Origin": allowedOrigin,
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Vary": "Origin",
-  "Cache-Control": "no-store",
-  "Content-Type": "application/json; charset=utf-8"
-};
-function reply(status: number, body: Record<string, unknown>) {
+const configuredOrigin = Deno.env.get("PLATFORM_ADMIN_ALLOWED_ORIGIN") || "";
+const allowedOrigins = new Set([configuredOrigin, "https://ameer-restaurants.pages.dev"].filter(Boolean));
+function corsHeaders(request: Request) {
+  const requestOrigin = request.headers.get("origin") || "";
+  const previewOrigin = /^https:\/\/[a-z0-9-]+\.ameer-restaurants\.pages\.dev$/.test(requestOrigin);
+  const allowed = allowedOrigins.has(requestOrigin) || previewOrigin;
+  return {
+    ...(allowed && requestOrigin ? { "Access-Control-Allow-Origin": requestOrigin } : {}),
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Vary": "Origin",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json; charset=utf-8"
+  };
+}
+function reply(status: number, body: Record<string, unknown>, headers: Record<string, string>) {
   return new Response(JSON.stringify(body), { status, headers });
 }
 async function readBoundedBody(request: Request, maxBytes: number): Promise<string> {
@@ -52,33 +58,37 @@ function validFeatures(value: unknown): value is string[] {
 }
 
 Deno.serve(async (request: Request) => {
+  const headers = corsHeaders(request);
+  const respond = (status: number, payload: Record<string, unknown>) => respond(status, payload, headers);
   if (request.method === "OPTIONS") return new Response("ok", { headers });
-  if (!allowedOrigin || request.headers.get("origin") !== allowedOrigin) return reply(403, { error: "Origin not allowed" });
-  if (request.method !== "GET" && request.method !== "POST") return reply(405, { error: "Method not allowed" });
+  const requestOrigin = request.headers.get("origin") || "";
+  const previewOrigin = /^https:\/\/[a-z0-9-]+\.ameer-restaurants\.pages\.dev$/.test(requestOrigin);
+  if (!allowedOrigins.has(requestOrigin) && !previewOrigin) return respond(403, { error: "Origin not allowed" });
+  if (request.method !== "GET" && request.method !== "POST") return respond(405, { error: "Method not allowed" });
 
   const url = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !anonKey || !serviceKey) return reply(503, { error: "Subscription service is not configured" });
+  if (!url || !anonKey || !serviceKey) return respond(503, { error: "Subscription service is not configured" });
 
   const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
-  if (!token) return reply(401, { error: "Authentication required" });
+  if (!token) return respond(401, { error: "Authentication required" });
   const auth = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: authData, error: authError } = await auth.auth.getUser(token);
-  if (authError || !authData.user) return reply(401, { error: "Session is invalid or expired" });
+  if (authError || !authData.user) return respond(401, { error: "Session is invalid or expired" });
   const userId = authData.user.id;
   const caller = createClient(url, anonKey, {
     global: { headers: { Authorization: "Bearer " + token } },
     auth: { persistSession: false, autoRefreshToken: false }
   });
   const { data: admin, error: adminError } = await caller.rpc("is_current_platform_admin");
-  if (adminError) return reply(503, { error: "Could not verify platform permissions" });
-  if (admin !== true) return reply(403, { error: "Platform administrator access required" });
+  if (adminError) return respond(503, { error: "Could not verify platform permissions" });
+  if (admin !== true) return respond(403, { error: "Platform administrator access required" });
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   if (request.method === "GET") {
     const expiry = await db.rpc("platform_expire_ended_subscriptions");
-    if (expiry.error) return reply(500, { error: "Could not refresh expired subscriptions" });
+    if (expiry.error) return respond(500, { error: "Could not refresh expired subscriptions" });
     const [plans, subscriptions, events, payments] = await Promise.all([
       db.from("subscription_plans").select("*").order("sort_order").order("created_at", { ascending: false }),
       db.rpc("platform_list_subscription_overview"),
@@ -86,9 +96,9 @@ Deno.serve(async (request: Request) => {
       db.rpc("platform_list_subscription_payments")
     ]);
     if (plans.error || subscriptions.error || events.error || payments.error) {
-      return reply(500, { error: "Could not load subscription data" });
+      return respond(500, { error: "Could not load subscription data" });
     }
-    return reply(200, {
+    return respond(200, {
       plans: plans.data || [],
       subscriptions: subscriptions.data || [],
       events: events.data || [],
@@ -97,18 +107,18 @@ Deno.serve(async (request: Request) => {
   }
 
   const declaredLength = Number(request.headers.get("content-length") || 0);
-  if (!Number.isFinite(declaredLength) || declaredLength < 0) return reply(400, { error: "Invalid content length" });
-  if (declaredLength > 16384) return reply(413, { error: "Subscription request is too large" });
+  if (!Number.isFinite(declaredLength) || declaredLength < 0) return respond(400, { error: "Invalid content length" });
+  if (declaredLength > 16384) return respond(413, { error: "Subscription request is too large" });
   let body: any;
   try {
     const rawBody = await readBoundedBody(request, 16384);
     body = JSON.parse(rawBody);
   } catch (error) {
-    if (error instanceof RangeError && error.message === "too_large") return reply(413, { error: "Subscription request is too large" });
-    return reply(400, { error: "Invalid request body" });
+    if (error instanceof RangeError && error.message === "too_large") return respond(413, { error: "Subscription request is too large" });
+    return respond(400, { error: "Invalid request body" });
   }
   if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.action !== "string") {
-    return reply(400, { error: "Invalid subscription action request" });
+    return respond(400, { error: "Invalid subscription action request" });
   }
 
   if (body.action === "save_plan") {
@@ -123,7 +133,7 @@ Deno.serve(async (request: Request) => {
         (body.max_menu_items !== undefined && body.max_menu_items !== null && typeof body.max_menu_items !== "number") ||
         (body.max_staff !== undefined && body.max_staff !== null && typeof body.max_staff !== "number") ||
         (body.features !== undefined && !Array.isArray(body.features))) {
-      return reply(400, { error: "Plan fields must use their expected data types." });
+      return respond(400, { error: "Plan fields must use their expected data types." });
     }
     const id = body.id ?? null;
     const name = body.name.trim();
@@ -140,7 +150,7 @@ Deno.serve(async (request: Request) => {
         !Number.isSafeInteger(price) || price < 0 || price > 100000000000 ||
         !validLimit(maxItems) || !validLimit(maxStaff) || !validFeatures(features) ||
         !Number.isInteger(body.sort_order ?? 0) || Math.abs(body.sort_order ?? 0) > 100000) {
-      return reply(400, { error: "Plan data is invalid. Check name, code, interval, currency, price and limits." });
+      return respond(400, { error: "Plan data is invalid. Check name, code, interval, currency, price and limits." });
     }
     const payload = {
       ...(id ? { id } : {}), name, code, description, billing_interval: interval, currency,
@@ -149,52 +159,52 @@ Deno.serve(async (request: Request) => {
       is_active: body.is_active, sort_order: body.sort_order ?? 0, updated_at: new Date().toISOString()
     };
     const saved = await db.from("subscription_plans").upsert(payload, { onConflict: "id" }).select("*").single();
-    if (saved.error) return reply(400, { error: saved.error.message || "Could not save plan" });
-    return reply(200, { plan: saved.data });
+    if (saved.error) return respond(400, { error: saved.error.message || "Could not save plan" });
+    return respond(200, { plan: saved.data });
   }
 
   if (body.action === "schedule_cancellation") {
     if (Object.keys(body).some(key => !["action","subscription_id"].includes(key)) ||
         typeof body.subscription_id !== "string") {
-      return reply(400, { error: "Subscription cancellation fields are invalid" });
+      return respond(400, { error: "Subscription cancellation fields are invalid" });
     }
     const subscriptionId = body.subscription_id;
-    if (!uuid.test(subscriptionId)) return reply(400, { error: "Subscription identifier is invalid" });
+    if (!uuid.test(subscriptionId)) return respond(400, { error: "Subscription identifier is invalid" });
     const cancelled = await db.rpc("platform_schedule_subscription_cancellation", {
       p_subscription_id: subscriptionId, p_actor_user_id: userId
     });
-    if (cancelled.error) return reply(409, { error: cancelled.error.message || "Could not schedule cancellation" });
-    return reply(200, { cancel_at_period_end: true, effective_at: cancelled.data });
+    if (cancelled.error) return respond(409, { error: cancelled.error.message || "Could not schedule cancellation" });
+    return respond(200, { cancel_at_period_end: true, effective_at: cancelled.data });
   }
 
   if (body.action === "assign_trial") {
     if (Object.keys(body).some(key => !["action","restaurant_id","plan_id","days"].includes(key)) ||
         typeof body.restaurant_id !== "string" || typeof body.plan_id !== "string") {
-      return reply(400, { error: "Trial assignment fields are invalid" });
+      return respond(400, { error: "Trial assignment fields are invalid" });
     }
     const restaurantId = body.restaurant_id;
     const planId = body.plan_id;
     const days = body.days;
     if (!uuid.test(restaurantId) || !uuid.test(planId) || !Number.isInteger(days) || days < 1 || days > 90) {
-      return reply(400, { error: "Trial assignment data is invalid" });
+      return respond(400, { error: "Trial assignment data is invalid" });
     }
     const [restaurant, plan] = await Promise.all([
       db.from("restaurants").select("id").eq("id", restaurantId).maybeSingle(),
       db.from("subscription_plans").select("id").eq("id", planId).eq("is_active", true).maybeSingle()
     ]);
-    if (restaurant.error || plan.error) return reply(500, { error: "Could not validate restaurant or plan" });
-    if (!restaurant.data) return reply(404, { error: "Restaurant not found" });
-    if (!plan.data) return reply(404, { error: "Active plan not found" });
+    if (restaurant.error || plan.error) return respond(500, { error: "Could not validate restaurant or plan" });
+    if (!restaurant.data) return respond(404, { error: "Restaurant not found" });
+    if (!plan.data) return respond(404, { error: "Active plan not found" });
     const assigned = await db.rpc("platform_assign_restaurant_trial", {
       p_restaurant_id: restaurantId,
       p_plan_id: planId,
       p_trial_days: days,
       p_actor_user_id: userId
     });
-    if (assigned.error) return reply(409, { error: assigned.error.message || "Could not assign trial" });
+    if (assigned.error) return respond(409, { error: assigned.error.message || "Could not assign trial" });
     const row = Array.isArray(assigned.data) ? assigned.data[0] : assigned.data;
-    if (!row?.subscription_id) return reply(500, { error: "Trial assignment did not return a subscription" });
-    return reply(200, {
+    if (!row?.subscription_id) return respond(500, { error: "Trial assignment did not return a subscription" });
+    return respond(200, {
       subscription_id: row.subscription_id,
       status: row.status,
       current_period_start: row.current_period_start,
@@ -220,12 +230,12 @@ Deno.serve(async (request: Request) => {
         !["cash", "bank_transfer", "zaincash", "other"].includes(body.payment_method) ||
         (body.reference !== undefined && body.reference !== null && typeof body.reference !== "string") ||
         (body.notes !== undefined && body.notes !== null && typeof body.notes !== "string")) {
-      return reply(400, { error: "Payment fields must use their expected data types." });
+      return respond(400, { error: "Payment fields must use their expected data types." });
     }
     const reference = (body.reference || "").trim();
     const notes = (body.notes || "").trim();
     if (reference.length > 120 || notes.length > 500) {
-      return reply(400, { error: "Payment reference or notes are too long." });
+      return respond(400, { error: "Payment reference or notes are too long." });
     }
     const recorded = await db.rpc("platform_record_subscription_payment", {
       p_subscription_id: body.subscription_id,
@@ -238,14 +248,14 @@ Deno.serve(async (request: Request) => {
       p_actor_user_id: userId
     });
     if (recorded.error) {
-      return reply(409, { error: recorded.error.message || "Could not record subscription payment" });
+      return respond(409, { error: recorded.error.message || "Could not record subscription payment" });
     }
     const row = Array.isArray(recorded.data) ? recorded.data[0] : recorded.data;
     if (!row?.payment_id) {
-      return reply(500, { error: "Payment was not confirmed by the subscription service" });
+      return respond(500, { error: "Payment was not confirmed by the subscription service" });
     }
-    return reply(200, { payment: row });
+    return respond(200, { payment: row });
   }
 
-  return reply(400, { error: "Unsupported subscription action" });
+  return respond(400, { error: "Unsupported subscription action" });
 });
