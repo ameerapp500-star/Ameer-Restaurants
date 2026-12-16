@@ -215,16 +215,17 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         pendingOrderKey ||= crypto.randomUUID();
         persistCheckout();
         const order=await submitGuestOrder(client,{restaurantSlug:slug,...details,items:orderItems,idempotencyKey:pendingOrderKey,preview});
-        // Keep the cart available when the customer returns from WhatsApp.
-        // Reusing this idempotency key prevents an unchanged retry from creating a duplicate order;
-        // any cart edit clears the key and allows a genuinely revised order.
-        // Preserve this order's details for a return from WhatsApp; a separate action starts a clean order.
-        hasSubmittedOrder = true;
-        newOrderButton.hidden = false;
-        persistCheckout();
-        renderCart();
+        // Build the WhatsApp receipt from the confirmed server response before clearing the cart.
         const lines=Array.isArray(order.items)&&order.items.length?order.items.map(item=>`• ${item.name} × ${item.quantity} — ${money(item.line_total_minor,order.currency || restaurant.currency)}`).join('\n'):orderItems.map(({menu_item_id,quantity})=>`• ${itemMap.get(menu_item_id)?.name || 'وجبة'} × ${quantity}`).join('\n');
         const total=money(order.total_minor ?? cartTotal(),order.currency || restaurant.currency);
+        // The order is safely stored now: start the next order with an empty cart,
+        // while keeping customer details so they do not need to type them again.
+        cart.clear();
+        pendingOrderKey = null;
+        hasSubmittedOrder = false;
+        newOrderButton.hidden = true;
+        renderCart();
+        persistCheckout();
         const message=[
           `طلب جديد من موقع ${restaurant.name}`,
           `رقم الطلب: ${order.order_id}`,
