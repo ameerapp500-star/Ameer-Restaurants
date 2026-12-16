@@ -49,7 +49,7 @@ test('platform admin reviews applications through the protected Edge Function', 
   assert.match(adminUi,/data-reject-application/);
 });
 test('reviews record reviewer and timestamp and reject non-pending requests', () => {
-  assert.match(migration,/reviewed_by=p_actor_user_id/);
+  assert.match(migration,/reviewed_by\\s*=\\s*p_actor_user_id/);
   assert.match(migration,/reviewed_at=now\(\)/);
   assert.match(migration,/Only pending applications can be reviewed/);
 });
