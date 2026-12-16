@@ -482,6 +482,8 @@ export async function mountDashboard(client, root) {
       try {
         const latest = await listRestaurantOrders(client, restaurantId);
         if (requestSequence !== ordersRefreshSequence || activeRestaurant?.id !== restaurantId || !root.querySelector('#dashRefreshOrders')) return;
+        const recoveredConnection = orderAlertsOffline;
+        orderAlertsOffline = false;
         const changes = diffOrderUpdates(orderStatusSnapshot, latest);
         orders = latest;
         orderStatusSnapshot = changes.snapshot;
@@ -506,15 +508,22 @@ export async function mountDashboard(client, root) {
             } else {
               message = `وصلت تحديثات جديدة على ${changes.updates.length} طلبات`;
             }
-            status(message);
+            status(recoveredConnection ? 'عاد الاتصال بالإنترنت. ' + message : message);
           } else if (manual) {
             status('تم تحديث قائمة الطلبات.');
+          } else if (recoveredConnection) {
+            status('عاد الاتصال بالإنترنت، وتحديث الطلبات يعمل الآن.');
           }
         } else if (manual) {
           status('قائمة الطلبات محدثة بالفعل.');
+        } else if (recoveredConnection) {
+          status('عاد الاتصال بالإنترنت، وتحديث الطلبات يعمل الآن.');
         }
       } catch (error) {
-        if (manual) status('تعذر تحديث الطلبات: ' + error.message);
+        if (requestSequence === ordersRefreshSequence && activeRestaurant?.id === restaurantId && root.querySelector('#dashRefreshOrders')) {
+          if (!orderAlertsOffline) status('تعذر الاتصال لتحديث الطلبات تلقائياً. تحقق من الإنترنت؛ ستتم إعادة المحاولة تلقائياً.', { duration: 0 });
+          orderAlertsOffline = true;
+        }
       } finally {
         ordersPollInFlight = false;
         const currentButton = root.querySelector('#dashRefreshOrders');
