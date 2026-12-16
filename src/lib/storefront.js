@@ -81,7 +81,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       </div>
       <footer class="storefront-footer"><b>${safe(restaurant.name)}</b><span>تم إنشاء الموقع بواسطة Ameer Restaurants</span></footer>
       <div class="store-cart-bar"><span>سلتك: <b id="storeCartCount">0</b> وجبة · <strong id="storeCartTotal">${money(0,restaurant.currency)}</strong></span><button id="storeOpenCart" type="button" disabled>عرض السلة وإكمال الطلب</button></div>
-      <section class="store-cart-modal" id="storeCartModal" role="dialog" aria-modal="true" aria-labelledby="storeCartTitle" tabindex="-1" hidden><div class="store-cart-card"><button type="button" id="storeCloseCart" class="store-cart-close" aria-label="إغلاق">×</button><h2 id="storeCartTitle">سلة الطلب</h2><div id="storeCartLines"></div><div class="store-cart-total">المجموع: <strong id="storeModalTotal"></strong></div><form id="storeCheckout" autocomplete="off" data-form-type="other"><label>الاسم<input name="customer_name" autocomplete="new-password" readonly data-lpignore="true" required minlength="2" maxlength="100"></label><label>رقم الهاتف<input name="customer_phone" type="tel" autocomplete="new-password" readonly data-lpignore="true" required minlength="5" maxlength="30"></label><label>عنوان التوصيل<textarea name="delivery_address" autocomplete="off" readonly maxlength="500"></textarea></label><label>ملاحظات<textarea name="notes" autocomplete="off" readonly maxlength="1000"></textarea></label><button class="store-checkout-submit" type="submit">تأكيد الطلب وإرساله عبر واتساب</button><p class="store-payment-note">الدفع نقداً عند الاستلام — لا يوجد دفع إلكتروني.</p><p id="storeCheckoutResult" role="status"></p></form><small>يُعاد احتساب الأسعار والتوفر من قاعدة بيانات المطعم عند إرسال الطلب.</small></div></section>
+      <section class="store-cart-modal" id="storeCartModal" role="dialog" aria-modal="true" aria-labelledby="storeCartTitle" tabindex="-1" hidden><div class="store-cart-card"><button type="button" id="storeCloseCart" class="store-cart-close" aria-label="إغلاق">×</button><h2 id="storeCartTitle">سلة الطلب</h2><div id="storeCartLines"></div><div class="store-cart-total">المجموع: <strong id="storeModalTotal"></strong></div><form id="storeCheckout" autocomplete="off" data-form-type="other"><label>الاسم<input name="customer_name" autocomplete="new-password" readonly data-lpignore="true" required minlength="2" maxlength="100"></label><label>رقم الهاتف<input name="customer_phone" type="tel" autocomplete="new-password" readonly data-lpignore="true" required minlength="5" maxlength="30"></label><label>عنوان التوصيل<textarea name="delivery_address" autocomplete="off" readonly maxlength="500"></textarea></label><label>ملاحظات<textarea name="notes" autocomplete="off" readonly maxlength="1000"></textarea></label><button class="store-checkout-submit" type="submit">تأكيد الطلب وإرساله عبر واتساب</button><button class="store-new-order" id="storeNewOrder" type="button" hidden>بدء طلب جديد ومسح بيانات السابق</button><p class="store-payment-note">الدفع نقداً عند الاستلام — لا يوجد دفع إلكتروني.</p><p id="storeCheckoutResult" role="status"></p></form><small>يُعاد احتساب الأسعار والتوفر من قاعدة بيانات المطعم عند إرسال الطلب.</small></div></section>
     </main>`;
 
 
@@ -91,12 +91,13 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
     let savedCheckout = null;
     try { savedCheckout = JSON.parse(localStorage.getItem(checkoutStorageKey) || 'null'); } catch {}
     let pendingOrderKey = savedCheckout?.idempotencyKey || null;
+    let hasSubmittedOrder = savedCheckout?.hasSubmittedOrder === true;
     function persistCheckout() {
       // Preserve the cart and customer details so the customer can revise the order after returning from WhatsApp.
       try {
         const form = root.querySelector('#storeCheckout');
         const customerDetails = form ? Object.fromEntries(new FormData(form)) : {};
-        localStorage.setItem(checkoutStorageKey, JSON.stringify({ cart: [...cart.entries()], idempotencyKey: pendingOrderKey, customerDetails }));
+        localStorage.setItem(checkoutStorageKey, JSON.stringify({ cart: [...cart.entries()], idempotencyKey: pendingOrderKey, customerDetails, hasSubmittedOrder }));
       } catch {}
     }
     if (Array.isArray(savedCheckout?.cart)) {
@@ -178,7 +179,24 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       const field = checkoutForm.elements.namedItem(fieldName);
       if (field && typeof savedDetails[fieldName] === 'string') field.value = savedDetails[fieldName];
     }
-    savedCheckout = { cart: [...cart.entries()], idempotencyKey: pendingOrderKey, customerDetails: savedDetails };
+    savedCheckout = { cart: [...cart.entries()], idempotencyKey: pendingOrderKey, customerDetails: savedDetails, hasSubmittedOrder };
+    const newOrderButton = root.querySelector('#storeNewOrder');
+    newOrderButton.hidden = !hasSubmittedOrder;
+    newOrderButton.addEventListener('click', () => {
+      cart.clear();
+      pendingOrderKey = null;
+      hasSubmittedOrder = false;
+      checkoutForm.reset();
+      for (const fieldName of ['customer_name', 'customer_phone', 'delivery_address', 'notes']) {
+        const field = checkoutForm.elements.namedItem(fieldName);
+        if (field) field.value = '';
+      }
+      root.querySelector('#storeCheckoutResult').textContent = '';
+      newOrderButton.hidden = true;
+      try { localStorage.removeItem(checkoutStorageKey); } catch {}
+      renderCart();
+      persistCheckout();
+    });
     persistCheckout();
     checkoutForm.querySelectorAll('input[name], textarea[name]').forEach(field => {
       field.addEventListener('focus', () => { field.removeAttribute('readonly'); });
@@ -200,7 +218,9 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         // Keep the cart available when the customer returns from WhatsApp.
         // Reusing this idempotency key prevents an unchanged retry from creating a duplicate order;
         // any cart edit clears the key and allows a genuinely revised order.
-        // Keep customer details after the WhatsApp handoff so the order can be edited and retried.
+        // Preserve this order's details for a return from WhatsApp; a separate action starts a clean order.
+        hasSubmittedOrder = true;
+        newOrderButton.hidden = false;
         persistCheckout();
         renderCart();
         const lines=Array.isArray(order.items)&&order.items.length?order.items.map(item=>`• ${item.name} × ${item.quantity} — ${money(item.line_total_minor,order.currency || restaurant.currency)}`).join('\n'):orderItems.map(({menu_item_id,quantity})=>`• ${itemMap.get(menu_item_id)?.name || 'وجبة'} × ${quantity}`).join('\n');
