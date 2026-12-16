@@ -609,7 +609,7 @@ export async function mountDashboard(client, root) {
           status('تعذر تحديث حالة الطلب: ' + error.message);
         }
       } finally {
-        if (ordersPollTimer === null && activeRestaurant?.id === restaurantId && root.querySelector('#dashRefreshOrders')) {
+        if (!['owner','manager'].includes(activeRole) && ordersPollTimer === null && activeRestaurant?.id === restaurantId && root.querySelector('#dashRefreshOrders')) {
           ordersPollTimer = window.setInterval(() => refresh(), 15000);
         }
       }
@@ -617,7 +617,11 @@ export async function mountDashboard(client, root) {
 
     // Orders are polled while this tab is open because the orders table is not
     // currently included in the project's Realtime publication.
-    ordersPollTimer = window.setInterval(() => refresh({ notify: true }), 15000);
+    // Owners and managers use the shared background alert poller; avoid a second
+    // simultaneous 15-second request loop while the orders tab is open.
+    if (!['owner','manager'].includes(activeRole)) {
+      ordersPollTimer = window.setInterval(() => refresh({ notify: true }), 15000);
+    }
   }
   function bindMenu(){
     root.querySelector('#dashCategoryForm')?.addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;const d=Object.fromEntries(new FormData(form));const button=form.querySelector('button[type="submit"]');const duplicate=findDuplicateCategory(menu.categories,d.name);if(duplicate){status(`هذا القسم موجود مسبقاً باسم «${duplicate.name}». اختر اسماً مختلفاً أو عدّل القسم الموجود.`);return;}button.disabled=true;try{await saveMenuCategory(client,activeRestaurant.id,d);menu=await listMenu(client,activeRestaurant.id);root.querySelector('#dashEditorContent').innerHTML=menuView();bindMenu();status('تمت إضافة القسم.');}catch(err){status(err.message);button.disabled=false;}});
