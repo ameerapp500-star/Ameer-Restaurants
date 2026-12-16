@@ -24,5 +24,5 @@ test('order status polling restarts only for the same active restaurant and orde
   const start = source.indexOf("root.querySelectorAll('[data-order-status]')");
   const end = source.indexOf('// Orders are polled while this tab is open', start);
   const handler = source.slice(start, end);
-  assert.match(handler, /ordersPollTimer === null && activeRestaurant\?\.id === restaurantId && root\.querySelector\('#dashRefreshOrders'\)/);
+  assert.match(handler, /!\['owner','manager'\]\.includes\(activeRole\) && ordersPollTimer === null && activeRestaurant\?\.id === restaurantId && root\.querySelector\('#dashRefreshOrders'\)/);
 });
