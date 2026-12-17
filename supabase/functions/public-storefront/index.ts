@@ -5,6 +5,7 @@ function isAllowedOrigin(origin: string | null): origin is string {
   if (!origin) return false;
   if (origin === allowedOrigin) return true;
   if (origin === "https://storefront-olive-refresh.ameer-restaurants.pages.dev") return true;
+  if (origin === "https://ameer-restaurants.vercel.app") return true;
   return /^https:\/\/(?:[a-f0-9]{8}\.)?ameer-restaurants\.pages\.dev$/.test(origin) ||
     /^https:\/\/ameer-restaurants-[a-z0-9-]+-ameer-restaurants\.vercel\.app$/.test(origin);
 }
