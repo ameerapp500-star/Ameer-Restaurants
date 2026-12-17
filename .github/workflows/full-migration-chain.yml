@@ -3,8 +3,19 @@ name: Full Supabase migration-chain test
 on:
   push:
     branches:
-      - full-migration-chain-test-dec18
-      - migration-history-reconciliation-dec18
+      - '**'
+    paths:
+      - 'supabase/migrations/**'
+      - 'tests/postgres/full-chain-*.sql'
+      - '.github/workflows/full-migration-chain.yml'
+  pull_request:
+    branches:
+      - main
+      - storefront-olive-refresh
+    paths:
+      - 'supabase/migrations/**'
+      - 'tests/postgres/full-chain-*.sql'
+      - '.github/workflows/full-migration-chain.yml'
   workflow_dispatch:
 
 permissions:
@@ -21,7 +32,7 @@ jobs:
       PGUSER: supabase_admin
       PGPASSWORD: postgres
     steps:
-      - name: Check out isolated test branch
+      - name: Check out source
         uses: actions/checkout@v5
 
       - name: Install PostgreSQL client
