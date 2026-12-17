@@ -371,7 +371,7 @@ export async function mountDashboard(client, root) {
           if (isCurrent()) status(error.message);
         }
       }
-      if (button.dataset.tab !== 'orders' && isCurrent()) startOrderAlerts();
+      if (isCurrent()) startOrderAlerts();
     }));
     bindProfile();
     root.querySelector('#dashPublish')?.addEventListener('click',async event=>{
