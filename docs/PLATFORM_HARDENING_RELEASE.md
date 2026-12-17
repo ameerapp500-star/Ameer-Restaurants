@@ -25,3 +25,14 @@ The frontend preview for `hardening-bundle-dec17` is deployed, but the live Supa
 
 ## Test coverage limits
 The current CI workflow passed for the PR commit. The hardening tests are static source assertions; they do not execute PostgreSQL functions or prove live Edge Function behavior. A separate database integration test is still required before treating the SQL changes as fully validated.
+
+
+## Additional Supabase advisor findings (read-only review)
+- Auth leaked-password protection is disabled. Enabling it is a worthwhile account-security improvement, but it changes live Auth behavior; leave it off until the project owner explicitly approves the setting change.
+- Supabase reports 16 SECURITY DEFINER functions executable by authenticated users. This is not automatically a vulnerability: several are intended authenticated RPCs and must perform their own authorization checks. Review each function's grants and internal role/ownership checks before changing privileges; do not mass-revoke.
+- Five private-schema tables have RLS enabled without policies. These are in the non-exposed `private` schema and appear intentionally inaccessible through normal client APIs; verify schema exposure and grants before adding policies.
+- The advisor identified an unindexed foreign key on `restaurant_applications.reviewed_by`. The migration now adds `restaurant_applications_reviewed_by_idx` with `IF NOT EXISTS`.
+- Several indexes are reported unused. Do not remove them based on a short observation window; usage depends on workload and can be low in a new project.
+
+## Order-edit payload validation refinement
+The migration now rejects JSON items that are not objects, missing/empty/non-UUID menu item IDs, and missing or malformed quantities before deleting existing order rows. This closes a NULL-comparison edge case in the earlier validation expression. Static regression assertions were added. PostgreSQL integration tests are still required before live rollout.
