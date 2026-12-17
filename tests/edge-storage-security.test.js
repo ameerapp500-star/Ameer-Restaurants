@@ -41,7 +41,7 @@ test('image processor bounds bytes and pixels, validates signatures, and normali
 test('image processor uses compare-and-swap before replacing an image pointer', () => {
   assert.match(processor, /previousPath === null[\s\S]*?updateQuery\.is\(column, null\)[\s\S]*?updateQuery\.eq\(column, previousPath\)/);
   assert.match(processor, /if \(updateError \|\| !updated\)/);
-  assert.match(processor, /allowedPreviousPath\(previousPath, restaurantId, kind, menuItemId\)/);
+  assert.match(processor, /previousPath !== null && allowedPreviousPath\(previousPath, restaurantId, kind, menuItemId\)/);
 });
 
 test('private storage bucket is restricted to supported image formats and scoped membership reads', () => {
