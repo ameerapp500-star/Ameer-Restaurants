@@ -17,7 +17,7 @@ jobs:
       PGHOST: 127.0.0.1
       PGPORT: 5432
       PGDATABASE: ameer_fullchain_test
-      PGUSER: postgres
+      PGUSER: supabase_admin
       PGPASSWORD: postgres
     steps:
       - name: Check out isolated test branch
@@ -31,6 +31,7 @@ jobs:
       - name: Start disposable Supabase PostgreSQL 17
         run: |
           docker run -d --name ameer-fullchain-db \
+            -e POSTGRES_USER="$PGUSER" \
             -e POSTGRES_PASSWORD="$PGPASSWORD" \
             -e POSTGRES_DB="$PGDATABASE" \
             -p 5432:5432 \
@@ -55,6 +56,7 @@ jobs:
 
           docker rm -f ameer-fullchain-db
           docker run -d --name ameer-fullchain-db \
+            -e POSTGRES_USER="$PGUSER" \
             -e POSTGRES_PASSWORD="$PGPASSWORD" \
             -e POSTGRES_DB="$PGDATABASE" \
             -p 5432:5432 \
@@ -96,4 +98,5 @@ jobs:
       - name: Show resulting database version and migration count
         run: |
           psql -X -c 'select version();'
-          psql -X -c "select count(*) as applied_migration_files from pg_extension where extname = 'pg_cron';"
+          echo "Applied migration files: $(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l)"
+          psql -X -c "select extname, extversion from pg_extension where extname = 'pg_cron';"
