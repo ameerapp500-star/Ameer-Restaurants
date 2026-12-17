@@ -24,7 +24,7 @@ The frontend preview for `hardening-bundle-dec17` is deployed, but the live Supa
 7. Merge only to `storefront-olive-refresh` after review and approval. Do not merge to `main` or publish production without separate approval.
 
 ## Test coverage limits
-The latest recorded CI run (run 50082935939) failed while parsing the regression test file because of a malformed JavaScript regular expression; the SQL migration also contained malformed validation text discovered during follow-up review. Both files have since been repaired on the PR branch. A new CI run for the repaired head has not yet been returned by GitHub, so the latest head is not CI-verified. The hardening tests remain static source assertions; they do not execute PostgreSQL functions or prove live Edge Function behavior. A separate database integration test is still required before treating the SQL changes as fully validated.
+Earlier CI run 50082935939 exposed malformed JavaScript test syntax, and follow-up review found malformed SQL validation text. Both were repaired. The subsequent compatibility review also caught and removed an unintended approval gate that would have broken the existing self-service restaurant-creation flow. Latest CI run 50084300378 passed on PR head 0773a11: dependency install, high/critical vulnerability audit, all automated tests, production build, and preview artifact upload. The hardening tests remain static source assertions; they do not execute PostgreSQL functions or prove live Edge Function behavior. A separate database integration test is still required before treating the SQL changes as fully validated.
 
 
 ## Additional Supabase advisor findings (read-only review)
