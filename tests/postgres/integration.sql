@@ -5,6 +5,8 @@ declare
   v_restaurant uuid;
   v_other_restaurant uuid;
   v_menu_item uuid;
+  v_category_id uuid;
+  v_other_category_id uuid;
   v_other_menu_item uuid;
   v_overflow_item uuid;
   v_order uuid;
@@ -13,6 +15,8 @@ declare
   v_failed boolean;
   v_created public.restaurants%rowtype;
 begin
+  insert into auth.users(id) values (v_user);
+
   -- Unauthenticated restaurant creation must fail.
   perform set_config('request.jwt.claim.sub', '', false);
   v_failed := false;
@@ -41,20 +45,25 @@ begin
     '#556143','#c89b52','ar',null,null,null
   );
 
-  insert into public.menu_items(restaurant_id, name, price_minor, status)
-  values (v_restaurant, 'Test meal', 4000, 'available')
+  insert into public.menu_categories(restaurant_id, name)
+  values (v_restaurant, 'Test category') returning id into v_category_id;
+  insert into public.menu_categories(restaurant_id, name)
+  values (v_other_restaurant, 'Other category') returning id into v_other_category_id;
+
+  insert into public.menu_items(restaurant_id, category_id, name, price_minor, status)
+  values (v_restaurant, v_category_id, 'Test meal', 4000, 'available')
   returning id into v_menu_item;
 
-  insert into public.menu_items(restaurant_id, name, price_minor, status)
-  values (v_other_restaurant, 'Foreign meal', 1000, 'available')
+  insert into public.menu_items(restaurant_id, category_id, name, price_minor, status)
+  values (v_other_restaurant, v_other_category_id, 'Foreign meal', 1000, 'available')
   returning id into v_other_menu_item;
 
-  insert into public.menu_items(restaurant_id, name, price_minor, status)
-  values (v_restaurant, 'Overflow meal', 200000000000000000, 'available')
+  insert into public.menu_items(restaurant_id, category_id, name, price_minor, status)
+  values (v_restaurant, v_category_id, 'Overflow meal', 200000000000000000, 'available')
   returning id into v_overflow_item;
 
-  insert into public.orders(restaurant_id, status, delivery_fee_minor)
-  values (v_restaurant, 'pending', 500)
+  insert into public.orders(restaurant_id, customer_name, customer_phone, status, delivery_fee_minor)
+  values (v_restaurant, 'Test Customer', '+9647800000000', 'new', 500)
   returning id into v_order;
 
   perform set_config('test.allowed_restaurant_id', v_restaurant::text, false);
@@ -196,7 +205,7 @@ begin
   end if;
 
   -- Staff role must not be allowed to edit restaurant orders.
-  perform set_config('test.member_role', 'staff', false);
+  perform set_config('test.member_role', 'editor', false);
   v_failed := false;
   begin
     perform public.owner_edit_restaurant_order(
@@ -210,7 +219,7 @@ begin
 
   -- A menu item marked unavailable cannot be added.
   insert into public.menu_items(restaurant_id, name, price_minor, status)
-  values (v_restaurant, 'Unavailable meal', 1500, 'unavailable')
+  values (v_restaurant, v_category_id, 'Hidden meal', 1500, 'hidden')
   returning id into v_overflow_item;
   v_failed := false;
   begin
