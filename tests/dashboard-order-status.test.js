@@ -31,7 +31,8 @@ test('completed and cancelled orders keep the status selector enabled for owner 
   const start = source.indexOf('const ordersView = () =>');
   const end = source.indexOf('function bindEditor()', start);
   const view = source.slice(start, end);
-  assert.match(view, /<select data-order-status=\"\$\{order\.id\}\">/);
-  assert.doesNotMatch(view, /data-order-status=\"\$\{order\.id\}\" disabled/);
+  const selector = view.match(/<select data-order-status=\"\$\{order\.id\}\"[^>]*>/)?.[0] || '';
+  assert.ok(selector, 'order status selector should render');
+  assert.doesNotMatch(selector, /\sdisabled(?:\s|>)/);
   assert.match(view, /\['completed','مكتمل'\],\['cancelled','ملغي'\]/);
 });
