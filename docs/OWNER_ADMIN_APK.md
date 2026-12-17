@@ -35,7 +35,7 @@ A remote HTTPS WebView is intentional: the current Edge Functions enforce an exa
 
 ## Backend and release gates
 
-The repository still has no confirmed production website origin or activated Supabase project. The README states that migrations, Auth configuration, Edge Function deployment, administrator bootstrap, and end-to-end checks remain pending.
+The dedicated Supabase project is active: the full 56-migration history is applied, all six Edge Functions are active, scheduled subscription jobs are enabled, and exactly one platform-admin account is provisioned. The development branch has a successful GitHub verification run and Vercel commit status. This does not yet prove the authenticated admin website workflow or an installed Android APK. The final production HTTPS origin and production hosting choice are still release decisions; the Vercel Hobby preview is not approved as a commercial production host.
 
 Before producing a usable APK:
 1. The owner selects/approves the dedicated Supabase project and production HTTPS website origin.
