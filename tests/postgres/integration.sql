@@ -214,11 +214,11 @@ begin
     );
   exception when sqlstate '42501' then v_failed := true;
   end;
-  if not v_failed then raise exception 'Staff member was allowed to edit order'; end if;
+  if not v_failed then raise exception 'Editor role was allowed to edit order'; end if;
   perform set_config('test.member_role', 'owner', false);
 
   -- A menu item marked unavailable cannot be added.
-  insert into public.menu_items(restaurant_id, name, price_minor, status)
+  insert into public.menu_items(restaurant_id, category_id, name, price_minor, status)
   values (v_restaurant, v_category_id, 'Hidden meal', 1500, 'hidden')
   returning id into v_overflow_item;
   v_failed := false;
