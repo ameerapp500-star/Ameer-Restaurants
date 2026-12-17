@@ -132,7 +132,8 @@ begin
     select * into v_menu_item from public.menu_items
       where id = (v_item->>'menu_item_id')::uuid
         and restaurant_id = p_restaurant_id
-        and status in ('available','sold_out');
+        and status in ('available','sold_out')
+      for share;
     if not found then raise exception 'A selected menu item is unavailable' using errcode = '22023'; end if;
     v_subtotal := v_subtotal + v_menu_item.price_minor * v_quantity;
     v_count := v_count + 1;
