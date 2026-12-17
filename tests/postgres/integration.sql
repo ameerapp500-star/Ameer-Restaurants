@@ -1,0 +1,145 @@
+-- Executes against a throwaway PostgreSQL database after fixture.sql and the target migration.
+do $$
+declare
+  v_user uuid := '11111111-1111-4111-8111-111111111111';
+  v_restaurant uuid;
+  v_other_restaurant uuid;
+  v_menu_item uuid;
+  v_other_menu_item uuid;
+  v_overflow_item uuid;
+  v_order uuid;
+  v_before_count integer;
+  v_after_count integer;
+  v_failed boolean;
+  v_created public.restaurants%rowtype;
+begin
+  -- Unauthenticated restaurant creation must fail.
+  perform set_config('request.jwt.claim.sub', '', false);
+  v_failed := false;
+  begin
+    perform public.create_restaurant_from_approved_application(
+      'Unauthenticated','no-auth-test','', 'IQD','#556143','#c89b52','ar',null,null,null
+    );
+  exception when others then
+    if sqlstate = 'P0001' then v_failed := true; else raise; end if;
+  end;
+  if not v_failed then raise exception 'Unauthenticated restaurant creation unexpectedly succeeded'; end if;
+
+  perform set_config('request.jwt.claim.sub', v_user::text, false);
+  select * into v_created
+  from public.create_restaurant_from_approved_application(
+    'Integration Restaurant','integration-restaurant','Fixture restaurant','IQD',
+    '#556143','#c89b52','ar',null,null,'Test address'
+  );
+  v_restaurant := v_created.id;
+  if v_created.status <> 'draft' then raise exception 'Restaurant must be created as draft'; end if;
+  if v_created.owner_user_id <> v_user then raise exception 'Restaurant owner was not assigned to auth.uid()'; end if;
+
+  select id into v_other_restaurant
+  from public.create_restaurant_from_approved_application(
+    'Other Restaurant','other-integration-restaurant','Other fixture','IQD',
+    '#556143','#c89b52','ar',null,null,null
+  );
+
+  insert into public.menu_items(restaurant_id, name, price_minor, status)
+  values (v_restaurant, 'Test meal', 4000, 'available')
+  returning id into v_menu_item;
+
+  insert into public.menu_items(restaurant_id, name, price_minor, status)
+  values (v_other_restaurant, 'Foreign meal', 1000, 'available')
+  returning id into v_other_menu_item;
+
+  insert into public.menu_items(restaurant_id, name, price_minor, status)
+  values (v_restaurant, 'Overflow meal', 200000000000000000, 'available')
+  returning id into v_overflow_item;
+
+  insert into public.orders(restaurant_id, status, delivery_fee_minor)
+  values (v_restaurant, 'pending', 500)
+  returning id into v_order;
+
+  perform set_config('test.allowed_restaurant_id', v_restaurant::text, false);
+  perform set_config('test.member_role', 'owner', false);
+
+  -- Valid edit: server-side price is used and totals are recalculated.
+  perform public.owner_edit_restaurant_order(
+    v_restaurant, v_order,
+    jsonb_build_array(jsonb_build_object('menu_item_id', v_menu_item, 'quantity', 2))
+  );
+  if (select subtotal_minor from public.orders where id = v_order) <> 8000 then
+    raise exception 'Subtotal calculation failed';
+  end if;
+  if (select total_minor from public.orders where id = v_order) <> 8500 then
+    raise exception 'Total calculation failed';
+  end if;
+  if (select count(*) from public.order_items where order_id = v_order) <> 1 then
+    raise exception 'Valid order edit did not create exactly one item';
+  end if;
+
+  -- Invalid quantity must not delete the previous valid order rows.
+  select count(*) into v_before_count from public.order_items where order_id = v_order;
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant, v_order,
+      jsonb_build_array(jsonb_build_object('menu_item_id', v_menu_item, 'quantity', 0))
+    );
+  exception when sqlstate '22023' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Invalid quantity was accepted'; end if;
+  select count(*) into v_after_count from public.order_items where order_id = v_order;
+  if v_after_count <> v_before_count then raise exception 'Invalid payload changed existing order rows'; end if;
+
+  -- A menu item belonging to another restaurant must be rejected.
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant, v_order,
+      jsonb_build_array(jsonb_build_object('menu_item_id', v_other_menu_item, 'quantity', 1))
+    );
+  exception when sqlstate '22023' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Cross-restaurant menu item was accepted'; end if;
+  select count(*) into v_after_count from public.order_items where order_id = v_order;
+  if v_after_count <> v_before_count then raise exception 'Cross-restaurant payload changed existing order rows'; end if;
+
+  -- Bigint overflow must be rejected before replacing order items.
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant, v_order,
+      jsonb_build_array(jsonb_build_object('menu_item_id', v_overflow_item, 'quantity', 50))
+    );
+  exception when sqlstate '22003' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Overflowing order amount was accepted'; end if;
+  select count(*) into v_after_count from public.order_items where order_id = v_order;
+  if v_after_count <> v_before_count then raise exception 'Overflow payload changed existing order rows'; end if;
+
+  -- Wrong restaurant membership must fail closed.
+  perform set_config('test.allowed_restaurant_id', v_other_restaurant::text, false);
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant, v_order,
+      jsonb_build_array(jsonb_build_object('menu_item_id', v_menu_item, 'quantity', 1))
+    );
+  exception when sqlstate '42501' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Cross-tenant order edit was accepted'; end if;
+
+  -- Completed orders cannot be edited.
+  perform set_config('test.allowed_restaurant_id', v_restaurant::text, false);
+  update public.orders set status = 'completed' where id = v_order;
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant, v_order,
+      jsonb_build_array(jsonb_build_object('menu_item_id', v_menu_item, 'quantity', 1))
+    );
+  exception when check_violation then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Completed order was editable'; end if;
+end;
+$$;
+
+select 'PostgreSQL hardening integration tests passed' as result;
