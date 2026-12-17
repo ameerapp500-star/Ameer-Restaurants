@@ -114,6 +114,16 @@ begin
     raise exception 'RLS is not enabled on public.restaurants';
   end if;
 
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'private'
+      and tablename = 'platform_admins'
+      and indexname = 'platform_admins_single_account'
+      and indexdef like 'CREATE UNIQUE INDEX%'
+  ) then
+    raise exception 'The single-platform-admin unique index is missing';
+  end if;
+
 
   -- Exercise the final owner-order correction function after the complete history.
   insert into public.menu_categories (restaurant_id, name, description, sort_order, is_visible)
