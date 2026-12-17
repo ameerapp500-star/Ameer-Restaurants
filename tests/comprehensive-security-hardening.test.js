@@ -6,14 +6,19 @@ const migration = await readFile(
   new URL('../supabase/migrations/20261217190000_comprehensive_security_hardening.sql', import.meta.url),
   'utf8'
 );
+const creationStart = migration.indexOf('create or replace function public.create_restaurant_from_approved_application');
+const creationEnd = migration.indexOf('$$;', creationStart) + 3;
+const creationFunction = migration.slice(creationStart, creationEnd);
 
-test('restaurant creation requires a locked approved application for the signed-in owner', () => {
-  assert.ok(migration.includes('auth.uid()'));
-  assert.ok(migration.includes("a.owner_user_id = v_user_id and a.status = 'approved'"));
-  assert.ok(migration.includes('for update'));
-  assert.ok(migration.includes('الحصول على موافقة الإدارة أولاً'));
-  assert.ok(migration.includes("set status = 'used', used_at = now()"));
+test('restaurant creation preserves authenticated self-service and draft-first publishing', () => {
+  assert.ok(creationFunction.includes('auth.uid()'));
+  assert.ok(creationFunction.includes('insert into public.restaurants'));
+  assert.ok(creationFunction.includes("'draft'"));
+  assert.ok(creationFunction.includes('return v_restaurant'));
+  assert.ok(!creationFunction.includes('restaurant_applications'));
+  assert.ok(!creationFunction.includes('approved'));
   assert.ok(migration.includes('revoke all on function public.create_restaurant_from_approved_application'));
+  assert.ok(migration.includes('grant execute on function public.create_restaurant_from_approved_application'));
 });
 
 test('order correction rejects null, non-array and empty item lists before destructive writes', () => {
