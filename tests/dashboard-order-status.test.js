@@ -26,3 +26,12 @@ test('order status polling restarts only for the same active restaurant and orde
   const handler = source.slice(start, end);
   assert.match(handler, /!\['owner','manager'\]\.includes\(activeRole\) && ordersPollTimer === null && activeRestaurant\?\.id === restaurantId && root\.querySelector\('#dashRefreshOrders'\)/);
 });
+
+test('completed and cancelled orders keep the status selector enabled for owner corrections', () => {
+  const start = source.indexOf('const ordersView = () =>');
+  const end = source.indexOf('function bindEditor()', start);
+  const view = source.slice(start, end);
+  assert.match(view, /<select data-order-status=\"\$\{order\.id\}\">/);
+  assert.doesNotMatch(view, /data-order-status=\"\$\{order\.id\}\" disabled/);
+  assert.match(view, /\['completed','مكتمل'\],\['cancelled','ملغي'\]/);
+});
