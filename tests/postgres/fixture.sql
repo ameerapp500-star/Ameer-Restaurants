@@ -72,8 +72,10 @@ language sql
 stable
 as $$
   select
-    nullif(current_setting('test.allowed_restaurant_id', true), '') = p_restaurant_id::text
-    and coalesce(nullif(current_setting('test.member_role', true), ''), '') = any (
-      select unnest(p_roles)::text
+    coalesce(nullif(current_setting('test.allowed_restaurant_id', true), '') = p_restaurant_id::text, false)
+    and exists (
+      select 1
+      from unnest(p_roles) as r(role_name)
+      where r.role_name::text = nullif(current_setting('test.member_role', true), '')
     )
 $$;
