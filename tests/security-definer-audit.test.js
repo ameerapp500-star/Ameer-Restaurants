@@ -9,7 +9,7 @@ const paths = [
   '../supabase/migrations/20261215120500_lock_staff_membership_writes.sql',
   '../supabase/migrations/20261215120546_safe_empty_category_delete.sql',
   '../supabase/migrations/20261215225525_restrict_public_membership_helpers.sql',
-  '../supabase/migrations/20261217190000_comprehensive_security_hardening.sql',
+  '../supabase/migrations/20261217225113_comprehensive_security_hardening.sql',
 ];
 const sources = await Promise.all(paths.map(path => readFile(new URL(path, import.meta.url), 'utf8')));
 const source = sources.join('\n');
