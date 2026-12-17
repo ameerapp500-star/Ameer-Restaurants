@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const [ui, edge] = await Promise.all([
+  readFile(new URL('../src/lib/platform-admin-ui.js', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/functions/platform-admin/index.ts', import.meta.url), 'utf8')
+]);
+
+test('platform admin GET response matches the dashboard data contract', () => {
+  for (const field of ['stats', 'restaurants', 'audit', 'applications']) {
+    assert.match(ui, new RegExp('overview\\.' + field));
+    assert.match(edge, new RegExp(field + '\\s*:'));
+  }
+  assert.match(edge, /platform_admin_overview/);
+  assert.match(edge, /platform_admin_recent_audit/);
+  assert.match(edge, /platform_admin_list_restaurants/);
+});
+
+test('platform admin status controls are implemented by the Edge Function', () => {
+  assert.match(ui, /changeStatus\\(button\\.dataset\\.suspend, 'suspend'\\)/);
+  assert.match(ui, /changeStatus\\(button\\.dataset\\.restore, 'restore'\\)/);
+  assert.match(edge, /'suspend'/);
+  assert.match(edge, /'restore'/);
+  assert.match(edge, /platform_admin_set_restaurant_status/);
+});
+
+test('service-role access is created only after the user is verified as platform admin', () => {
+  const adminCheck = edge.indexOf('rpc("is_current_platform_admin")');
+  const serviceClient = edge.indexOf('createClient(url, serviceKey');
+  assert.ok(adminCheck >= 0, 'platform-admin RPC check must exist');
+  assert.ok(serviceClient > adminCheck, 'service-role client must be created after the admin check');
+  assert.match(edge, /if \(adminCheckError\)/);
+  assert.match(edge, /if \(isAdmin !== true\)/);
+});
+
+test('admin request body is bounded and rejects undocumented fields', () => {
+  assert.match(edge, /readBoundedBody\\(request, 16384\\)/);
+  assert.match(edge, /Object\\.keys\\(body\\)\\.some/);
+  assert.match(edge, /application_id/);
+  assert.match(edge, /restaurant_id/);
+});
