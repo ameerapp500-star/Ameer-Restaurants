@@ -128,6 +128,8 @@ begin
   if not v_failed then raise exception 'Cross-tenant order edit was accepted'; end if;
 
   -- NULL, non-array, empty, and oversized item lists must all fail safely.
+  perform set_config('test.allowed_restaurant_id', v_restaurant::text, false);
+  perform set_config('test.member_role', 'owner', false);
   v_failed := false;
   begin
     perform public.owner_edit_restaurant_order(v_restaurant, v_order, null::jsonb);
