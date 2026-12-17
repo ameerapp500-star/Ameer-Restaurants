@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(new URL('../supabase/migrations/20261215125058_subscription_payment_records_and_renewal.sql', import.meta.url), 'utf8');
-const idempotencyMigration = await readFile(new URL('../supabase/migrations/20261216150000_idempotent_subscription_payment_recording.sql', import.meta.url), 'utf8');
+const idempotencyMigration = await readFile(new URL('../supabase/migrations/20261216152612_idempotent_subscription_payment_recording.sql', import.meta.url), 'utf8');
 const idempotentPaymentFunction = idempotencyMigration.slice(
   idempotencyMigration.indexOf('create or replace function public.platform_record_subscription_payment'),
   idempotencyMigration.indexOf('$function$;', idempotencyMigration.indexOf('create or replace function public.platform_record_subscription_payment')) + 11
