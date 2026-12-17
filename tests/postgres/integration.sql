@@ -10,6 +10,9 @@ declare
   v_other_category_id uuid;
   v_other_menu_item uuid;
   v_overflow_item uuid;
+  v_subtotal_overflow_item uuid;
+  v_total_overflow_item uuid;
+  v_cancel_order uuid;
   v_order uuid;
   v_before_count integer;
   v_after_count integer;
@@ -69,6 +72,10 @@ begin
   values (v_restaurant, 'Test Customer', '+9647800000000', 'new', 500)
   returning id into v_order;
 
+  insert into public.orders(restaurant_id, customer_name, customer_phone, status, delivery_fee_minor)
+  values (v_restaurant, 'Cancel Test', '+9647800000001', 'cancelled', 0)
+  returning id into v_cancel_order;
+
 
   -- Valid edit: server-side price is used and totals are recalculated.
   perform public.owner_edit_restaurant_order(
@@ -84,6 +91,19 @@ begin
   if (select count(*) from public.order_items where order_id = v_order) <> 1 then
     raise exception 'Valid order edit did not create exactly one item';
   end if;
+
+  -- Managers, like owners, may correct orders.
+  update public.restaurant_members set role = 'manager'
+   where restaurant_id = v_restaurant and user_id = v_user;
+  perform public.owner_edit_restaurant_order(
+    v_restaurant, v_order,
+    jsonb_build_array(jsonb_build_object('menu_item_id', v_menu_item, 'quantity', 1))
+  );
+  if (select total_minor from public.orders where id = v_order) <> 4500 then
+    raise exception 'Manager order correction failed';
+  end if;
+  update public.restaurant_members set role = 'owner'
+   where restaurant_id = v_restaurant and user_id = v_user;
 
   -- Invalid quantity must not delete the previous valid order rows.
   select count(*) into v_before_count from public.order_items where order_id = v_order;
@@ -124,6 +144,42 @@ begin
   if not v_failed then raise exception 'Overflowing order amount was accepted'; end if;
   select count(*) into v_after_count from public.order_items where order_id = v_order;
   if v_after_count <> v_before_count then raise exception 'Overflow payload changed existing order rows'; end if;
+
+  -- Each line fits bigint, but the combined subtotal must not overflow.
+  insert into public.menu_items(restaurant_id, category_id, name, price_minor, status)
+  values (v_restaurant, v_category_id, 'Subtotal overflow meal', 100000000000000000, 'available')
+  returning id into v_subtotal_overflow_item;
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant, v_order,
+      jsonb_build_array(
+        jsonb_build_object('menu_item_id', v_subtotal_overflow_item, 'quantity', 50),
+        jsonb_build_object('menu_item_id', v_subtotal_overflow_item, 'quantity', 50)
+      )
+    );
+  exception when sqlstate '22003' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Subtotal bigint overflow was accepted'; end if;
+  select count(*) into v_after_count from public.order_items where order_id = v_order;
+  if v_after_count <> v_before_count then raise exception 'Subtotal overflow changed existing order rows'; end if;
+
+  -- A valid bigint subtotal plus delivery fee must also fit bigint.
+  insert into public.menu_items(restaurant_id, category_id, name, price_minor, status)
+  values (v_restaurant, v_category_id, 'Total overflow meal', 184467440737095500, 'available')
+  returning id into v_total_overflow_item;
+  update public.orders set delivery_fee_minor = 1000 where id = v_order;
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant, v_order,
+      jsonb_build_array(jsonb_build_object('menu_item_id', v_total_overflow_item, 'quantity', 50))
+    );
+  exception when sqlstate '22003' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Total bigint overflow was accepted'; end if;
+  select count(*) into v_after_count from public.order_items where order_id = v_order;
+  if v_after_count <> v_before_count then raise exception 'Total overflow changed existing order rows'; end if;
 
   -- Wrong restaurant membership must fail closed.
   perform set_config('request.jwt.claim.sub', v_other_user::text, false);
@@ -248,6 +304,17 @@ begin
   exception when check_violation then v_failed := true;
   end;
   if not v_failed then raise exception 'Completed order was editable'; end if;
+
+  -- Cancelled orders are also immutable through this RPC.
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant, v_cancel_order,
+      jsonb_build_array(jsonb_build_object('menu_item_id', v_menu_item, 'quantity', 1))
+    );
+  exception when check_violation then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Cancelled order was editable'; end if;
 end;
 $$;
 
