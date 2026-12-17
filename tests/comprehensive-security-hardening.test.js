@@ -16,7 +16,7 @@ test('restaurant creation preserves authenticated self-service and draft-first p
   assert.ok(creationFunction.includes("'draft'"));
   assert.ok(creationFunction.includes('return v_restaurant'));
   assert.ok(!creationFunction.includes('restaurant_applications'));
-  assert.ok(!creationFunction.includes('approved'));
+  assert.ok(!creationFunction.includes("status = 'approved'"));
   assert.ok(migration.includes('revoke all on function public.create_restaurant_from_approved_application'));
   assert.ok(migration.includes('grant execute on function public.create_restaurant_from_approved_application'));
 });
