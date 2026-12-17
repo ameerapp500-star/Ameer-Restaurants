@@ -24,7 +24,7 @@ test('manual payment must exactly match the selected plan amount and currency', 
 
 test('renewal serializes against other subscription lifecycle changes', () => {
   assert.match(paymentFunction, /pg_advisory_xact_lock\(hashtextextended\(v_restaurant_id::text, 0\)\)/);
-  assert.match(paymentFunction, /where s\.id = p_subscription_id for update/);
+  assert.match(paymentFunction, /where s\.id = p_subscription_id\s+for update/);
 });
 
 test('renewal accepts only trialing, active, past-due or expired subscriptions', () => {
@@ -33,11 +33,11 @@ test('renewal accepts only trialing, active, past-due or expired subscriptions',
 
 test('renewal extends from the later of now or the current period end', () => {
   assert.match(paymentFunction, /v_start := greatest\(clock_timestamp\(\), coalesce\(v_end, clock_timestamp\(\)\)\)/);
-  assert.match(paymentFunction, /then v_start \+ interval '1 year' else v_start \+ interval '1 month'/);
+  assert.match(paymentFunction, /then v_start \+ interval '1 year'\s+else v_start \+ interval '1 month'/);
 });
 
 test('successful payment reactivates subscription and clears scheduled cancellation', () => {
-  assert.match(paymentFunction, /set status = 'active'[\s\S]*?current_period_start = v_start,\\s*current_period_end = v_new_end,[\s\S]*?cancel_at_period_end = false/);
+  assert.match(paymentFunction, /set status = 'active'[\s\S]*?current_period_start = v_start,\s*current_period_end = v_new_end,[\s\S]*?cancel_at_period_end = false/);
 });
 
 test('successful payment creates a payment record and an audit event', () => {
