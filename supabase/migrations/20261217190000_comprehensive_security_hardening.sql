@@ -76,7 +76,7 @@ declare
   v_item jsonb;
   v_menu_item public.menu_items%rowtype;
   v_quantity integer;
-  v_subtotal bigint := 0;
+  v_subtotal numeric := 0;
 begin
   if auth.uid() is null or not public.has_restaurant_role(
     p_restaurant_id,
@@ -121,7 +121,13 @@ begin
       for share;
     if not found then raise exception 'A selected menu item is unavailable' using errcode = '22023'; end if;
 
-    v_subtotal := v_subtotal + v_menu_item.price_minor * v_quantity;
+    if v_menu_item.price_minor::numeric * v_quantity > 9223372036854775807 then
+      raise exception 'Order item amount is too large' using errcode = '22003';
+    end if;
+    v_subtotal := v_subtotal + v_menu_item.price_minor::numeric * v_quantity;
+    if v_subtotal > 9223372036854775807 then
+      raise exception 'Order subtotal is too large' using errcode = '22003';
+    end if;
   end loop;
 
   delete from public.order_items where order_id = p_order_id;
@@ -136,13 +142,17 @@ begin
     if not found then raise exception 'A selected menu item is unavailable' using errcode = '22023'; end if;
 
     insert into public.order_items(order_id, menu_item_id, item_name_snapshot, unit_price_minor, quantity, line_total_minor)
-    values (p_order_id, v_menu_item.id, v_menu_item.name, v_menu_item.price_minor, v_quantity, v_menu_item.price_minor * v_quantity);
+    values (p_order_id, v_menu_item.id, v_menu_item.name, v_menu_item.price_minor, v_quantity, (v_menu_item.price_minor::numeric * v_quantity)::bigint);
   end loop;
+
+  if v_subtotal + v_order.delivery_fee_minor::numeric > 9223372036854775807 then
+    raise exception 'Order total is too large' using errcode = '22003';
+  end if;
 
   perform pg_catalog.set_config('app.allow_order_edit', 'on', true);
   update public.orders
-     set subtotal_minor = v_subtotal,
-         total_minor = v_subtotal + delivery_fee_minor
+     set subtotal_minor = v_subtotal::bigint,
+         total_minor = (v_subtotal + delivery_fee_minor)::bigint
    where id = p_order_id and restaurant_id = p_restaurant_id;
 
   select * into v_order from public.orders where id = p_order_id;
