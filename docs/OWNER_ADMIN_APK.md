@@ -29,7 +29,7 @@ A minimal native Android WebView shell is now present under `android/`:
 - Includes progress, retry/error handling and Android back navigation.
 - External HTTPS navigation is handed to the system browser only after a user gesture.
 
-The manual workflow `.github/workflows/android-owner-apk.yml` accepts the approved HTTPS origin and produces a debug APK artifact. It has not been run. The existing website build workflow remains separate and manual.
+The manual workflow `.github/workflows/android-owner-apk.yml` accepts the approved HTTPS origin and produces a debug APK artifact. It has not been run. Separately, the development CI compile-only job passed on commit `866f0cc33edca2aca995030e10bbea81f0f306d1` with Java 17 and Gradle 8.9; that job only compiles the Android source and does not create a distributable artifact or verify installation. The existing website build workflow remains separate.
 
 A remote HTTPS WebView is intentional: the current Edge Functions enforce an exact `PLATFORM_ADMIN_ALLOWED_ORIGIN`. Loading the admin page from its real deployed origin preserves that origin policy. A local Capacitor/WebView origin such as `capacitor://localhost` would fail the current exact-origin check unless the backend CORS and origin trust model were redesigned. Do not weaken that check to make a local shell work.
 
