@@ -80,6 +80,10 @@ $$;
 revoke all on function public.create_restaurant_from_approved_application(text,text,text,text,text,text,text,text,text,text) from public, anon;
 grant execute on function public.create_restaurant_from_approved_application(text,text,text,text,text,text,text,text,text,text) to authenticated;
 
+-- Cover the reviewed_by foreign key and avoid an unindexed reviewer lookup.
+create index if not exists restaurant_applications_reviewed_by_idx
+  on public.restaurant_applications(reviewed_by);
+
 -- Explicitly reject NULL/non-array order item payloads before any delete/loop.
 create or replace function public.owner_edit_restaurant_order(
   p_restaurant_id uuid,
