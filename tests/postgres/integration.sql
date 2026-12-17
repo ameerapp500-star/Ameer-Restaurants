@@ -127,6 +127,103 @@ begin
   end;
   if not v_failed then raise exception 'Cross-tenant order edit was accepted'; end if;
 
+  -- NULL, non-array, empty, and oversized item lists must all fail safely.
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(v_restaurant, v_order, null::jsonb);
+  exception when sqlstate '22023' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'NULL items payload was accepted'; end if;
+
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(v_restaurant, v_order, '{}'::jsonb);
+  exception when sqlstate '22023' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Non-array items payload was accepted'; end if;
+
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(v_restaurant, v_order, '[]'::jsonb);
+  exception when sqlstate '22023' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Empty items payload was accepted'; end if;
+
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant, v_order,
+      (select jsonb_agg(jsonb_build_object('menu_item_id', v_menu_item, 'quantity', 1))
+       from generate_series(1, 51))
+    );
+  exception when sqlstate '22023' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'More than 50 items were accepted'; end if;
+
+  -- Malformed item object, malformed UUID, and out-of-range quantity.
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(v_restaurant, v_order, '[1]'::jsonb);
+  exception when sqlstate '22023' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Non-object item was accepted'; end if;
+
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant, v_order,
+      '[{"menu_item_id":"not-a-uuid","quantity":1}]'::jsonb
+    );
+  exception when sqlstate '22023' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Malformed menu item UUID was accepted'; end if;
+
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant, v_order,
+      jsonb_build_array(jsonb_build_object('menu_item_id', v_menu_item, 'quantity', 51))
+    );
+  exception when sqlstate '22023' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Quantity above 50 was accepted'; end if;
+
+  select count(*) into v_after_count from public.order_items where order_id = v_order;
+  if v_after_count <> v_before_count then
+    raise exception 'Malformed payload changed existing order rows';
+  end if;
+
+  -- Staff role must not be allowed to edit restaurant orders.
+  perform set_config('test.member_role', 'staff', false);
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant, v_order,
+      jsonb_build_array(jsonb_build_object('menu_item_id', v_menu_item, 'quantity', 1))
+    );
+  exception when sqlstate '42501' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Staff member was allowed to edit order'; end if;
+  perform set_config('test.member_role', 'owner', false);
+
+  -- A menu item marked unavailable cannot be added.
+  insert into public.menu_items(restaurant_id, name, price_minor, status)
+  values (v_restaurant, 'Unavailable meal', 1500, 'unavailable')
+  returning id into v_overflow_item;
+  v_failed := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant, v_order,
+      jsonb_build_array(jsonb_build_object('menu_item_id', v_overflow_item, 'quantity', 1))
+    );
+  exception when sqlstate '22023' then v_failed := true;
+  end;
+  if not v_failed then raise exception 'Unavailable menu item was accepted'; end if;
+  select count(*) into v_after_count from public.order_items where order_id = v_order;
+  if v_after_count <> v_before_count then
+    raise exception 'Unavailable menu item payload changed existing order rows';
+  end if;
+
   -- Completed orders cannot be edited.
   perform set_config('test.allowed_restaurant_id', v_restaurant::text, false);
   update public.orders set status = 'completed' where id = v_order;
