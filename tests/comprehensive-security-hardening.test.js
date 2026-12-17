@@ -34,7 +34,14 @@ test('order correction continues to scope menu items to the restaurant and recal
 test('order correction rejects missing or malformed item fields before deleting existing rows', () => {
   assert.match(migration, /jsonb_typeof\(v_item\) is distinct from 'object'/);
   assert.match(migration, /nullif\(v_item->>'menu_item_id', ''\) is null/);
-  assert.match(migration, /coalesce\(\(v_item->>'quantity'\) !~ '\^\[0-9\]\{1,2\}\$', true\)/);
+  assert.match(migration, /v_item->>'menu_item_id'\) !~\* '\^\[0-9a-f\]\{8\}/);
+  assert.match(migration, /coalesce\(\(v_item->>'quantity'\) !~ '\^\[0-9\]\{1,2\}\
+  const itemValidation = migration.indexOf("jsonb_typeof(v_item) is distinct from 'object'");
+  const deletion = migration.indexOf('delete from public.order_items where order_id = p_order_id');
+  assert.ok(itemValidation >= 0 && deletion > itemValidation, 'item fields must be validated before deleting existing rows');
+});
+, true\)/);
+  assert.match(migration, /create index if not exists restaurant_applications_reviewed_by_idx/);
   const itemValidation = migration.indexOf("jsonb_typeof(v_item) is distinct from 'object'");
   const deletion = migration.indexOf('delete from public.order_items where order_id = p_order_id');
   assert.ok(itemValidation >= 0 && deletion > itemValidation, 'item fields must be validated before deleting existing rows');
