@@ -51,6 +51,10 @@ test('image replacement never deletes an old asset unless the pointer commit suc
   assert.match(imageProcessor, /pointerCommitted = true/);
   assert.match(imageProcessor, /if \(previousPath !== null && allowedPreviousPath\(previousPath, restaurantId, kind, menuItemId\)\)/);
   assert.match(imageProcessor, /if \(uploadedPath && !pointerCommitted\)/);
+  assert.match(imageProcessor, /const bodyBuffer = new ArrayBuffer\(rawBody\.byteLength\)/);
+  assert.match(imageProcessor, /new Uint8Array\(bodyBuffer\)\.set\(rawBody\)/);
+  assert.match(imageProcessor, /new Response\(bodyBuffer,[\s\S]*?\.formData\(\)/);
+  assert.doesNotMatch(imageProcessor, /new Response\(rawBody,/);
 });
 
 test('template changes update only the template field and preview selection is URL-only', () => {
