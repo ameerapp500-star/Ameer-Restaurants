@@ -29,13 +29,13 @@ A minimal native Android WebView shell is now present under `android/`:
 - Includes progress, retry/error handling and Android back navigation.
 - External HTTPS navigation is handed to the system browser only after a user gesture.
 
-The manual workflow `.github/workflows/android-owner-apk.yml` accepts the approved HTTPS origin and produces a debug APK artifact. It has not been run. Separately, the development CI compile-only job passed on commit `866f0cc33edca2aca995030e10bbea81f0f306d1` with Java 17 and Gradle 8.9; that job only compiles the Android source and does not create a distributable artifact or verify installation. The existing website build workflow remains separate.
+The manual workflow `.github/workflows/android-owner-apk.yml` accepts the approved HTTPS origin and produces a debug APK artifact. It has not been run. Separately, the development CI compile-only job passed on commit `5b33cfc8e8e6a3093262fc7815342b78cc671ae1` with Java 17 and Gradle 8.9; that job only compiles the Android source and does not create a distributable artifact or verify installation. The existing website build workflow remains separate.
 
 A remote HTTPS WebView is intentional: the current Edge Functions enforce an exact `PLATFORM_ADMIN_ALLOWED_ORIGIN`. Loading the admin page from its real deployed origin preserves that origin policy. A local Capacitor/WebView origin such as `capacitor://localhost` would fail the current exact-origin check unless the backend CORS and origin trust model were redesigned. Do not weaken that check to make a local shell work.
 
 ## Backend and release gates
 
-The dedicated Supabase project is active: the full 56-migration history is applied, all six Edge Functions are active, scheduled subscription jobs are enabled, and exactly one platform-admin account is provisioned. The development branch has a successful GitHub verification run and Vercel commit status. This does not yet prove the authenticated admin website workflow or an installed Android APK. The final production HTTPS origin and production hosting choice are still release decisions; the Vercel Hobby preview is not approved as a commercial production host.
+The dedicated Supabase project is active: the full 56-migration history is applied, all six Edge Functions are active, scheduled subscription jobs are enabled, and exactly one platform-admin account is provisioned. The latest development commit passed GitHub application verification, Android compile-only, PostgreSQL integration, full migration-chain verification and Deno typecheck; its Vercel commit status remains pending. This does not yet prove the authenticated admin website workflow or an installed Android APK. The final production HTTPS origin and production hosting choice are still release decisions; the Vercel Hobby preview is not approved as a commercial production host.
 
 Before producing a usable APK:
 1. The Supabase project and its six Edge Functions are already active; do not recreate or reapply the existing 56 migrations.
