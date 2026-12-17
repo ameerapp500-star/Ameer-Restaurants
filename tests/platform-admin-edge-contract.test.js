@@ -12,16 +12,16 @@ test('platform admin GET response matches the dashboard data contract', () => {
     assert.match(ui, new RegExp('overview\\.' + field));
     assert.match(edge, new RegExp(field + '\\s*:'));
   }
-  assert.match(edge, /db\\.from\\("restaurants"\\)/);
-  assert.match(edge, /db\\.from\\("orders"\\)/);
-  assert.match(edge, /db\\.rpc\\("platform_admin_recent_audit"\\)/);
+  assert.ok(edge.includes('db.from("restaurants")'));
+  assert.ok(edge.includes('db.from("orders")'));
+  assert.ok(edge.includes('db.rpc("platform_admin_recent_audit")'));
 });
 
 test('platform admin status controls are implemented by the Edge Function', () => {
   assert.ok(ui.includes("changeStatus(button.dataset.suspend, 'suspend')"));
   assert.ok(ui.includes("changeStatus(button.dataset.restore, 'restore')"));
-  assert.match(edge, /'suspend'/);
-  assert.match(edge, /'restore'/);
+  assert.ok(edge.includes('body.action === "suspend"'));
+  assert.ok(edge.includes('body.action === "restore"'));
   assert.match(edge, /platform_admin_set_restaurant_status/);
 });
 
