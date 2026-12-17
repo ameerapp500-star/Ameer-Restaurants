@@ -6,7 +6,7 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const [dashboard, restaurantService, categoryDelete, storage, imageProcessor, storefront, templateService] = await Promise.all([
   read('../src/lib/dashboard-ui.js'),
   read('../src/lib/restaurant-service.js'),
-  read('../supabase/migrations/20261215340000_safe_empty_category_delete.sql'),
+  read('../supabase/migrations/20261215120546_safe_empty_category_delete.sql'),
   read('../src/lib/storage-service.js'),
   read('../supabase/functions/process-restaurant-image/index.ts'),
   read('../src/lib/storefront.js'),
