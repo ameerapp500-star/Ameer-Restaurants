@@ -4,7 +4,7 @@ This document records the safe release order for PR #2. It is a checklist, not a
 
 ## Verified against the live project (read-only)
 - The live `restaurant_applications` table has `status`, `reviewed_at`, `used_at`, and `updated_at`; its status constraint already permits `pending`, `approved`, `rejected`, and `used`.
-- The live `create_restaurant_from_approved_application` function has the same 10-argument signature and `restaurants` return type used by the migration.
+- The live `create_restaurant_from_approved_application` function has the same 10-argument signature and `restaurants` return type used by the migration. The migration preserves its current self-service behavior and draft-first insert; it does not reintroduce an approval gate.
 - The live `owner_edit_restaurant_order` function has the same 3-argument signature and `jsonb` return type used by the migration.
 - Live restaurant triggers include owner bootstrap and automatic trial creation. The migration's restaurant insert continues to use the existing trigger path.
 - Live order/menu enums include the statuses referenced by the migration.
@@ -35,4 +35,4 @@ The latest recorded CI run (run 50082935939) failed while parsing the regression
 - Several indexes are reported unused. Do not remove them based on a short observation window; usage depends on workload and can be low in a new project.
 
 ## Order-edit payload validation refinement
-The migration now rejects JSON items that are not objects, missing/empty/non-UUID menu item IDs, and missing or malformed quantities before deleting existing order rows. This closes a NULL-comparison edge case in the earlier validation expression. Static regression assertions were added. PostgreSQL integration tests are still required before live rollout.
+The migration now rejects JSON items that are not objects, missing/empty/non-UUID menu item IDs, and missing or malformed quantities before deleting existing order rows. This closes a NULL-comparison edge case in the earlier validation expression. It also preserves the self-service restaurant-creation RPC confirmed in the existing lifecycle migration and frontend callsite. Static regression assertions cover this compatibility requirement. PostgreSQL integration tests are still required before live rollout.
