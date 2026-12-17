@@ -4,12 +4,12 @@ This checklist is for the single private platform-owner APK. It is not an APK fo
 
 ## Before the first build
 
-- [ ] Approve the final production HTTPS origin.
-- [ ] Confirm the production host serves the Vite single-page app fallback for direct `/platform-admin` requests.
-- [ ] Confirm the same exact origin is configured in `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
-- [ ] Complete Supabase project setup, migrations, Auth configuration and deployment only after explicit approval.
-- [ ] Bootstrap the intended platform owner in `private.platform_admins` using the documented secure procedure; do not expose service-role credentials to the client.
-- [ ] Verify the owner can sign in to the website admin console before building the APK.
+- [ ] Approve the final production HTTPS origin and production hosting choice.
+- [ ] Confirm the selected production host serves the Vite single-page app fallback for direct `/platform-admin` requests.
+- [ ] Configure the exact production origin in `PLATFORM_ADMIN_ALLOWED_ORIGIN` after the host is selected.
+- [x] Dedicated Supabase project, 56 migrations, six Edge Functions, and scheduled subscription jobs are already active.
+- [x] The single platform-admin row is provisioned for the intended administrator account.
+- [ ] Verify the authorized owner can sign in to the website admin console before building the APK.
 
 ## Website authorization checks
 
@@ -65,7 +65,7 @@ The debug APK artifact is only for controlled phone testing. Do not distribute i
 
 ## Current state
 
-The Android source and manual workflow are committed, but no Android build or phone installation has been run. The Supabase project is active, all 56 migrations are applied, all six Edge Functions are active, and one platform-admin account is provisioned. GitHub automated verification and the Vercel commit status passed for development commit da3d11616e854d61c541ce853466d40510ece988. Authenticated browser end-to-end checks for every workflow, Android installation checks, and final production-host approval remain pending. Do not treat CI or a Vercel commit status as a substitute for those runtime checks.
+The Android source and manual workflow are committed, but no Android build or phone installation has been run. The Supabase project is active, all 56 migrations are applied, all six Edge Functions are active, and one platform-admin account is provisioned. GitHub application, Deno, PostgreSQL integration and full migration-chain checks passed for development commit e76f20e663da9960aad822a307c1f15d7df8afe4. A separate Android compile-only job has now been added to CI and is running on the newer development commit 40fcc317e2beef756354b343bd14cffa3d99b5a9. Authenticated browser end-to-end checks for every workflow, Android installation checks, and final production-host approval remain pending. Do not treat CI or a Vercel commit status as a substitute for those runtime checks.
 
 
 ## Guest checkout contact validation
