@@ -6,6 +6,7 @@ test('storefront CORS allowlist accepts only the official Cloudflare Pages proje
   const source = await readFile(new URL('../supabase/functions/public-storefront/index.ts', import.meta.url), 'utf8');
   assert.ok(source.includes('(?:[a-f0-9]{8}\\.)?ameer-restaurants\\.pages\\.dev'));
   assert.ok(source.includes('ameer-restaurants-[a-z0-9-]+-ameer-restaurants\\.vercel\\.app'));
+  assert.ok(source.includes('https://ameer-restaurants.vercel.app'));
   assert.ok(source.includes('Origin not allowed'));
 });
 
