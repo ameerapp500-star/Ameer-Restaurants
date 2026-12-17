@@ -1,0 +1,28 @@
+name: Edge Function type check
+# Keep the Deno runtime contract checked independently from the Vite build.
+
+on:
+  push:
+    branches:
+      - migration-history-reconciliation-dec18
+  pull_request:
+    branches:
+      - full-migration-chain-test-dec18
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Functions
+        run: deno check --node-modules-dir=auto supabase/functions/*/index.ts

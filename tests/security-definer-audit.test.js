@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const paths = [
-  '../supabase/migrations/20261215030000_platform_admin_control.sql',
-  '../supabase/migrations/20261215130000_restaurant_custom_domains.sql',
-  '../supabase/migrations/20261215180000_staff_invitations.sql',
-  '../supabase/migrations/20261215190000_lock_staff_membership_writes.sql',
-  '../supabase/migrations/20261215340000_safe_empty_category_delete.sql',
-  '../supabase/migrations/20261216120000_restrict_public_membership_helpers.sql',
+  '../supabase/migrations/20261215120414_platform_admin_control.sql',
+  '../supabase/migrations/20261215120443_restaurant_custom_domains.sql',
+  '../supabase/migrations/20261215120458_staff_invitations.sql',
+  '../supabase/migrations/20261215120500_lock_staff_membership_writes.sql',
+  '../supabase/migrations/20261215120546_safe_empty_category_delete.sql',
+  '../supabase/migrations/20261215225525_restrict_public_membership_helpers.sql',
 ];
 const sources = await Promise.all(paths.map(path => readFile(new URL(path, import.meta.url), 'utf8')));
 const source = sources.join('\n');
