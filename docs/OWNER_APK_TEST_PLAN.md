@@ -65,7 +65,7 @@ The debug APK artifact is only for controlled phone testing. Do not distribute i
 
 ## Current state
 
-The Android source and manual workflow are committed. No Android build has been run and none of these runtime checks are claimed as passed. The website/backend remain inactive until the dedicated Supabase project and deployment gates are completed.
+The Android source and manual workflow are committed, but no Android build or phone installation has been run. The Supabase project is active, all 56 migrations are applied, all six Edge Functions are active, and one platform-admin account is provisioned. GitHub automated verification and the Vercel commit status passed for development commit da3d11616e854d61c541ce853466d40510ece988. Authenticated browser end-to-end checks for every workflow, Android installation checks, and final production-host approval remain pending. Do not treat CI or a Vercel commit status as a substitute for those runtime checks.
 
 
 ## Guest checkout contact validation
