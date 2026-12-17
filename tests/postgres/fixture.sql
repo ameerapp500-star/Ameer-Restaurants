@@ -7,6 +7,7 @@ create role authenticated;
 create role anon;
 
 create schema auth;
+create schema private;
 create table auth.users (id uuid primary key);
 
 create or replace function auth.uid()
@@ -52,6 +53,34 @@ create table public.restaurants (
     template = any (array['signature','minimal','vibrant','modern','classic','luxury','rustic','fresh'])
   )
 );
+
+create table public.restaurant_members (
+  restaurant_id uuid not null references public.restaurants(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  role public.restaurant_member_role not null default 'editor',
+  created_at timestamptz not null default now(),
+  primary key (restaurant_id, user_id)
+);
+
+create or replace function private.bootstrap_restaurant_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if auth.uid() is null or auth.uid() <> new.owner_user_id then
+    raise exception 'Restaurant owner must match the authenticated user';
+  end if;
+  insert into public.restaurant_members (restaurant_id, user_id, role)
+  values (new.id, new.owner_user_id, 'owner');
+  return new;
+end;
+$;
+
+create trigger restaurants_bootstrap_owner
+  after insert on public.restaurants
+  for each row execute function private.bootstrap_restaurant_owner();
 
 create table public.restaurant_applications (
   id uuid primary key default gen_random_uuid(),
@@ -125,12 +154,13 @@ create or replace function public.has_restaurant_role(
 returns boolean
 language sql
 stable
+set search_path = ''
 as $$
-  select
-    coalesce(nullif(current_setting('test.allowed_restaurant_id', true), '') = p_restaurant_id::text, false)
-    and exists (
-      select 1
-      from unnest(p_roles) as r(role_name)
-      where r.role_name::text = nullif(current_setting('test.member_role', true), '')
-    )
+  select exists (
+    select 1
+    from public.restaurant_members m
+    where m.restaurant_id = p_restaurant_id
+      and m.user_id = auth.uid()
+      and m.role = any (p_roles)
+  )
 $$;
