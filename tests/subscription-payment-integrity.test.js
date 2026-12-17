@@ -37,7 +37,7 @@ test('renewal extends from the later of now or the current period end', () => {
 });
 
 test('successful payment reactivates subscription and clears scheduled cancellation', () => {
-  assert.match(paymentFunction, /set status = 'active'[\s\S]*?current_period_start = v_start, current_period_end = v_new_end,[\s\S]*?cancel_at_period_end = false/);
+  assert.match(paymentFunction, /set status = 'active'[\s\S]*?current_period_start = v_start,\\s*current_period_end = v_new_end,[\s\S]*?cancel_at_period_end = false/);
 });
 
 test('successful payment creates a payment record and an audit event', () => {
