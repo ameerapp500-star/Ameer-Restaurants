@@ -1,7 +1,8 @@
 -- Isolated contract fixture aligned to the live public table columns,
 -- enum values, and constraints inspected in the Ameer Restaurants Supabase project.
--- Lifecycle triggers and unrelated subscription/member tables are intentionally
--- not recreated; this fixture is not the complete production migration history.
+-- The owner-bootstrap trigger and restaurant membership authorization helper are
+-- modeled from the live project. Subscription/trial lifecycle triggers and unrelated
+-- platform tables are intentionally not recreated; this is not the complete migration history.
 
 create role authenticated;
 create role anon;
