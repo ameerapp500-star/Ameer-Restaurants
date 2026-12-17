@@ -6,15 +6,15 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const [orderEdge, orderIdempotency, orderGuard, expiry, subscriptionApi, paymentRpc,
   domains, domainEdge, staffInvites, staffWrites] = await Promise.all([
   read('../supabase/functions/submit-order/index.ts'),
-  read('../supabase/migrations/20261215210000_idempotent_order_submission.sql'),
-  read('../supabase/migrations/20261215330000_atomic_order_subscription_guard.sql'),
-  read('../supabase/migrations/20261215310000_serialize_subscription_expiry.sql'),
+  read('../supabase/migrations/20261215120508_idempotent_order_submission.sql'),
+  read('../supabase/migrations/20261215120543_atomic_order_subscription_guard.sql'),
+  read('../supabase/migrations/20261215120538_serialize_subscription_expiry.sql'),
   read('../supabase/functions/platform-subscriptions/index.ts'),
   read('../supabase/migrations/20261215125058_subscription_payment_records_and_renewal.sql'),
-  read('../supabase/migrations/20261215130000_restaurant_custom_domains.sql'),
+  read('../supabase/migrations/20261215120443_restaurant_custom_domains.sql'),
   read('../supabase/functions/restaurant-domains/index.ts'),
-  read('../supabase/migrations/20261215180000_staff_invitations.sql'),
-  read('../supabase/migrations/20261215190000_lock_staff_membership_writes.sql'),
+  read('../supabase/migrations/20261215120458_staff_invitations.sql'),
+  read('../supabase/migrations/20261215120500_lock_staff_membership_writes.sql'),
 ]);
 
 test('order submission accepts only documented fields and validates idempotency keys', () => {
