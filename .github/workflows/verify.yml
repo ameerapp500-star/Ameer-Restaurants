@@ -3,7 +3,7 @@ name: Verify application
 on:
   push:
     branches:
-      - storefront-olive-refresh
+      - '**'
   pull_request:
     branches:
       - main
