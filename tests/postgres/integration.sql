@@ -19,6 +19,19 @@ declare
   v_failed boolean;
   v_created public.restaurants%rowtype;
 begin
+  if has_function_privilege('anon', 'public.create_restaurant_from_approved_application(text,text,text,text,text,text,text,text,text,text)', 'EXECUTE') then
+    raise exception 'Anonymous role can execute restaurant creation RPC';
+  end if;
+  if not has_function_privilege('authenticated', 'public.create_restaurant_from_approved_application(text,text,text,text,text,text,text,text,text,text)', 'EXECUTE') then
+    raise exception 'Authenticated role cannot execute restaurant creation RPC';
+  end if;
+  if has_function_privilege('anon', 'public.owner_edit_restaurant_order(uuid,uuid,jsonb)', 'EXECUTE') then
+    raise exception 'Anonymous role can execute order edit RPC';
+  end if;
+  if not has_function_privilege('authenticated', 'public.owner_edit_restaurant_order(uuid,uuid,jsonb)', 'EXECUTE') then
+    raise exception 'Authenticated role cannot execute order edit RPC';
+  end if;
+
   insert into auth.users(id) values (v_user), (v_other_user);
 
   -- Unauthenticated restaurant creation must fail.
