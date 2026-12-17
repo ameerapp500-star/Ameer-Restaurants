@@ -157,7 +157,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $has_role$
   select exists (
     select 1
     from public.restaurant_members m
@@ -165,4 +165,4 @@ as $
       and m.user_id = auth.uid()
       and m.role = any (p_roles)
   )
-$$;
+$has_role$;
