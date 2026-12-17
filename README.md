@@ -41,7 +41,7 @@ A platform for independent restaurant websites. Every restaurant starts from one
 
 The dedicated Supabase project `pmfjecfmmhdoqkrfchng` is active. All 56 repository migrations are recorded as applied, and the six Edge Functions are active: `platform-admin`, `platform-subscriptions`, `process-restaurant-image`, `public-storefront`, `restaurant-domains`, and `submit-order`. The subscription-expiry and reminder cron jobs are enabled. The single platform-admin row is provisioned for the intended administrator account.
 
-The development branch is `storefront-olive-refresh`; the latest verified commit at the time of this update is `da3d11616e854d61c541ce853466d40510ece988`. Its GitHub verification and Vercel commit status passed. The production branch `main` remains unchanged and is not approved for merge or production deployment.
+The development branch is `storefront-olive-refresh`; the latest verified development commit is `866f0cc33edca2aca995030e10bbea81f0f306d1`. Its GitHub application tests, Android compile-only job, PostgreSQL integration, full migration-chain test, Deno Edge Function typecheck, and Vercel commit status all passed. The production branch `main` remains unchanged and is not approved for merge or production deployment.
 
 The test restaurant `ameer-test` (`مطعم أمير التجريبي`) remains **Draft** and unpublished. It has a Basic monthly seven-day trial ending 2026-12-22. Its current database snapshot contains 6 menu categories, 9 menu items, and 3 test orders. The public storefront is therefore not a live public restaurant listing; owner preview requires an authenticated owner session.
 
