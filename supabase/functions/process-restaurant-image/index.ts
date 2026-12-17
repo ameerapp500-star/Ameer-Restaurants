@@ -301,7 +301,7 @@ Deno.serve(async (request: Request) => {
     }
 
     pointerCommitted = true;
-    if (allowedPreviousPath(previousPath, restaurantId, kind, menuItemId)) {
+    if (previousPath !== null && allowedPreviousPath(previousPath, restaurantId, kind, menuItemId)) {
       await db.storage.from("restaurant-assets").remove([previousPath]);
     }
     return reply(200, { path, content_type: "image/webp", width: image.width, height: image.height }, origin);
