@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const [registry, edge, dashboard, docs] = await Promise.all([
-  read('../supabase/migrations/20261215130000_restaurant_custom_domains.sql'),
+  read('../supabase/migrations/20261215120443_restaurant_custom_domains.sql'),
   read('../supabase/functions/restaurant-domains/index.ts'),
   read('../src/lib/dashboard-ui.js'),
   read('../docs/CUSTOM_DOMAINS.md')
