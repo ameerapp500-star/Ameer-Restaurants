@@ -2,6 +2,7 @@
 do $$
 declare
   v_user uuid := '11111111-1111-4111-8111-111111111111';
+  v_other_user uuid := '22222222-2222-4222-8222-222222222222';
   v_restaurant uuid;
   v_other_restaurant uuid;
   v_menu_item uuid;
@@ -15,7 +16,7 @@ declare
   v_failed boolean;
   v_created public.restaurants%rowtype;
 begin
-  insert into auth.users(id) values (v_user);
+  insert into auth.users(id) values (v_user), (v_other_user);
 
   -- Unauthenticated restaurant creation must fail.
   perform set_config('request.jwt.claim.sub', '', false);
@@ -39,11 +40,13 @@ begin
   if v_created.status <> 'draft' then raise exception 'Restaurant must be created as draft'; end if;
   if v_created.owner_user_id <> v_user then raise exception 'Restaurant owner was not assigned to auth.uid()'; end if;
 
+  perform set_config('request.jwt.claim.sub', v_other_user::text, false);
   select id into v_other_restaurant
   from public.create_restaurant_from_approved_application(
     'Other Restaurant','other-integration-restaurant','Other fixture','IQD',
     '#556143','#c89b52','ar',null,null,null
   );
+  perform set_config('request.jwt.claim.sub', v_user::text, false);
 
   insert into public.menu_categories(restaurant_id, name)
   values (v_restaurant, 'Test category') returning id into v_category_id;
@@ -66,8 +69,6 @@ begin
   values (v_restaurant, 'Test Customer', '+9647800000000', 'new', 500)
   returning id into v_order;
 
-  perform set_config('test.allowed_restaurant_id', v_restaurant::text, false);
-  perform set_config('test.member_role', 'owner', false);
 
   -- Valid edit: server-side price is used and totals are recalculated.
   perform public.owner_edit_restaurant_order(
@@ -125,7 +126,7 @@ begin
   if v_after_count <> v_before_count then raise exception 'Overflow payload changed existing order rows'; end if;
 
   -- Wrong restaurant membership must fail closed.
-  perform set_config('test.allowed_restaurant_id', v_other_restaurant::text, false);
+  perform set_config('request.jwt.claim.sub', v_other_user::text, false);
   v_failed := false;
   begin
     perform public.owner_edit_restaurant_order(
@@ -135,10 +136,9 @@ begin
   exception when sqlstate '42501' then v_failed := true;
   end;
   if not v_failed then raise exception 'Cross-tenant order edit was accepted'; end if;
+  perform set_config('request.jwt.claim.sub', v_user::text, false);
 
   -- NULL, non-array, empty, and oversized item lists must all fail safely.
-  perform set_config('test.allowed_restaurant_id', v_restaurant::text, false);
-  perform set_config('test.member_role', 'owner', false);
   v_failed := false;
   begin
     perform public.owner_edit_restaurant_order(v_restaurant, v_order, null::jsonb);
@@ -204,8 +204,9 @@ begin
     raise exception 'Malformed payload changed existing order rows';
   end if;
 
-  -- Staff role must not be allowed to edit restaurant orders.
-  perform set_config('test.member_role', 'editor', false);
+  -- Editor membership must not be allowed to edit restaurant orders.
+  update public.restaurant_members set role = 'editor'
+   where restaurant_id = v_restaurant and user_id = v_user;
   v_failed := false;
   begin
     perform public.owner_edit_restaurant_order(
@@ -215,7 +216,8 @@ begin
   exception when sqlstate '42501' then v_failed := true;
   end;
   if not v_failed then raise exception 'Editor role was allowed to edit order'; end if;
-  perform set_config('test.member_role', 'owner', false);
+  update public.restaurant_members set role = 'owner'
+   where restaurant_id = v_restaurant and user_id = v_user;
 
   -- A menu item marked unavailable cannot be added.
   insert into public.menu_items(restaurant_id, category_id, name, price_minor, status)
@@ -236,7 +238,6 @@ begin
   end if;
 
   -- Completed orders cannot be edited.
-  perform set_config('test.allowed_restaurant_id', v_restaurant::text, false);
   update public.orders set status = 'completed' where id = v_order;
   v_failed := false;
   begin
