@@ -38,10 +38,10 @@ A remote HTTPS WebView is intentional: the current Edge Functions enforce an exa
 The dedicated Supabase project is active: the full 56-migration history is applied, all six Edge Functions are active, scheduled subscription jobs are enabled, and exactly one platform-admin account is provisioned. The development branch has a successful GitHub verification run and Vercel commit status. This does not yet prove the authenticated admin website workflow or an installed Android APK. The final production HTTPS origin and production hosting choice are still release decisions; the Vercel Hobby preview is not approved as a commercial production host.
 
 Before producing a usable APK:
-1. The owner selects/approves the dedicated Supabase project and production HTTPS website origin.
-2. Backend setup is completed by explicit approval; do not apply migrations or deploy functions without that approval.
-3. Configure the frontend hosting provider to serve the SPA entry point for direct requests to `/platform-admin` (not only navigation from the home page), and set the exact deployed website origin in `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
-4. Verify the admin web console by opening `/platform-admin` directly from that origin, including that a normal restaurant account gets 403 and an authorized platform administrator can use all existing controls.
+1. The Supabase project and its six Edge Functions are already active; do not recreate or reapply the existing 56 migrations.
+2. The owner must approve the final production HTTPS website origin and production hosting choice. Do not treat the Vercel Hobby preview as an approved commercial production host.
+3. Configure the chosen host to serve the SPA entry point for direct requests to `/platform-admin`, and set the exact deployed website origin in `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
+4. Verify `/platform-admin` directly on that origin: signed-out access remains restricted, ordinary restaurant accounts receive 403, and the authorized platform administrator can use all existing controls.
 5. Run the manual Android APK workflow only after the owner explicitly asks for a build, supplying the approved HTTPS origin.
 6. Install and verify the APK on an Android phone. A workflow artifact alone is not runtime verification.
 
