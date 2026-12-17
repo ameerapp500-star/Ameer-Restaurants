@@ -32,7 +32,7 @@ test('order correction rejects null, non-array and empty item lists before destr
 
 test('order correction scopes menu items to the restaurant and recalculates totals', () => {
   assert.ok(migration.includes('restaurant_id = p_restaurant_id'));
-  assert.ok(migration.includes('v_subtotal := v_subtotal + v_menu_item.price_minor * v_quantity'));
+  assert.ok(migration.includes('v_subtotal := v_subtotal + v_menu_item.price_minor::numeric * v_quantity'));
   assert.ok(migration.includes('total_minor = (v_subtotal + delivery_fee_minor)::bigint'));
   assert.ok(migration.includes('v_subtotal numeric := 0'));
   assert.ok(migration.includes('Order item amount is too large'));
