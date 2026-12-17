@@ -68,7 +68,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $bootstrap$
 begin
   if auth.uid() is null or auth.uid() <> new.owner_user_id then
     raise exception 'Restaurant owner must match the authenticated user';
@@ -77,7 +77,7 @@ begin
   values (new.id, new.owner_user_id, 'owner');
   return new;
 end;
-$;
+$bootstrap$;
 
 create trigger restaurants_bootstrap_owner
   after insert on public.restaurants
