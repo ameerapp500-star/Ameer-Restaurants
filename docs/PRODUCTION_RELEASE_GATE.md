@@ -103,7 +103,7 @@ Perform only after explicit owner approval.
 
 ## Current repository status
 
-The repository contains implementation code and the Android shell. The project has not been connected to a selected live Supabase project, its migrations have not been applied here, Edge Functions have not been deployed, and no website, order, APK, or phone runtime test is claimed as passed. A successful Git commit is not a production deployment.
+The dedicated live Supabase project `pmfjecfmmhdoqkrfchng` is active. Its 56 migrations are applied, all six Edge Functions are active, two subscription cron jobs are enabled, and the intended single platform-admin account is provisioned. The development preview is hosted on Cloudflare Pages; Vercel is currently rate-limited by the free-plan daily deployment cap. The live `platform-admin` function is version 12 and does not yet implement the newer development UI's aggregate overview, restaurant list, audit data, or suspend/restore actions. The Cloudflare preview homepage and direct admin login route have been checked; authenticated admin actions, owner dashboard flows, draft preview with the real owner session, customer order lifecycle, APK artifact/install, production hosting approval, and final route/headers checks remain unverified. `main` is unchanged and unprotected; do not merge or deploy production without explicit approval. A successful CI run or preview is not production release evidence.
 
 ## Restaurant owner verification gate
 
