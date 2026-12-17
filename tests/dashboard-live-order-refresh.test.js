@@ -81,7 +81,7 @@ test('owners and managers use one shared background poller instead of a second o
 
 test('owners and managers keep the shared order alert poller running while the orders tab is active', () => {
   const start = source.indexOf("root.querySelectorAll('[data-tab]')");
-  const end = source.indexOf('bindProfile();', start);
+  const end = source.indexOf("    }));\n    bindProfile();", start);
   const handler = source.slice(start, end);
   assert.match(handler, /button\.dataset\.tab === 'orders'[\s\S]*?bindOrders\(\)/);
   assert.match(handler, /if \(isCurrent\(\)\) startOrderAlerts\(\);/);
