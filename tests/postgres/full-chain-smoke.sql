@@ -9,6 +9,14 @@ declare
   v_bucket_public boolean;
   v_jobs integer;
   v_events integer;
+  v_category_id uuid;
+  v_menu_item_id uuid;
+  v_hidden_item_id uuid;
+  v_overflow_item_id uuid;
+  v_order_id uuid;
+  v_item_count integer;
+  v_order_total bigint;
+  v_rejected boolean;
 begin
   if not exists (select 1 from pg_extension where extname = 'pg_cron') then
     raise exception 'pg_cron extension was not installed';
@@ -106,7 +114,87 @@ begin
     raise exception 'RLS is not enabled on public.restaurants';
   end if;
 
-  raise notice 'FULL MIGRATION CHAIN PASSED: draft restaurant, owner bootstrap, seven-day trial, event history, private storage, pg_cron jobs, and RLS';
+
+  -- Exercise the final owner-order correction function after the complete history.
+  insert into public.menu_categories (restaurant_id, name, description, sort_order, is_visible)
+  values (v_restaurant.id, 'Full-chain test category', '', 0, true)
+  returning id into v_category_id;
+
+  insert into public.menu_items (restaurant_id, category_id, name, price_minor, currency, status)
+  values (v_restaurant.id, v_category_id, 'Full-chain test meal', 4000, 'IQD', 'available')
+  returning id into v_menu_item_id;
+
+  insert into public.orders (
+    restaurant_id, customer_name, customer_phone, delivery_address,
+    notes, currency, subtotal_minor, delivery_fee_minor, total_minor
+  ) values (
+    v_restaurant.id, 'Disposable Test Customer', '+9647800000000',
+    'Test address', '', 'IQD', 4000, 0, 4000
+  ) returning id into v_order_id;
+
+  insert into public.order_items (
+    order_id, menu_item_id, item_name_snapshot, unit_price_minor, quantity, line_total_minor
+  ) values (
+    v_order_id, v_menu_item_id, 'Full-chain test meal', 4000, 1, 4000
+  );
+
+  perform public.owner_edit_restaurant_order(
+    v_restaurant.id,
+    v_order_id,
+    jsonb_build_array(jsonb_build_object('menu_item_id', v_menu_item_id, 'quantity', 2))
+  );
+
+  select subtotal_minor into v_order_total from public.orders where id = v_order_id;
+  select count(*) into v_item_count from public.order_items where order_id = v_order_id and quantity = 2;
+  if v_order_total <> 8000 or v_item_count <> 1 then
+    raise exception 'Valid owner order correction did not recalculate totals and items';
+  end if;
+
+  insert into public.menu_items (restaurant_id, category_id, name, price_minor, currency, status)
+  values (v_restaurant.id, v_category_id, 'Hidden test meal', 1000, 'IQD', 'hidden')
+  returning id into v_hidden_item_id;
+
+  v_rejected := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant.id,
+      v_order_id,
+      jsonb_build_array(jsonb_build_object('menu_item_id', v_hidden_item_id, 'quantity', 1))
+    );
+    raise exception 'Expected hidden menu item rejection';
+  exception when sqlstate '22023' then
+    v_rejected := true;
+  end;
+  if not v_rejected then
+    raise exception 'Hidden menu item was accepted for an owner order correction';
+  end if;
+
+  insert into public.menu_items (restaurant_id, category_id, name, price_minor, currency, status)
+  values (v_restaurant.id, v_category_id, 'Overflow test meal', 9223372036854775807, 'IQD', 'available')
+  returning id into v_overflow_item_id;
+
+  v_rejected := false;
+  begin
+    perform public.owner_edit_restaurant_order(
+      v_restaurant.id,
+      v_order_id,
+      jsonb_build_array(jsonb_build_object('menu_item_id', v_overflow_item_id, 'quantity', 2))
+    );
+    raise exception 'Expected bigint overflow rejection';
+  exception when sqlstate '22003' then
+    v_rejected := true;
+  end;
+  if not v_rejected then
+    raise exception 'Overflowing owner order correction was accepted';
+  end if;
+
+  select subtotal_minor into v_order_total from public.orders where id = v_order_id;
+  select count(*) into v_item_count from public.order_items where order_id = v_order_id and quantity = 2;
+  if v_order_total <> 8000 or v_item_count <> 1 then
+    raise exception 'Failed owner order correction changed the previous valid order';
+  end if;
+
+  raise notice 'FULL MIGRATION CHAIN PASSED: draft restaurant, owner bootstrap, seven-day trial, event history, private storage, pg_cron jobs, RLS, and atomic order correction';
 end
 $$;
 
