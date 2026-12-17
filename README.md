@@ -26,7 +26,7 @@ A platform for independent restaurant websites. Every restaurant starts from one
 - Owner dashboard UI for sign-in/sign-up, restaurant creation, profile editing, menu category/item entry, item editing, price/availability changes, item deletion, publication controls and order inbox/status management.
 - `/dashboard` and `/r/:slug` route integration with the single official storefront template.
 - Storefront cart and guest checkout that securely records the order, then opens WhatsApp with the order summary; customers pay cash on delivery only.
-- Trusted order Edge Function foundation with database-side price recalculation, restaurant/item/currency validation, atomic order snapshots and rate limiting; deployment and end-to-end tests remain pending.
+- Active `submit-order` Edge Function with database-side price recalculation, restaurant/item/currency validation, atomic order snapshots and rate limiting; authenticated browser end-to-end tests remain pending.
 - Private tenant-scoped image storage migration and role-scoped Storage policies; dashboard uploads now pass through an authenticated server-side image processor that normalizes JPEG/PNG/WebP to WebP.
 - Public storefront Edge Function that returns only published restaurant content and short-lived signed URLs for private images.
 - Authenticated `process-restaurant-image` Edge Function: checks database-backed membership roles, caps request/file dimensions, decodes and re-encodes accepted images as WebP before storing them.
