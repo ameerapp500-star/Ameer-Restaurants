@@ -6,8 +6,8 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const [processor, storefront, storageBase, storageHardening] = await Promise.all([
   read('../supabase/functions/process-restaurant-image/index.ts'),
   read('../supabase/functions/public-storefront/index.ts'),
-  read('../supabase/migrations/20261215020000_private_restaurant_storage.sql'),
-  read('../supabase/migrations/20261215240000_align_storage_staff_permissions.sql'),
+  read('../supabase/migrations/20261215120412_private_restaurant_storage.sql'),
+  read('../supabase/migrations/20261215120516_align_storage_staff_permissions.sql'),
 ]);
 
 test('image processor allows only configured and known Pages origins, with POST and a bearer session', () => {
