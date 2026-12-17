@@ -7,7 +7,7 @@ const [edge, service, adminUi, migration] = await Promise.all([
   read('../supabase/functions/platform-subscriptions/index.ts'),
   read('../src/lib/subscription-service.js'),
   read('../src/lib/platform-admin-ui.js'),
-  read('../supabase/migrations/20261216150000_idempotent_subscription_payment_recording.sql')
+  read('../supabase/migrations/20261216152612_idempotent_subscription_payment_recording.sql')
 ]);
 
 test('subscription Edge Function accepts only the idempotent payment contract', () => {

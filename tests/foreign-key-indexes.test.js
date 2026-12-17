@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const migration = await readFile(new URL('../supabase/migrations/20261216140000_index_uncovered_foreign_keys.sql', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../supabase/migrations/20261215230342_index_uncovered_foreign_keys.sql', import.meta.url), 'utf8');
 const normalized = migration.toLowerCase().replace(/\s+/g, ' ');
 
 const indexes = [

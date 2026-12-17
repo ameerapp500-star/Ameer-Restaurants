@@ -6,7 +6,7 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const [dashboard, restaurantService, categoryDelete, storage, imageProcessor, storefront, templateService] = await Promise.all([
   read('../src/lib/dashboard-ui.js'),
   read('../src/lib/restaurant-service.js'),
-  read('../supabase/migrations/20261215340000_safe_empty_category_delete.sql'),
+  read('../supabase/migrations/20261215120546_safe_empty_category_delete.sql'),
   read('../src/lib/storage-service.js'),
   read('../supabase/functions/process-restaurant-image/index.ts'),
   read('../src/lib/storefront.js'),
@@ -49,7 +49,7 @@ test('image deletion validates the exact tenant path and compare-and-swaps the d
 test('image replacement never deletes an old asset unless the pointer commit succeeds and the path belongs to this tenant', () => {
   assert.match(imageProcessor, /if \(updateError \|\| !updated\)/);
   assert.match(imageProcessor, /pointerCommitted = true/);
-  assert.match(imageProcessor, /if \(allowedPreviousPath\(previousPath, restaurantId, kind, menuItemId\)\)/);
+  assert.match(imageProcessor, /if \(previousPath !== null && allowedPreviousPath\(previousPath, restaurantId, kind, menuItemId\)\)/);
   assert.match(imageProcessor, /if \(uploadedPath && !pointerCommitted\)/);
 });
 

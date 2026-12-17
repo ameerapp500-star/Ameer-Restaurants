@@ -1,5 +1,3 @@
--- Keep public menu browsing available while removing anonymous execution
--- of membership helper functions that expose SECURITY DEFINER RPC endpoints.
 drop policy if exists "visible categories are public" on public.menu_categories;
 drop policy if exists "restaurant editors manage categories" on public.menu_categories;
 create policy "public can view published visible categories"
@@ -66,7 +64,5 @@ create policy "restaurant editors delete menu items"
   on public.menu_items for delete to authenticated
   using (public.has_restaurant_role(restaurant_id, array['owner','manager','editor']::public.restaurant_member_role[]));
 
--- Revoke both the global PUBLIC grant and the explicit anon grant.
--- Keep the existing authenticated grant because RLS policies call these helpers.
 revoke all on function public.has_restaurant_role(uuid, public.restaurant_member_role[]) from public, anon;
 revoke all on function public.is_restaurant_member(uuid) from public, anon;

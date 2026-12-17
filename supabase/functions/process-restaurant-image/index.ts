@@ -177,7 +177,9 @@ Deno.serve(async (request: Request) => {
 
   let form: FormData;
   try {
-    form = await new Response(rawBody, {
+    const bodyBuffer = new ArrayBuffer(rawBody.byteLength);
+    new Uint8Array(bodyBuffer).set(rawBody);
+    form = await new Response(bodyBuffer, {
       headers: { "Content-Type": request.headers.get("content-type") || "" },
     }).formData();
   } catch {
@@ -285,7 +287,7 @@ Deno.serve(async (request: Request) => {
 
     // Compare-and-swap the image pointer so concurrent uploads cannot overwrite
     // a newer upload based on a stale read or delete another request's active file.
-    const previousPath = row[column];
+    const previousPath = (row as Record<string, string | null>)[column] ?? null;
     let updateQuery = db.from(table).update({ [column]: path }).eq("id", rowId);
     if (kind === "menu-item") updateQuery = updateQuery.eq("restaurant_id", restaurantId);
     updateQuery = previousPath === null
@@ -299,7 +301,7 @@ Deno.serve(async (request: Request) => {
     }
 
     pointerCommitted = true;
-    if (allowedPreviousPath(previousPath, restaurantId, kind, menuItemId)) {
+    if (previousPath !== null && allowedPreviousPath(previousPath, restaurantId, kind, menuItemId)) {
       await db.storage.from("restaurant-assets").remove([previousPath]);
     }
     return reply(200, { path, content_type: "image/webp", width: image.width, height: image.height }, origin);

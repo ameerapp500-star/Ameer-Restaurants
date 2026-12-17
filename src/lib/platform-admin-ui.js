@@ -39,6 +39,28 @@ export async function mountPlatformAdmin(client, root) {
   }
   function dashboard() {
     frame(`<section class="platform-title"><div><div class="platform-kicker">RESTAURANT APPROVAL CENTER</div><h1>طلبات إنشاء مواقع المطاعم</h1><p>راجع الطلبات ووافق عليها أو ارفضها. وتابع الخطط والاشتراكات والدفعات من القسم أدناه.</p></div><button id="platformRefresh" type="button">تحديث البيانات</button></section>
+      <section class="platform-stats">
+        <article><small>كل المطاعم</small><strong>${overview.stats?.restaurants ?? 0}</strong></article>
+        <article><small>منشورة</small><strong>${overview.stats?.published ?? 0}</strong></article>
+        <article><small>مسودات</small><strong>${overview.stats?.drafts ?? 0}</strong></article>
+        <article><small>موقوفة</small><strong>${overview.stats?.suspended ?? 0}</strong></article>
+        <article><small>الطلبات</small><strong>${overview.stats?.orders ?? 0}</strong></article>
+      </section>
+      <section class="platform-list">
+        <div class="platform-list-head"><h2>إدارة المطاعم</h2><small>آخر 100 مطعم</small></div>
+        ${(overview.restaurants || []).length ? overview.restaurants.map(r => `<article class="platform-restaurant">
+          <div class="platform-restaurant-main"><strong>${esc(r.name)}</strong><a href="/r/${encodeURIComponent(r.slug)}" target="_blank" rel="noopener">/${esc(r.slug)}</a><small>${date(r.created_at)} · ${esc(String(r.owner_user_id || '').slice(0,8))}</small></div>
+          <span class="platform-status ${esc(r.status)}">${r.status==='published'?'منشور':r.status==='suspended'?'موقوف':'مسودة'}</span>
+          <div class="platform-actions">${r.status==='suspended' ? `<button data-restore="${r.id}" type="button">إعادة كمسودة</button>` : `<button data-suspend="${r.id}" type="button" ${r.status==='draft'?'class="muted"':''}>إيقاف الموقع</button>`}</div>
+        </article>`).join('') : '<p class="platform-empty">لا توجد مطاعم بعد.</p>'}
+      </section>
+      <section class="platform-list platform-audit">
+        <div class="platform-list-head"><h2>سجل العمليات الإدارية</h2><small>آخر 30 عملية</small></div>
+        ${(overview.audit || []).length ? overview.audit.map(item => `<article class="platform-audit-row">
+          <div><strong>${item.action === 'restaurant_suspended' ? 'إيقاف مطعم' : 'إرجاع مطعم كمسودة'}</strong><a href="/r/${encodeURIComponent(item.restaurant_slug)}" target="_blank" rel="noopener">${esc(item.restaurant_name)}</a></div>
+          <small>${esc(item.previous_status)} ← ${esc(item.new_status)} · المدير ${esc(String(item.actor_user_id || '').slice(0,8))} · ${date(item.created_at)}</small>
+        </article>`).join('') : '<p class="platform-empty">لا توجد عمليات إدارية مسجلة بعد.</p>'}
+      </section>
       <section class="platform-list platform-applications"><div class="platform-list-head"><h2>طلبات بانتظار المراجعة</h2><small>${(overview.applications||[]).length} طلب</small></div>
       ${(overview.applications||[]).length ? overview.applications.map(a=>`<article class="platform-application">
         <div class="platform-application-main"><strong>${esc(a.business_name)}</strong><small>${esc(a.business_type)} · ${esc(a.city)} · ${esc(a.address)}</small><small>هاتف: ${esc(a.phone)} · ${date(a.created_at)}</small><p>${esc(a.proof_notes)}</p>${a.evidence_url?`<a href="${esc(a.evidence_url)}" target="_blank" rel="noopener">فتح رابط الإثبات ↗</a>`:'<small>لا يوجد رابط إثبات مرفق.</small>'}</div>
@@ -76,10 +98,10 @@ export async function mountPlatformAdmin(client, root) {
         </form>
         <form id="platformTrialForm" class="platform-plan-form">
           <h3>منح فترة تجريبية لمطعم</h3>
-          <label>المطعم<select name="restaurant_id" required>${Array.from(new Map((subscriptionData?.subscriptions || []).map(s => [s.restaurant_id, {id:s.restaurant_id,name:s.restaurant_name,slug:s.restaurant_slug}])).values()).map(r => `<option value="${r.id}">${esc(r.name)} · ${esc(r.slug)}</option>`).join('')}</select></label>
+          <label>المطعم<select name="restaurant_id" required>${(overview.restaurants || []).map(r => `<option value="${r.id}">${esc(r.name)} · ${esc(r.slug)}</option>`).join('')}</select></label>
           <label>الخطة<select name="plan_id" required>${(subscriptionData?.plans || []).filter(p => p.is_active).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
           <label>عدد الأيام<input name="days" type="number" min="1" max="90" value="7" required></label>
-          <button type="submit" ${!(subscriptionData?.plans || []).some(p => p.is_active) || !(subscriptionData?.subscriptions || []).length ? 'disabled' : ''}>منح تجربة</button>
+          <button type="submit" ${!(subscriptionData?.plans || []).some(p => p.is_active) || !(overview.restaurants || []).length ? 'disabled' : ''}>منح تجربة</button>
         </form>
         <h3>الاشتراكات الحالية</h3>
         ${(subscriptionData?.subscriptions || []).map(s => `<article class="platform-audit-row"><div><strong>${esc(s.restaurant_name)}</strong><small>${esc(s.plan_name)} · ${esc(s.status)}${s.cancel_at_period_end ? " · الإلغاء مجدول" : ""}</small></div><div><small>${s.current_period_end ? "ينتهي: "+date(s.current_period_end) : "دون تاريخ انتهاء"}</small>${["trialing","active","past_due"].includes(s.status) && !s.cancel_at_period_end ? `<button type="button" data-cancel-subscription="${s.subscription_id}">إلغاء بنهاية الفترة</button>` : ""}</div></article>`).join("") || '<p class="platform-empty">لا توجد اشتراكات مسجلة.</p>'}
@@ -252,8 +274,7 @@ export async function mountPlatformAdmin(client, root) {
       if (sessionError) throw sessionError;
       user = sessionData.session?.user || null;
       if (!user) { login(); return; }
-      const applicationResult = await invoke('GET');
-      overview = { applications: applicationResult.applications || [] };
+      overview = await invoke('GET');
       try { subscriptionData = await loadSubscriptionAdmin(client); subscriptionLoadError = ''; }
       catch (error) { subscriptionData = null; subscriptionLoadError = 'خدمة الاشتراكات غير منشورة أو غير مهيأة بعد: ' + error.message; }
       dashboard();

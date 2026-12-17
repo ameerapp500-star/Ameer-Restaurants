@@ -60,9 +60,9 @@ npm run dev
 npm run build
 ```
 
-The GitHub Actions build is now manual-only. It will not run automatically on every push. Run it only at the agreed comprehensive verification stage.
+GitHub Actions verification runs automatically for pushes to any branch and pull requests targeting `main` or `storefront-olive-refresh`. A successful workflow verifies dependency installation, the configured audit checks, automated tests and the production build; it does not deploy the production site.
 
-Never commit credentials, API keys, access tokens or customer secrets to this public repository.
+Never commit credentials, API keys, access tokens or customer secrets. Keep local `.env` files out of Git; only sanitized examples such as `.env.example` may be committed.
 
 
 ## Recent hardening

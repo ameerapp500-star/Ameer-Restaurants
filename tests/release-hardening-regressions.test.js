@@ -12,13 +12,13 @@ const [
 ] = await Promise.all([
   read('../supabase/functions/public-storefront/index.ts'),
   read('../supabase/functions/submit-order/index.ts'),
-  read('../supabase/migrations/20261215210000_idempotent_order_submission.sql'),
+  read('../supabase/migrations/20261215120508_idempotent_order_submission.sql'),
   read('../supabase/functions/process-restaurant-image/index.ts'),
   read('../supabase/functions/restaurant-domains/index.ts'),
-  read('../supabase/migrations/20261215130000_restaurant_custom_domains.sql'),
+  read('../supabase/migrations/20261215120443_restaurant_custom_domains.sql'),
   read('../supabase/functions/platform-subscriptions/index.ts'),
-  read('../supabase/migrations/20261216150000_idempotent_subscription_payment_recording.sql'),
-  read('../supabase/migrations/20261215340000_safe_empty_category_delete.sql'),
+  read('../supabase/migrations/20261216152612_idempotent_subscription_payment_recording.sql'),
+  read('../supabase/migrations/20261215120546_safe_empty_category_delete.sql'),
   read('../src/lib/restaurant-service.js'),
   read('../src/lib/storage-service.js'),
   read('../src/lib/dashboard-ui.js')

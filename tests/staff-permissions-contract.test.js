@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const [invitations, membershipLock, roles, dashboard] = await Promise.all([
-  read('../supabase/migrations/20261215180000_staff_invitations.sql'),
-  read('../supabase/migrations/20261215190000_lock_staff_membership_writes.sql'),
+  read('../supabase/migrations/20261215120458_staff_invitations.sql'),
+  read('../supabase/migrations/20261215120500_lock_staff_membership_writes.sql'),
   read('../docs/STAFF_PERMISSIONS.md'),
   read('../src/lib/dashboard-ui.js')
 ]);

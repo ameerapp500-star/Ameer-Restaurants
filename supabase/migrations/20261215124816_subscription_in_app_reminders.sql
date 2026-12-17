@@ -1,3 +1,4 @@
+
 create table if not exists public.subscription_notifications (
   id uuid primary key default gen_random_uuid(),
   restaurant_id uuid not null references public.restaurants(id) on delete cascade,
@@ -15,6 +16,7 @@ create index if not exists subscription_notifications_restaurant_created_idx
   on public.subscription_notifications (restaurant_id, created_at desc);
 
 alter table public.subscription_notifications enable row level security;
+
 grant select, update on public.subscription_notifications to authenticated;
 
 drop policy if exists "restaurant owners and managers view subscription notifications"
@@ -49,6 +51,7 @@ set search_path = ''
 as $function$
 declare
   v_inserted integer := 0;
+  v_count integer := 0;
 begin
   with due as (
     select s.id as subscription_id, s.restaurant_id, s.current_period_end,
