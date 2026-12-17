@@ -1,4 +1,5 @@
 name: Edge Function type check
+# Keep the Deno runtime contract checked independently from the Vite build.
 
 on:
   push:
