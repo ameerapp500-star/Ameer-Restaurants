@@ -12,14 +12,14 @@ test('platform admin GET response matches the dashboard data contract', () => {
     assert.match(ui, new RegExp('overview\\.' + field));
     assert.match(edge, new RegExp(field + '\\s*:'));
   }
-  assert.match(edge, /platform_admin_overview/);
-  assert.match(edge, /platform_admin_recent_audit/);
-  assert.match(edge, /platform_admin_list_restaurants/);
+  assert.match(edge, /db\\.from\\("restaurants"\\)/);
+  assert.match(edge, /db\\.from\\("orders"\\)/);
+  assert.match(edge, /db\\.rpc\\("platform_admin_recent_audit"\\)/);
 });
 
 test('platform admin status controls are implemented by the Edge Function', () => {
-  assert.match(ui, /changeStatus\\(button\\.dataset\\.suspend, 'suspend'\\)/);
-  assert.match(ui, /changeStatus\\(button\\.dataset\\.restore, 'restore'\\)/);
+  assert.ok(ui.includes("changeStatus(button.dataset.suspend, 'suspend')"));
+  assert.ok(ui.includes("changeStatus(button.dataset.restore, 'restore')"));
   assert.match(edge, /'suspend'/);
   assert.match(edge, /'restore'/);
   assert.match(edge, /platform_admin_set_restaurant_status/);
@@ -35,8 +35,8 @@ test('service-role access is created only after the user is verified as platform
 });
 
 test('admin request body is bounded and rejects undocumented fields', () => {
-  assert.match(edge, /readBoundedBody\\(request, 16384\\)/);
-  assert.match(edge, /Object\\.keys\\(body\\)\\.some/);
+  assert.ok(edge.includes("readBoundedBody(request, 16384)"));
+  assert.ok(edge.includes("Object.keys(body).some"));
   assert.match(edge, /application_id/);
   assert.match(edge, /restaurant_id/);
 });
