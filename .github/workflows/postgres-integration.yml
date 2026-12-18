@@ -1,0 +1,66 @@
+name: PostgreSQL migration integration
+
+on:
+  push:
+    branches:
+      - '**'
+    paths:
+      - 'supabase/migrations/**'
+      - 'tests/postgres/**'
+      - '.github/workflows/postgres-integration.yml'
+  pull_request:
+    branches:
+      - main
+      - storefront-olive-refresh
+    paths:
+      - 'supabase/migrations/**'
+      - 'tests/postgres/**'
+      - '.github/workflows/postgres-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: ameer_hardening_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ameer_hardening_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: ameer_hardening_test
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Wait for disposable PostgreSQL
+        run: |
+          for attempt in {1..30}; do
+            pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Create isolated schema fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/fixture.sql
+      - name: Apply the exact hardening migration to disposable PostgreSQL
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217225113_comprehensive_security_hardening.sql
+      - name: Execute PostgreSQL integration scenarios
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/integration.sql

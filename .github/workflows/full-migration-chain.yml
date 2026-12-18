@@ -1,0 +1,123 @@
+name: Full Supabase migration-chain test
+
+on:
+  push:
+    branches:
+      - '**'
+    paths:
+      - 'supabase/migrations/**'
+      - 'tests/postgres/full-chain-*.sql'
+      - '.github/workflows/full-migration-chain.yml'
+  pull_request:
+    branches:
+      - main
+      - storefront-olive-refresh
+    paths:
+      - 'supabase/migrations/**'
+      - 'tests/postgres/full-chain-*.sql'
+      - '.github/workflows/full-migration-chain.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-migration-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: ameer_fullchain_test
+      PGUSER: supabase_admin
+      PGPASSWORD: postgres
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Start disposable Supabase PostgreSQL 17
+        run: |
+          docker run -d --name ameer-fullchain-db \
+            -e POSTGRES_USER="$PGUSER" \
+            -e POSTGRES_PASSWORD="$PGPASSWORD" \
+            -e POSTGRES_DB="$PGDATABASE" \
+            -p 5432:5432 \
+            supabase/postgres:17.6.1.136 \
+            postgres -c config_file=/etc/postgresql/postgresql.conf
+
+      - name: Enable pg_cron while preserving image preload libraries
+        run: |
+          for attempt in {1..60}; do
+            if pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE"; then
+              break
+            fi
+            sleep 2
+          done
+          pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE"
+
+          PRELOAD="$(psql -X -A -t -c 'show shared_preload_libraries')"
+          case ",$PRELOAD," in
+            *,pg_cron,*) ;;
+            *) PRELOAD="${PRELOAD:+$PRELOAD,}pg_cron" ;;
+          esac
+
+          docker rm -f ameer-fullchain-db
+          docker run -d --name ameer-fullchain-db \
+            -e POSTGRES_USER="$PGUSER" \
+            -e POSTGRES_PASSWORD="$PGPASSWORD" \
+            -e POSTGRES_DB="$PGDATABASE" \
+            -p 5432:5432 \
+            supabase/postgres:17.6.1.136 \
+            postgres -c config_file=/etc/postgresql/postgresql.conf \
+              -c "shared_preload_libraries=$PRELOAD" \
+              -c "cron.database_name=$PGDATABASE"
+
+          for attempt in {1..60}; do
+            if pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs ameer-fullchain-db
+          exit 1
+
+      - name: Create isolated Supabase Auth and Storage contracts
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/full-chain-bootstrap.sql
+
+      - name: Apply every migration in timestamp order
+        shell: bash
+        run: |
+          mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
+          echo "Discovered ${#migrations[@]} migration files."
+          if [[ "${#migrations[@]}" -lt 1 ]]; then
+            echo "No migration files were found on the full-chain test branch."
+            exit 1
+          fi
+          for migration in "${migrations[@]}"; do
+            echo "::group::Applying $migration"
+            psql -X -v ON_ERROR_STOP=1 --single-transaction -f "$migration"
+            echo "::endgroup::"
+          done
+
+      - name: Verify self-service signup, seven-day trial, cron and storage
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/full-chain-smoke.sql
+
+      - name: Verify bounded storefront pagination against disposable PostgreSQL
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/storefront-pagination-smoke.sql
+
+      - name: Verify a disposable backup can be restored
+        run: |
+          pg_dump -Fc --no-owner --no-privileges --exclude-extension=pg_cron -f /tmp/ameer-fullchain-backup.dump
+          createdb ameer_fullchain_restore_test
+          pg_restore --exit-on-error --no-owner --no-privileges -d ameer_fullchain_restore_test /tmp/ameer-fullchain-backup.dump
+          psql -X -v ON_ERROR_STOP=1 -d ameer_fullchain_restore_test -f tests/postgres/backup-restore-verify.sql
+      - name: Show resulting database version and migration count
+        run: |
+          psql -X -c 'select version();'
+          echo "Applied migration files: $(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l)"
+          psql -X -c "select extname, extversion from pg_extension where extname = 'pg_cron';"

@@ -1,14 +1,15 @@
-# Vercel deployment
+# Vercel development preview
 
-The production website is connected to the GitHub repository `ameerapp500-star/Ameer-Restaurants`.
+The existing Vercel project has been used for development previews. Its current Hobby/free plan is not an approved production host for this commercial restaurant SaaS: Vercel documents Hobby as personal/non-commercial use only.
 
-- Production branch: `main`.
+- GitHub repository: `ameerapp500-star/Ameer-Restaurants`.
+- Development branch: `storefront-olive-refresh`.
+- Production branch: `main` (do not merge or deploy without explicit owner approval).
 - Framework: Vite.
 - Build command: `npm run build`.
 - Output directory: `dist`.
-- Hosting target: Vercel Hobby (free), using the provided `vercel.app` domain.
-- A push to `main` should trigger a Vercel production deployment through the connected Git integration.
+- SPA fallback: `vercel.json`.
 
-Do not add paid plans, paid domains, payment details, or secret credentials to the repository.
+Do not add paid plans, paid domains, payment details, or secret credentials to the repository. Do not assume that a green source CI run means Vercel deployed a new preview. Confirm the deployment's exact commit and Ready status, then test direct routes.
 
-A successful source commit is not proof of a successful deployment. Confirm the Vercel build result and test the deployed routes before treating the website as live. The platform-admin route and backend-dependent features still require their configured HTTPS origin and a separately selected Supabase project before the owner APK or production operations can be validated.
+For the no-cost hosting fallback and safe preview setup, see `docs/CLOUDFLARE_PAGES_DEPLOYMENT.md`. Cloudflare Pages is prepared in source but is not connected or deployed by this document. Production hosting selection, custom-domain attachment, and DNS changes require explicit owner approval.

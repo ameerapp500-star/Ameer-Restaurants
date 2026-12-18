@@ -48,7 +48,7 @@ This checklist records the security boundaries that must be verified before a pr
 
 - Verify the live Supabase Auth Site URL and exact allowed redirect URLs for the production origin, `/dashboard`, and the invitation-confirmation redirect that preserves the `staff_invite` query parameter. Confirm that unapproved origins and redirect targets are rejected.
 - Verify the live email-confirmation and password-recovery templates, link expiry settings, SMTP sender/domain authentication, and delivery/return links using real test accounts. Repository source cannot prove these hosted Auth settings.
-- The current repository tree has no npm lockfile, while `package.json` uses caret dependency ranges for Vite and `@supabase/supabase-js`. Before release, pin reviewed dependency versions, generate and commit the appropriate lockfile, switch CI installation to `npm ci`, and review dependency advisories. Do not treat `npm install` without a committed lockfile as a reproducible release install.
+- `package-lock.json` is committed (lockfile v3), and CI installs from it with `npm ci`; CI also runs `npm audit --audit-level=high`. The latest verified run reported zero vulnerabilities. Dependency ranges in `package.json` remain caret ranges, but the committed lockfile makes CI installs reproducible. Refresh dependencies deliberately and commit the matching lockfile.
 - Record the deployed Supabase Auth, Postgres, and Edge Runtime versions and check applicable Supabase breaking changes/security notices before production activation.
 
 ## Release gate
@@ -80,3 +80,34 @@ Do not describe the platform as production-ready until the migration suite, auth
 - Verify no cleartext, mixed content, local file/content access, broad storage permissions, or embedded service-role credentials.
 - Build and install the APK only after the production origin and backend settings are ready; test sign-in, session persistence, logout, retry, external-link handling, and denied-origin redirects on a physical Android device.
 - The Android build workflow is manual-only and must not be run without explicit owner approval.
+
+
+## Live Supabase audit snapshot — 2026-12-16
+
+- The connected project currently reports all six expected Edge Functions as ACTIVE. This confirms deployment status only; it does not replace request-level runtime tests.
+- Live policy inspection found RLS enabled on the exposed application tables inspected. Anonymous direct reads are limited to published visible menu categories, published non-hidden menu items, and active subscription plans. Restaurant, order, membership and storage access is scoped by the corresponding authenticated policies or trusted server functions.
+- The live database reports 13 warning-level findings for authenticated execution of SECURITY DEFINER RPCs. A direct privilege audit confirmed those functions have an empty search_path, no anon EXECUTE privilege, and authenticated EXECUTE only for user-facing membership, staff, category, subscription-summary and domain-owner operations. Their function bodies validate the caller's identity/restaurant role; service-only platform-admin, subscription mutation, domain-verification and order-submission RPCs remain unavailable to authenticated. Do not blindly revoke these grants: RLS policies call the membership helpers, and the dashboard uses the owner-checked RPCs. Keep this warning under review as the RPC surface evolves.
+- Leaked-password protection is currently disabled in hosted Supabase Auth. Per the owner's budget decision, do not upgrade Supabase or enable paid Pro-only password-leak protection before launch. Add both to the post-launch paid-hardening checklist: activate Supabase Pro when project revenue/budget permits, enable leaked-password protection in Authentication → Settings → Password Security, then verify sign-up and password-change flows. This hosted setting is not controlled by repository migrations.
+- No warning-level performance or health findings were returned by the current Supabase issue checks. Low-traffic projects can still show informational unused-index notices; do not remove indexes solely on that basis before observing production query patterns.
+- The duplicate single-platform-admin unique-index migration is idempotent (IF NOT EXISTS); the live database already has the unique index. It does not require a production data change.
+
+
+## Post-launch paid hardening (deferred by owner budget decision)
+
+- Do not purchase Supabase Pro before launch.
+- After launch, when project revenue/budget permits, upgrade to Supabase Pro and enable leaked-password protection together.
+- Until then, keep all available free protections enabled and do not represent the deferred paid control as active.
+
+This snapshot records read-only inspection of the connected project; it does not certify production readiness or replace the release tests listed above.
+
+## Automated cross-feature regression coverage added — 2026-12-16
+
+A new `tests/release-hardening-regressions.test.js` suite adds regression checks for tenant-scoped storefront queries and draft preview membership, strict bounded order requests and server-side price derivation, order idempotency, image role/signature/dimension checks and compare-and-swap cleanup, owner-only DNS TXT verification and custom-domain uniqueness, platform-admin gating, subscription-payment idempotency and exact plan-price matching, safe empty-category deletion, all eight template identifiers, order notification diffs, and client payment-key reuse/rotation.
+
+These tests protect source-level contracts and selected pure client utilities. They do not replace disposable-database RLS tests, actual image decoding/Storage tests, DNS and TLS routing tests, real browser/mobile workflows, or live payment deployment verification. Do not mark those runtime gates complete based on this suite alone.
+
+
+## Additional lifecycle regression coverage — 2026-12-16
+
+- `tests/menu-image-template-lifecycle.test.js` adds seven checks for the category delete control, safe item reassignment before deletion, tenant-scoped empty-category RPC, image pointer compare-and-swap and restore behavior, old-image cleanup ownership, template-only persistence, and cart storage independence from visual theme selection.
+- The tests verify source-level contracts only; actual Storage fault injection, category concurrency against a disposable database, and browser-based eight-template/cart regression remain manual/runtime release gates.

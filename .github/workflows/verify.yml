@@ -1,0 +1,58 @@
+name: Verify application
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+    branches:
+      - main
+      - storefront-olive-refresh
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install exact locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Audit locked dependencies for high and critical vulnerabilities
+        run: npm audit --audit-level=high
+      - name: Run automated tests
+        run: npm test
+      - name: Build production bundle
+        run: npm run build
+      - name: Save verified static build for free preview deployment
+        uses: actions/upload-artifact@v4
+        with:
+          name: ameer-restaurants-preview-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  android-owner-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Compile owner APK without selecting a production origin
+        run: gradle --no-daemon -p android :app:assembleDebug

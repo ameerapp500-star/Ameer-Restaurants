@@ -4,12 +4,12 @@ This checklist is for the single private platform-owner APK. It is not an APK fo
 
 ## Before the first build
 
-- [ ] Approve the final production HTTPS origin.
-- [ ] Confirm the production host serves the Vite single-page app fallback for direct `/platform-admin` requests.
-- [ ] Confirm the same exact origin is configured in `PLATFORM_ADMIN_ALLOWED_ORIGIN`.
-- [ ] Complete Supabase project setup, migrations, Auth configuration and deployment only after explicit approval.
-- [ ] Bootstrap the intended platform owner in `private.platform_admins` using the documented secure procedure; do not expose service-role credentials to the client.
-- [ ] Verify the owner can sign in to the website admin console before building the APK.
+- [ ] Approve the final production HTTPS origin and production hosting choice.
+- [ ] Confirm the selected production host serves the Vite single-page app fallback for direct `/platform-admin` requests.
+- [ ] Configure the exact production origin in `PLATFORM_ADMIN_ALLOWED_ORIGIN` after the host is selected.
+- [x] Dedicated Supabase project, 56 migrations, six Edge Functions, and scheduled subscription jobs are already active.
+- [x] The single platform-admin row is provisioned for the intended administrator account.
+- [ ] Verify the authorized owner can sign in to the website admin console before building the APK.
 
 ## Website authorization checks
 
@@ -65,7 +65,7 @@ The debug APK artifact is only for controlled phone testing. Do not distribute i
 
 ## Current state
 
-The Android source and manual workflow are committed. No Android build has been run and none of these runtime checks are claimed as passed. The website/backend remain inactive until the dedicated Supabase project and deployment gates are completed.
+The Android source and manual APK artifact workflow are committed. On development commit `98b3abe6fffae53e2431f5e55a70f07f22e264f9`, the Android compile-only CI job passed using Java 17 and Gradle 8.9; it did not produce a distributable APK artifact or install the app on a phone. The same commit passed application verification, Deno Edge Function typecheck, PostgreSQL integration, and full migration-chain verification. Vercel is rate-limited by its free-plan daily deployment cap; the Cloudflare Pages development preview is available, but its exact deployment revision must be checked after each push. The live Supabase project has 56 migrations applied, all six Edge Functions active, two scheduled subscription jobs active, and one platform-admin account provisioned. Important live/frontend mismatch: `platform-admin` is deployed at version 12, which returns only pending applications; the current development UI also expects overview stats, restaurant rows, audit records, and suspend/restore actions. Do not deploy the newer function without explicit owner approval. Authenticated browser end-to-end checks, manual APK artifact creation, Android installation checks, and final production-host approval remain pending. Do not treat CI as proof of those runtime checks.
 
 
 ## Guest checkout contact validation

@@ -116,14 +116,14 @@ test('requires a confirmed order identifier in the server response', async () =>
       idempotencyKey: uuid,
       items: [{ menu_item_id: uuid, quantity: 1 }]
     }),
-    /تأكيد الطلب/
+    /تأكيد طلب صالح/
   );
 });
 
 
 test('rejects customer phone values with letters or too few/many digits', async () => {
   const client = mockClient();
-  for (const phone of ['abcde', '1234', '+964 770 123 4567 8901 2']) {
+  for (const phone of ['abcde', '1234', '+964 770 123 4567 8901 2345']) {
     await assert.rejects(
       submitGuestOrder(client, {
         restaurantSlug: 'my-restaurant',
@@ -208,4 +208,57 @@ test('forwards the snake_case delivery address alias when camelCase is omitted',
     items: [{ menu_item_id: uuid, quantity: 1 }]
   });
   assert.equal(client.calls[0].options.body.delivery_address, 'Basra, Main Street');
+});
+
+
+test('rejects a malformed server order identifier instead of treating the order as confirmed', async () => {
+  for (const orderId of ['not-a-uuid', '<script>alert(1)</script>', '', 123]) {
+    const client = { functions: { invoke: async () => ({ data: { order: { order_id: orderId } }, error: null }) } };
+    await assert.rejects(
+      submitGuestOrder(client, {
+        restaurantSlug: 'my-restaurant',
+        customerName: 'Customer',
+        customerPhone: '07700000000',
+        idempotencyKey: uuid,
+        items: [{ menu_item_id: uuid, quantity: 1 }]
+      }),
+      /تأكيد طلب صالح/
+    );
+  }
+});
+
+test('accepts a UUID-confirmed server order identifier', async () => {
+  const client = mockClient();
+  const result = await submitGuestOrder(client, {
+    restaurantSlug: 'my-restaurant',
+    customerName: 'Customer',
+    customerPhone: '07700000000',
+    idempotencyKey: uuid,
+    items: [{ menu_item_id: uuid, quantity: 1 }]
+  });
+  assert.equal(result.order_id, uuid);
+});
+
+
+test('forwards authenticated owner preview mode only when explicitly enabled', async () => {
+  const client = mockClient();
+  await submitGuestOrder(client, {
+    restaurantSlug: 'my-restaurant',
+    customerName: 'Customer',
+    customerPhone: '07700000000',
+    idempotencyKey: uuid,
+    items: [{ menu_item_id: uuid, quantity: 1 }],
+    preview: true
+  });
+  assert.equal(client.calls[0].options.body.preview, true);
+
+  const publicClient = mockClient();
+  await submitGuestOrder(publicClient, {
+    restaurantSlug: 'my-restaurant',
+    customerName: 'Customer',
+    customerPhone: '07700000000',
+    idempotencyKey: uuid,
+    items: [{ menu_item_id: uuid, quantity: 1 }]
+  });
+  assert.equal('preview' in publicClient.calls[0].options.body, false);
 });

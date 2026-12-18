@@ -67,3 +67,131 @@
 @media(max-width:560px){.dash-category-edit{grid-template-columns:1fr}.dash-category-title,.dash-category-edit textarea{grid-column:auto}}
 
 .dash-notifications{margin:16px 0;padding:16px;background:#211f1b;border:1px solid #5d4c35}.dash-notifications h3{margin:0 0 10px;color:#e7d4b5;font-size:14px}.dash-notification{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #514532}.dash-notification strong{font-size:12px;color:#e6c98f}.dash-notification p{margin:5px 0;color:#bdb3a4;font-size:11px;line-height:1.8}.dash-notification small{color:#938a7d;font-size:10px}.dash-notification button{flex:0 0 auto;border:1px solid #c7a36b;background:transparent;color:#e6c98f;padding:8px 10px;font:inherit;font-size:10px;cursor:pointer}.dash-notification.is-read{opacity:.65}@media(max-width:560px){.dash-notification{align-items:flex-start;flex-direction:column}.dash-notification button{width:100%}}
+
+/* Keep dashboard feedback visible where the user is working, even on long order lists. */
+
+
+
+/* Persistent viewport toast: feedback stays visible without scrolling to the page top. */
+.dash-status:empty{display:none}
+.dash-status.is-visible{position:fixed;z-index:1000;left:50%;right:auto;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(92vw,560px);margin:0;padding:13px 20px;background:#2c281f;border:1px solid #c7a36b;border-radius:10px;color:#f5dfb7;font-size:13px;line-height:1.6;text-align:center;box-shadow:0 10px 35px #0009;pointer-events:none;animation:dash-toast-in .18s ease-out}
+.dash-status.is-visible.is-error{background:#351f1c;border-color:#d97869;color:#ffe0da}
+@keyframes dash-toast-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.dash-status.is-visible{animation:none}}
+
+
+/* Clear, touch-friendly menu editor controls on desktop and mobile. */
+.dash-category-edit,.dash-menu-edit{display:grid;gap:10px;min-width:0;width:100%;flex:1}
+.dash-category-edit input:not([type=checkbox]),.dash-category-edit textarea,.dash-menu-edit input,.dash-menu-edit textarea,.dash-menu-edit select,.dash-menu-upload input{box-sizing:border-box;width:100%;min-width:0;background:#11110f;border:1px solid #51483d;padding:12px;color:#f4eee5;font:inherit;font-size:13px;border-radius:2px}
+.dash-category-edit textarea,.dash-menu-edit textarea{min-height:70px;resize:vertical}
+.dash-category-title,.dash-category-actions,.dash-menu-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.dash-category-title{justify-content:space-between}
+.dash-category-title small,.dash-menu-image small,.dash-menu-upload small{color:#aaa196;font-size:10px}
+.dash-category-visible{display:flex;align-items:center;gap:8px;color:#d4c7b4;font-size:12px}
+.dash-category-visible input{width:18px;height:18px;accent-color:#c7a36b}
+.dash-menu-image{display:grid;gap:8px;min-width:150px;max-width:220px}
+.dash-menu-image label,.dash-menu-upload{display:grid;gap:7px;color:#d4c7b4;font-size:11px}
+.dash-menu-image input[type=file],.dash-menu-upload input[type=file]{box-sizing:border-box;width:100%;min-width:0;color:#c9c0b4;font-size:11px}
+.dash-menu-edit button,.dash-category-edit button{width:max-content;max-width:100%}
+.dash-menu-list article.dash-menu-item{align-items:flex-start}
+.dash-menu-edit input:focus,.dash-menu-edit textarea:focus,.dash-menu-edit select:focus,.dash-category-edit input:focus,.dash-category-edit textarea:focus{outline:1px solid #c7a36b}
+@media(max-width:560px){.dash-menu-list article.dash-menu-item{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.dash-menu-image{max-width:none;width:100%}.dash-menu-actions,.dash-category-actions{align-items:stretch}.dash-menu-actions button,.dash-category-actions button{flex:1}.dash-menu-edit,.dash-category-edit{width:100%}}
+
+/* Category reassignment before safe deletion. */
+.dash-category-move{display:grid;gap:6px;min-width:min(100%,220px);color:#d4c7b4;font-size:12px}.dash-category-move select{box-sizing:border-box;width:100%;min-width:0;background:#11110f;border:1px solid #51483d;padding:10px;color:#f4eee5;font:inherit;border-radius:2px}
+
+.dash-category-delete-row{display:flex;justify-content:flex-start;margin:8px 0 16px}.dash-category-delete-row button{min-width:132px;min-height:42px}@media(max-width:560px){.dash-category-delete-row button{width:100%}}
+
+
+/* Calm, consistent category cards for the restaurant menu editor. */
+.dash-menu-list{margin-top:26px}
+.dash-menu-list>h3{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid #ffffff20;color:#f1e8d9;font-size:16px}
+.dash-menu-list section.dash-category-card{margin:0 0 16px;padding:16px;background:linear-gradient(145deg,#211f1b,#1b1916);border:1px solid #514532;border-radius:12px;box-shadow:0 5px 18px #00000018}
+.dash-category-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #ffffff12}
+.dash-category-card-head>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.dash-category-card-head h4{margin:0;color:#ead7b7;font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.dash-category-card-head small{padding:4px 9px;border-radius:999px;background:#302b23;color:#c9bda9;font-size:10px;white-space:nowrap}
+.dash-category-state{flex:0 0 auto;padding:5px 9px;border-radius:999px;font-size:10px;white-space:nowrap}
+.dash-category-state.is-visible{background:#263329;color:#b9d4bd;border:1px solid #405b46}
+.dash-category-state.is-hidden{background:#352b24;color:#d9b994;border:1px solid #66503b}
+.dash-category-card .dash-category-edit{margin:0 0 8px;padding:12px;background:#191815;border:1px solid #39342c;border-radius:9px}
+.dash-category-card .dash-category-delete-row{margin:8px 0 12px}
+.dash-category-card article.dash-menu-item{margin-top:8px;padding:14px 4px;border-top:1px solid #ffffff12}
+.dash-category-card article.dash-menu-item:first-of-type{border-top:0}
+.dash-category-card article.dash-menu-item:last-child{padding-bottom:4px}
+.dash-category-card>.dash-muted,.dash-category-card>small{display:block;padding:10px 4px;color:#aaa196;font-size:11px}
+@media(max-width:560px){.dash-menu-list section.dash-category-card{padding:12px;margin-bottom:12px;border-radius:10px}.dash-category-card-head{align-items:flex-start}.dash-category-card-head h4{font-size:14px}.dash-category-card .dash-category-edit{padding:10px}.dash-category-card article.dash-menu-item{padding:12px 2px}}
+
+
+/* Responsive visual selector for the eight storefront themes. */
+.dash-template-picker{grid-column:1/-1;min-width:0;margin:4px 0;padding:16px;border:1px solid #e5e0d5;border-radius:16px;background:#fbfaf7}
+.dash-template-picker legend{padding:0 8px;color:#3d4630;font-size:14px;font-weight:900}
+.dash-template-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 12px}
+.dash-template-option{position:relative;display:grid;gap:7px;min-width:0;padding:9px;border:1px solid #e7e1d6;border-radius:12px;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.dash-template-option:has(input:checked){border-color:#556143;background:#f3f5ed;box-shadow:0 0 0 2px #55614318}
+.dash-template-option:focus-within{outline:2px solid #556143;outline-offset:2px}
+.dash-template-option input{position:absolute;top:9px;inset-inline-start:9px;width:18px;height:18px;accent-color:#556143}
+.dash-template-option b{font-size:12px;color:#29251f}
+.dash-template-option small{font-size:10px;line-height:1.6;color:#777064}
+.dash-template-preview{height:58px;display:flex;align-items:flex-end;gap:5px;padding:8px;border-radius:8px;background:#f5f2eb;overflow:hidden}
+.dash-template-preview i{display:block;height:25px;flex:1;border-radius:4px;background:#fff;border:1px solid #e8e1d3}
+.dash-template-preview i:first-child{height:36px;flex:1.4}
+.dash-template-preview i:last-child{height:18px}
+.theme-preview-signature{background:linear-gradient(140deg,#556143,#f5f2eb 70%)}
+.theme-preview-signature i{background:#fff;border-color:#c89b52}
+.theme-preview-minimal{background:linear-gradient(140deg,#334155,#f8fafc 70%)}
+.theme-preview-minimal i{background:#fff;border-color:#cbd5e1}
+.theme-preview-vibrant{background:linear-gradient(140deg,#c2410c,#fff7ed 70%)}
+.theme-preview-vibrant i{background:#fffaf3;border-color:#f59e0b}
+.theme-preview-modern{background:linear-gradient(140deg,#1d4ed8,#eef2ff 70%)}
+.theme-preview-modern i{background:#fff;border-color:#38bdf8}
+.theme-preview-classic{background:linear-gradient(140deg,#60452e,#f6f1e8 70%)}
+.theme-preview-classic i{background:#fffaf0;border-color:#c29a56}
+.theme-preview-luxury{background:linear-gradient(140deg,#090909,#d6b56d)}
+.theme-preview-luxury i{background:#262626;border-color:#e7c77a}
+.theme-preview-rustic{background:linear-gradient(140deg,#463525,#eee7db 70%)}
+.theme-preview-rustic i{background:#fbf6ec;border-color:#a3a36b}
+.theme-preview-fresh{background:linear-gradient(140deg,#047857,#ecfdf5 70%)}
+.theme-preview-fresh i{background:#fff;border-color:#34d399}
+@media(max-width:760px){.dash-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.dash-template-picker{padding:12px}.dash-template-grid{gap:7px}.dash-template-option{padding:7px}.dash-template-preview{height:48px}}
+
+
+.dash-template-intro{margin:2px 0 12px;color:#625d52;font-size:12px;line-height:1.8}
+.dash-template-preview-link{display:flex;align-items:center;justify-content:center;min-height:42px;margin:4px 0 10px;padding:10px 14px;border:1px solid #556143;border-radius:10px;background:#556143;color:#fff;text-decoration:none;font-size:13px;font-weight:900}
+.dash-template-preview-link:hover{background:#3d4630}
+.dash-template-option:has(input:checked) b{color:#3d4630}
+.dash-template-option input:disabled{opacity:.55}
+
+@media(max-width:560px){
+  .dash-tabs button{min-height:44px;padding:12px 14px}
+  .dash-order label{align-items:stretch;flex-direction:column;gap:8px}
+  .dash-order select{width:100%;min-height:44px;font-size:16px}
+  .dash-staff-row select{min-height:44px;max-width:100%}
+  .dash-primary,.dash-quiet,.dash-link{min-height:44px}
+  .dash-auth input,.dash-form-grid input,.dash-form-grid textarea,.dash-form-grid select,.dash-domain input{font-size:16px}
+  .dash-order{padding:13px}
+  .dash-order-head small{width:100%;margin-right:0}
+}
+
+.dash-application{background:#fffdf8;border:1px solid #e6dfd2;border-radius:14px;padding:clamp(18px,4vw,30px);max-width:820px;margin:0 auto;color:#302d25}
+.dash-application h2{margin:8px 0 10px;font-size:clamp(22px,4vw,30px)}
+.dash-application>p,.dash-application>small{color:#716b60;line-height:1.8;font-size:13px}
+.dash-application dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:18px 0;font-size:13px}
+.dash-application dt{color:#777064}.dash-application dd{margin:0;font-weight:700}
+.dash-application-status{display:inline-block;padding:7px 12px;border-radius:20px;background:#f7eedc;color:#805e24;font-size:12px}
+.dash-application-rejection{padding:10px;background:#fff1ef;border:1px solid #f0d1ca;border-radius:8px;color:#8d392e!important}
+.dash-application-form{margin-top:18px}.dash-application-notes{grid-column:1/-1}
+@media(max-width:600px){.dash-application{padding:18px}.dash-application dl{grid-template-columns:1fr;gap:4px}.dash-application-notes{grid-column:auto}}
+
+/* Owner order correction controls */
+.dash-order-editor{margin:14px 0;padding:14px;background:#191815;border:1px solid #66563d;border-radius:9px}
+.dash-order-editor[hidden]{display:none}
+.dash-order-editor-rows{display:grid;gap:9px}
+.dash-order-edit-row{display:grid;grid-template-columns:minmax(0,1fr) 82px auto;gap:8px;align-items:center}
+.dash-order-edit-row select,.dash-order-edit-row input{box-sizing:border-box;width:100%;min-width:0;background:#11110f;border:1px solid #51483d;padding:10px;color:#f4eee5;border-radius:5px;font:inherit;font-size:12px}
+.dash-order-editor-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.dash-order-editor small{display:block;margin-top:10px;color:#aaa196;font-size:10px}
+.dash-order-editor .dash-danger{border:1px solid #754b43;background:transparent;color:#e6a69a;padding:9px 10px;border-radius:6px}
+.dash-order-whatsapp{display:inline-flex;margin:10px 0 0;padding:9px 12px;border:1px solid #557b59;border-radius:7px;color:#c5e3c6;text-decoration:none;font-size:11px}
+@media(max-width:560px){.dash-order-edit-row{grid-template-columns:minmax(0,1fr) 68px}.dash-order-edit-row .dash-danger{grid-column:1/-1}.dash-order-editor-actions>*{flex:1}.dash-order-editor-actions button{min-height:44px}}

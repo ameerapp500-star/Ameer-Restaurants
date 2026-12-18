@@ -2,10 +2,12 @@ import './platform-admin.css';
 import { formatCurrencyAmount } from './money.js';
 import { signInWithEmail, signOut } from './auth-service.js';
 import { loadSubscriptionAdmin, saveSubscriptionPlan, assignRestaurantTrial, scheduleSubscriptionCancellation, recordSubscriptionPayment } from './subscription-service.js';
+import { getPaymentIdempotencyKey, clearPaymentIdempotencyKey } from './payment-idempotency.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = value => new Date(value).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' });
 const money = formatCurrencyAmount;
+const formatBytes = value => { const bytes = Number(value); if (!Number.isFinite(bytes) || bytes < 0) return 'غير متاح'; if (bytes < 1024) return bytes + ' بايت'; const units = ['KB','MB','GB','TB']; let amount=bytes/1024, unit=0; while(amount>=1024 && unit<units.length-1){amount/=1024;unit++;} return new Intl.NumberFormat('ar-IQ',{maximumFractionDigits:2}).format(amount)+' '+units[unit]; };
 
 export async function mountPlatformAdmin(client, root) {
   let user = null;
@@ -37,24 +39,52 @@ export async function mountPlatformAdmin(client, root) {
     });
   }
   function dashboard() {
-    const s = overview.stats;
-    frame(`<section class="platform-title"><div><div class="platform-kicker">PLATFORM CONTROL CENTER</div><h1>إدارة أمير للمطاعم</h1><p>نظرة عامة على المواقع وحالة المنصة.</p></div><button id="platformRefresh" type="button">تحديث البيانات</button></section>
+    frame(`<section class="platform-title"><div><div class="platform-kicker">RESTAURANT APPROVAL CENTER</div><h1>طلبات إنشاء مواقع المطاعم</h1><p>راجع الطلبات ووافق عليها أو ارفضها. وتابع الخطط والاشتراكات والدفعات من القسم أدناه.</p></div><button id="platformRefresh" type="button">تحديث البيانات</button></section>
       <section class="platform-stats">
-        <article><small>كل المطاعم</small><strong>${s.restaurants}</strong></article><article><small>منشورة</small><strong>${s.published}</strong></article>
-        <article><small>مسودات</small><strong>${s.drafts}</strong></article><article><small>موقوفة</small><strong>${s.suspended}</strong></article><article><small>الطلبات</small><strong>${s.orders}</strong></article>
+        <article><small>كل المطاعم</small><strong>${overview.stats?.restaurants ?? 0}</strong></article>
+        <article><small>منشورة</small><strong>${overview.stats?.published ?? 0}</strong></article>
+        <article><small>مسودات</small><strong>${overview.stats?.drafts ?? 0}</strong></article>
+        <article><small>موقوفة</small><strong>${overview.stats?.suspended ?? 0}</strong></article>
+        <article><small>الطلبات</small><strong>${overview.stats?.orders ?? 0}</strong></article>
       </section>
-      <section class="platform-list"><div class="platform-list-head"><h2>إدارة المطاعم</h2><small>آخر 100 مطعم</small></div>
-      ${overview.restaurants.length ? overview.restaurants.map(r => `<article class="platform-restaurant">
-        <div class="platform-restaurant-main"><strong>${esc(r.name)}</strong><a href="/r/${encodeURIComponent(r.slug)}" target="_blank" rel="noopener">/${esc(r.slug)}</a><small>${date(r.created_at)} · ${esc(r.owner_user_id.slice(0,8))}</small></div>
-        <span class="platform-status ${esc(r.status)}">${r.status==='published'?'منشور':r.status==='suspended'?'موقوف':'مسودة'}</span>
-        <div class="platform-actions">${r.status==='suspended' ? `<button data-restore="${r.id}" type="button">إعادة كمسودة</button>` : `<button data-suspend="${r.id}" type="button" ${r.status==='draft'?'class="muted"':''}>إيقاف الموقع</button>`}</div>
-      </article>`).join('') : '<p class="platform-empty">لا توجد مطاعم بعد.</p>'}
+      <section class="platform-list platform-usage">
+        <div class="platform-list-head"><h2>مراقبة استهلاك المنصة</h2><small>${overview.usage?.collected_at ? 'آخر تحديث: '+esc(date(overview.usage.collected_at)) : 'بيانات القياس غير مكتملة'}</small></div>
+        <div class="platform-usage-grid">
+          <article><small>حجم قاعدة البيانات</small><strong>${formatBytes(overview.usage?.database_bytes)}</strong><span>الحجم الفعلي لقاعدة PostgreSQL</span></article>
+          <article><small>جداول المنصة العامة</small><strong>${formatBytes(overview.usage?.public_tables_bytes)}</strong><span>يشمل الفهارس وTOAST</span></article>
+          <article><small>صور وملفات المطاعم</small><strong>${formatBytes(overview.usage?.storage_bytes)}</strong><span>${Number.isFinite(Number(overview.usage?.storage_objects)) ? Number(overview.usage.storage_objects).toLocaleString('ar-IQ')+' ملف' : 'عدد الملفات غير متاح'}</span></article>
+          <article><small>المطاعم المسجلة</small><strong>${Number(overview.stats?.restaurants ?? 0).toLocaleString('ar-IQ')}</strong><span>منها منشور: ${Number(overview.stats?.published ?? 0).toLocaleString('ar-IQ')}</span></article>
+          <article><small>الطلبات المسجلة</small><strong>${Number(overview.stats?.orders ?? 0).toLocaleString('ar-IQ')}</strong><span>العدد الفعلي من قاعدة البيانات</span></article>
+          <article><small>نقل البيانات (Bandwidth)</small><strong>غير متاح حالياً</strong><span>يتطلب قياس مزود الخدمة وصلاحية API</span></article>
+        </div>
+${Array.isArray(overview.usage?.per_restaurant) && overview.usage.per_restaurant.length ? '<div class="platform-usage-table-wrap"><h3>استهلاك كل مطعم</h3><table class="platform-usage-table"><thead><tr><th>المطعم</th><th>الصور</th><th>حجم الصور</th><th>الوجبات</th><th>الموظفون</th><th>الطلبات</th></tr></thead><tbody>'+overview.usage.per_restaurant.map(item=>'<tr><td><strong>'+esc(item.restaurant_name)+'</strong><small>/'+esc(item.restaurant_slug)+'</small></td><td>'+Number(item.storage_objects||0).toLocaleString('ar-IQ')+'</td><td>'+formatBytes(item.storage_bytes)+'</td><td>'+Number(item.menu_items||0).toLocaleString('ar-IQ')+'</td><td>'+Number(item.staff_count||0).toLocaleString('ar-IQ')+'</td><td>'+Number(item.orders_count||0).toLocaleString('ar-IQ')+'</td></tr>').join('')+'</tbody></table></div>' : '<p class="platform-usage-empty">لا توجد بيانات تفصيلية للمطاعم بعد.</p>'}
+        <div class="platform-usage-notes">
+          <p><strong>حدود الخطة والحصة المتبقية:</strong> غير متاحة من واجهات الربط الحالية؛ لن نعرض حداً تقديرياً على أنه حقيقي.</p>
+          <p><strong>التنبيهات 70% / 85% / 95%:</strong> تتطلب حصة موثقة لكل مورد؛ لن نحسب نسبة دون حد رسمي.</p>
+          <p><strong>الموارد الخلفية:</strong> لا توجد حالياً قراءة موثوقة لاستهلاك CPU أو Edge compute من ربط المشروع.</p>
+          <p><strong>حالة القياس:</strong> ${overview.usage?.status === 'available' ? 'تم جلب قياسات قاعدة البيانات والتخزين بنجاح.' : 'تعذر جلب القياسات: '+esc(overview.usage?.reason || 'ترحيل القياسات غير منشور بعد.')}</p>
+        </div>
       </section>
-      <section class="platform-list platform-audit"><div class="platform-list-head"><h2>سجل العمليات الإدارية</h2><small>آخر 30 عملية</small></div>
-      ${overview.audit?.length ? overview.audit.map(item => `<article class="platform-audit-row">
-        <div><strong>${item.action === 'restaurant_suspended' ? 'إيقاف مطعم' : 'إرجاع مطعم كمسودة'}</strong><a href="/r/${encodeURIComponent(item.restaurant_slug)}" target="_blank" rel="noopener">${esc(item.restaurant_name)}</a></div>
-        <small>${esc(item.previous_status)} ← ${esc(item.new_status)} · المدير ${esc(item.actor_user_id.slice(0,8))} · ${date(item.created_at)}</small>
-      </article>`).join('') : '<p class="platform-empty">لا توجد عمليات إدارية مسجلة بعد.</p>'}
+      <section class="platform-list">
+        <div class="platform-list-head"><h2>إدارة المطاعم</h2><small>آخر 100 مطعم</small></div>
+        ${(overview.restaurants || []).length ? overview.restaurants.map(r => `<article class="platform-restaurant">
+          <div class="platform-restaurant-main"><strong>${esc(r.name)}</strong><a href="/r/${encodeURIComponent(r.slug)}" target="_blank" rel="noopener">/${esc(r.slug)}</a><small>${date(r.created_at)} · ${esc(String(r.owner_user_id || '').slice(0,8))}</small></div>
+          <span class="platform-status ${esc(r.status)}">${r.status==='published'?'منشور':r.status==='suspended'?'موقوف':'مسودة'}</span>
+          <div class="platform-actions">${r.status==='suspended' ? `<button data-restore="${r.id}" type="button">إعادة كمسودة</button>` : `<button data-suspend="${r.id}" type="button" ${r.status==='draft'?'class="muted"':''}>إيقاف الموقع</button>`}</div>
+        </article>`).join('') : '<p class="platform-empty">لا توجد مطاعم بعد.</p>'}
+      </section>
+      <section class="platform-list platform-audit">
+        <div class="platform-list-head"><h2>سجل العمليات الإدارية</h2><small>آخر 30 عملية</small></div>
+        ${(overview.audit || []).length ? overview.audit.map(item => `<article class="platform-audit-row">
+          <div><strong>${item.action === 'restaurant_suspended' ? 'إيقاف مطعم' : 'إرجاع مطعم كمسودة'}</strong><a href="/r/${encodeURIComponent(item.restaurant_slug)}" target="_blank" rel="noopener">${esc(item.restaurant_name)}</a></div>
+          <small>${esc(item.previous_status)} ← ${esc(item.new_status)} · المدير ${esc(String(item.actor_user_id || '').slice(0,8))} · ${date(item.created_at)}</small>
+        </article>`).join('') : '<p class="platform-empty">لا توجد عمليات إدارية مسجلة بعد.</p>'}
+      </section>
+      <section class="platform-list platform-applications"><div class="platform-list-head"><h2>طلبات بانتظار المراجعة</h2><small>${(overview.applications||[]).length} طلب</small></div>
+      ${(overview.applications||[]).length ? overview.applications.map(a=>`<article class="platform-application">
+        <div class="platform-application-main"><strong>${esc(a.business_name)}</strong><small>${esc(a.business_type)} · ${esc(a.city)} · ${esc(a.address)}</small><small>هاتف: ${esc(a.phone)} · ${date(a.created_at)}</small><p>${esc(a.proof_notes)}</p>${a.evidence_url?`<a href="${esc(a.evidence_url)}" target="_blank" rel="noopener">فتح رابط الإثبات ↗</a>`:'<small>لا يوجد رابط إثبات مرفق.</small>'}</div>
+        <div class="platform-application-actions"><button type="button" data-approve-application="${a.id}">موافقة وتفعيل</button><button type="button" class="platform-reject" data-reject-application="${a.id}">رفض الطلب</button></div>
+      </article>`).join('') : '<p class="platform-empty">لا توجد طلبات جديدة بانتظار المراجعة.</p>'}
       </section>
       <section class="platform-list platform-subscriptions">
         <div class="platform-list-head"><h2>الخطط والاشتراكات</h2><small>إدارة تجارب المطاعم والخطط</small></div>
@@ -87,10 +117,10 @@ export async function mountPlatformAdmin(client, root) {
         </form>
         <form id="platformTrialForm" class="platform-plan-form">
           <h3>منح فترة تجريبية لمطعم</h3>
-          <label>المطعم<select name="restaurant_id" required>${overview.restaurants.map(r => `<option value="${r.id}">${esc(r.name)} · ${esc(r.slug)}</option>`).join('')}</select></label>
+          <label>المطعم<select name="restaurant_id" required>${(overview.restaurants || []).map(r => `<option value="${r.id}">${esc(r.name)} · ${esc(r.slug)}</option>`).join('')}</select></label>
           <label>الخطة<select name="plan_id" required>${(subscriptionData?.plans || []).filter(p => p.is_active).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
           <label>عدد الأيام<input name="days" type="number" min="1" max="90" value="7" required></label>
-          <button type="submit" ${!(subscriptionData?.plans || []).some(p => p.is_active) || !overview.restaurants.length ? 'disabled' : ''}>منح تجربة</button>
+          <button type="submit" ${!(subscriptionData?.plans || []).some(p => p.is_active) || !(overview.restaurants || []).length ? 'disabled' : ''}>منح تجربة</button>
         </form>
         <h3>الاشتراكات الحالية</h3>
         ${(subscriptionData?.subscriptions || []).map(s => `<article class="platform-audit-row"><div><strong>${esc(s.restaurant_name)}</strong><small>${esc(s.plan_name)} · ${esc(s.status)}${s.cancel_at_period_end ? " · الإلغاء مجدول" : ""}</small></div><div><small>${s.current_period_end ? "ينتهي: "+date(s.current_period_end) : "دون تاريخ انتهاء"}</small>${["trialing","active","past_due"].includes(s.status) && !s.cancel_at_period_end ? `<button type="button" data-cancel-subscription="${s.subscription_id}">إلغاء بنهاية الفترة</button>` : ""}</div></article>`).join("") || '<p class="platform-empty">لا توجد اشتراكات مسجلة.</p>'}
@@ -166,9 +196,32 @@ export async function mountPlatformAdmin(client, root) {
       if (!sub || !plan) { message('تعذر تحديد الاشتراك أو الخطة.'); return; }
       if (!window.confirm('هل استلمت المبلغ فعلياً؟ سيُسجل كدفعة مستلمة ويُجدد الاشتراك.')) return;
       busy=true; const raw=Object.fromEntries(new FormData(form));
+      const payment = {
+        subscription_id: subscriptionId,
+        amount_minor: Number(raw.amount_minor),
+        currency: plan.currency,
+        payment_method: raw.payment_method,
+        reference: raw.reference,
+        notes: raw.notes
+      };
       try {
-        await recordSubscriptionPayment(client,{subscription_id:subscriptionId,amount_minor:Number(raw.amount_minor),currency:plan.currency,payment_method:raw.payment_method,reference:raw.reference,notes:raw.notes});
-        message('تم تسجيل الدفعة وتجديد الاشتراك بنجاح.'); await load();
+        let paymentStorage = null;
+        try { paymentStorage = window.sessionStorage; } catch {}
+        const idempotency = getPaymentIdempotencyKey({
+          storage: paymentStorage,
+          subscriptionId,
+          payment,
+          currentFingerprint: form.dataset.paymentIdempotencyFingerprint,
+          currentKey: form.dataset.paymentIdempotencyKey
+        });
+        form.dataset.paymentIdempotencyFingerprint = idempotency.fingerprint;
+        form.dataset.paymentIdempotencyKey = idempotency.key;
+        await recordSubscriptionPayment(client, { ...payment, idempotency_key: idempotency.key });
+        clearPaymentIdempotencyKey(paymentStorage, subscriptionId, idempotency.fingerprint);
+        delete form.dataset.paymentIdempotencyKey;
+        delete form.dataset.paymentIdempotencyFingerprint;
+        message('تم تسجيل الدفعة وتجديد الاشتراك بنجاح.');
+        await load();
       } catch(error) { message(error.message); } finally { busy=false; }
     }));
     root.querySelectorAll('[data-cancel-subscription]').forEach(button => button.addEventListener('click', async () => {
@@ -189,6 +242,12 @@ export async function mountPlatformAdmin(client, root) {
         message('تم منح الفترة التجريبية.'); await load();
       } catch (error) { message(error.message); } finally { busy = false; }
     });
+    root.querySelectorAll('[data-approve-application]').forEach(button => button.addEventListener('click', () => reviewApplication(button.dataset.approveApplication, 'approve_application')));
+    root.querySelectorAll('[data-reject-application]').forEach(button => button.addEventListener('click', () => {
+      const note = window.prompt('اكتب سبب الرفض أو المعلومات الناقصة (اختياري):');
+      if (note === null) return;
+      reviewApplication(button.dataset.rejectApplication, 'reject_application', note);
+    }));
     root.querySelectorAll('[data-suspend]').forEach(button => button.addEventListener('click', () => changeStatus(button.dataset.suspend, 'suspend')));
     root.querySelectorAll('[data-restore]').forEach(button => button.addEventListener('click', () => changeStatus(button.dataset.restore, 'restore')));
   }
@@ -203,6 +262,20 @@ export async function mountPlatformAdmin(client, root) {
     }
     if (data?.error) throw new Error(data.error);
     return data;
+  }
+  async function reviewApplication(id, action, reviewNote = '') {
+    if (busy) return;
+    const label = action === 'approve_application'
+      ? 'الموافقة على طلب هذا المطعم؟ سيُسمح لصاحبه بإنشاء موقع واحد.'
+      : 'رفض طلب إنشاء موقع المطعم؟';
+    if (!window.confirm(label)) return;
+    busy = true; message('جاري تحديث طلب المطعم...');
+    try {
+      await invoke('POST', { application_id: id, action, ...(reviewNote ? { review_note: reviewNote } : {}) });
+      await load();
+      message(action === 'approve_application' ? 'تمت الموافقة. أصبح بإمكان صاحب المطعم إنشاء موقعه.' : 'تم رفض الطلب وتسجيل الملاحظة.');
+    } catch (error) { message(error.message); }
+    finally { busy = false; }
   }
   async function changeStatus(id, action) {
     if (busy) return;
@@ -253,3 +326,4 @@ export async function mountPlatformAdmin(client, root) {
   }
   await load();
 }
+

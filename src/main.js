@@ -16,9 +16,9 @@ function mountLandingPage() {
         <div class="lv2-hero-copy">
           <div class="lv2-kicker"><i></i> مساحة رقمية تليق بمذاقك</div>
           <h1>مطعمك يستحق<br><em>واجهة تشبهه.</em></h1>
-          <p>موقع أنيق يحمل اسم مطعمك، يعرض أطباقك بطريقة تفتح الشهية، ويمنح زبائنك تجربة سهلة من أول زيارة.</p>
-          <div class="lv2-actions"><a class="lv2-primary" href="#experience">اكتشف تجربة الموقع <span>↗</span></a><a class="lv2-text-link" href="/dashboard">ابدأ إدارة مطعمك <span>←</span></a></div>
-          <div class="lv2-proof"><span>✳</span><div><b>هوية مطعمك أولاً</b><small>ألوانك، صورك، قائمتك، واسمك.</small></div></div>
+          <p>موقع أنيق يحمل اسم مطعمك، يعرض أطباقك بطريقة تفتح الشهية. الخدمة مخصصة لأصحاب المطاعم ومديريها، وبعد مراجعة الطلب تفتح لك أدوات إنشاء موقعك.</p>
+          <div class="lv2-actions"><a class="lv2-primary" href="/dashboard?signup=1&onboarding=1">أنشئ موقع مطعمك الآن <span>↗</span></a><a class="lv2-text-link" href="#experience">اكتشف تجربة الموقع <span>←</span></a></div>
+          <div class="lv2-proof"><span>✳</span><div><b>لأصحاب المطاعم فقط</b><small>نراجع طلبك قبل فتح إنشاء موقعك.</small></div></div>
         </div>
         <div class="lv2-hero-art" aria-label="معاينة تصميم موقع مطعم">
           <div class="lv2-art-glow"></div>
@@ -37,7 +37,7 @@ function mountLandingPage() {
       </section>
       <section class="lv2-features" id="features"><div class="lv2-section-intro"><div><div class="lv2-kicker"><i></i> MADE FOR YOUR BUSINESS</div><h2>كل التفاصيل<br><em>بيدك أنت.</em></h2></div><p>أنت صاحب الذوق والقرار. منصتنا تمنحك الأدوات حتى تبقى تفاصيل مطعمك تحت سيطرتك.</p></div><div class="lv2-feature-grid"><article><span>01</span><b>هوية مستقلة</b><p>اسم مطعمك وشعاره وألوانه في موقع يحمل شخصيته.</p><i>↗</i></article><article><span>02</span><b>قائمة مرنة</b><p>أضف الأطباق والأقسام والصور والأسعار وعدّلها متى تشاء.</p><i>↗</i></article><article><span>03</span><b>إدارة سهلة</b><p>لوحة تحكم واضحة تساعدك على متابعة تفاصيل موقعك.</p><i>↗</i></article><article><span>04</span><b>تجربة مريحة</b><p>تصميم متجاوب يشتغل بسلاسة على الهاتف والكمبيوتر.</p><i>↗</i></article></div></section>
       <section class="lv2-steps" id="steps"><div class="lv2-section-intro"><div><div class="lv2-kicker"><i></i> SIMPLE FROM DAY ONE</div><h2>ثلاث خطوات،<br><em>وموقع باسمك.</em></h2></div><p>نبدأ بالنموذج، نضبط التفاصيل معك، وبعدها يصير موقع مطعمك جاهزاً للمشاركة.</p></div><div class="lv2-step-grid"><article><small>01 / PREVIEW</small><span>◫</span><b>شاهد النموذج</b><p>تعرّف على شكل الموقع وطريقة عرض القائمة.</p></article><article><small>02 / PERSONALIZE</small><span>✳</span><b>أضف هويتك</b><p>جهّز الاسم والشعار والصور والأطباق والأسعار.</p></article><article><small>03 / GO LIVE</small><span>↗</span><b>انطلق إلى زبائنك</b><p>انشر موقعك وشاركه مع زبائن مطعمك.</p></article></div></section>
-      <section class="lv2-cta"><div class="lv2-kicker"><i></i> YOUR RESTAURANT, ONLINE</div><h2>خلّي حضور مطعمك<br><em>يحچي عنك.</em></h2><p>ابدأ من لوحة التحكم، وخلي هويتك تكون أول شي يشوفه زبونك.</p><a class="lv2-primary" href="/dashboard">ابدأ الآن <span>↗</span></a></section>
+      <section class="lv2-cta"><div class="lv2-kicker"><i></i> YOUR RESTAURANT, ONLINE</div><h2>خلّي حضور مطعمك<br><em>يحچي عنك.</em></h2><p>ابدأ من لوحة التحكم، وخلي هويتك تكون أول شي يشوفه زبونك.</p><a class="lv2-primary" href="/dashboard?signup=1&onboarding=1">أنشئ موقع مطعمك الآن <span>↗</span></a></section>
     </main>
     <footer class="lv2-footer"><a class="lv2-brand" href="/"><span class="lv2-mark">A<span>.</span></span><span><b>AMEER</b><small>RESTAURANTS</small></span></a><p>نصنع المساحة، وأنت تصنع الهوية.</p><small>© 2026 AMEER RESTAURANTS · POWERED BY AMEER</small></footer>
   </div>`;
