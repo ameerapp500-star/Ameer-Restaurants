@@ -107,6 +107,12 @@ jobs:
       - name: Verify self-service signup, seven-day trial, cron and storage
         run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/full-chain-smoke.sql
 
+      - name: Verify a disposable backup can be restored
+        run: |
+          pg_dump -Fc --no-owner --no-privileges --exclude-extension=pg_cron -f /tmp/ameer-fullchain-backup.dump
+          createdb ameer_fullchain_restore_test
+          pg_restore --exit-on-error --no-owner --no-privileges -d ameer_fullchain_restore_test /tmp/ameer-fullchain-backup.dump
+          psql -X -v ON_ERROR_STOP=1 -d ameer_fullchain_restore_test -f tests/postgres/backup-restore-verify.sql
       - name: Show resulting database version and migration count
         run: |
           psql -X -c 'select version();'
