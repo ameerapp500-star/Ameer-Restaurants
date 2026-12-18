@@ -72,9 +72,11 @@ Deno.serve(async (request: Request) => {
     return reply(400, { error: "Invalid request" }, requestOrigin);
   }
   if (!body || typeof body !== "object" || Array.isArray(body) ||
-      Object.keys(body).some(key => !["slug", "preview"].includes(key)) ||
+      Object.keys(body).some(key => !["slug", "preview", "offset", "limit"].includes(key)) ||
       typeof body.slug !== "string" ||
-      (body.preview !== undefined && typeof body.preview !== "boolean")) {
+      (body.preview !== undefined && typeof body.preview !== "boolean") ||
+      (body.offset !== undefined && (!Number.isSafeInteger(body.offset) || body.offset < 0 || body.offset > 50000)) ||
+      (body.limit !== undefined && (!Number.isSafeInteger(body.limit) || body.limit < 1 || body.limit > 48))) {
     return reply(400, { error: "Invalid storefront request" }, requestOrigin);
   }
   const slug = body.slug.trim().toLowerCase();
@@ -107,17 +109,21 @@ Deno.serve(async (request: Request) => {
   if (entitlement.error) return reply(503, { error: "Could not verify restaurant subscription" }, requestOrigin);
   if (entitlement.data !== true) return reply(200, { restaurant: null, categories: [], items: [] }, requestOrigin);
 
+  const offset = body.offset ?? 0;
+  const limit = body.limit ?? 24;
   const [categoryResult, itemResult] = await Promise.all([
     db.from("menu_categories").select("id,name,description,sort_order")
       .eq("restaurant_id", restaurant.id).eq("is_visible", true).order("sort_order"),
     db.from("menu_items").select("id,category_id,name,description,image_url,image_path,price_minor,currency,status,sort_order")
-      .eq("restaurant_id", restaurant.id).neq("status", "hidden").order("sort_order")
+      .eq("restaurant_id", restaurant.id).neq("status", "hidden").order("sort_order").order("id").range(offset, offset + limit)
   ]);
   if (categoryResult.error || itemResult.error) return reply(500, { error: "Could not load restaurant menu" }, requestOrigin);
 
   const categories = categoryResult.data || [];
   const categoryIds = new Set(categories.map((category: any) => category.id));
-  const items = (itemResult.data || []).filter((item: any) => categoryIds.has(item.category_id));
+  const pageRows = itemResult.data || [];
+  const hasMore = pageRows.length > limit;
+  const items = pageRows.slice(0, limit).filter((item: any) => categoryIds.has(item.category_id));
   const paths = [restaurant.logo_path, restaurant.cover_path, ...items.map((item: any) => item.image_path)]
     .filter((path: unknown): path is string => typeof path === "string" && path.startsWith(restaurant.id + "/"));
   const uniquePaths = [...new Set(paths)];
@@ -140,5 +146,5 @@ Deno.serve(async (request: Request) => {
     delete (result as any).image_path;
     return result;
   });
-  return reply(200, { restaurant: publicRestaurant, categories, items: publicItems }, requestOrigin);
+  return reply(200, { restaurant: publicRestaurant, categories, items: publicItems, pagination: { offset, limit, has_more: hasMore, next_offset: hasMore ? offset + limit : null } }, requestOrigin);
 });

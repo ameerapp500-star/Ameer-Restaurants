@@ -388,14 +388,16 @@ export async function deleteMenuItem(client, restaurantId, itemId) {
     .single());
 }
 
-export async function getPublicStorefront(client, slug, { preview = false } = {}) {
+export async function getPublicStorefront(client, slug, { preview = false, offset = 0, limit = 24 } = {}) {
   if (!client?.functions?.invoke) throw new Error('اتصال خدمات الموقع غير مهيأ بعد.');
   const normalized = normalizeRestaurantSlug(slug);
   if (!normalized || normalized !== slug) throw new Error('رابط المطعم غير صالح.');
-  const { data, error } = await client.functions.invoke('public-storefront', { body: { slug: normalized, ...(preview ? { preview: true } : {}) } });
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > 50000) throw new Error('موضع تحميل القائمة غير صالح.');
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 48) throw new Error('حجم دفعة القائمة غير صالح.');
+  const { data, error } = await client.functions.invoke('public-storefront', { body: { slug: normalized, offset, limit, ...(preview ? { preview: true } : {}) } });
   if (error) throw new Error(error.message || 'تعذر تحميل موقع المطعم.');
   if (!data?.restaurant) return null;
-  return { restaurant: data.restaurant, categories: data.categories || [], items: data.items || [] };
+  return { restaurant: data.restaurant, categories: data.categories || [], items: data.items || [], pagination: data.pagination || { offset, limit, has_more: false, next_offset: null } };
 }
 
 const ORDER_STATUSES = new Set(['new','confirmed','preparing','ready','completed','cancelled']);
