@@ -1,6 +1,11 @@
 -- Read-only platform usage snapshot for the verified platform administrator Edge Function.
 -- No tenant business data is returned. Provider egress and quotas stay unavailable
 -- until an authorized provider metrics API is configured.
+
+-- Defense in depth: these private tables are accessed only by postgres-owned
+-- SECURITY DEFINER RPCs or the service_role (BYPASSRLS); browser roles have no grants.
+alter table private.order_rate_limits enable row level security;
+alter table private.restaurant_staff_invitations enable row level security;
 create or replace function public.platform_admin_usage_snapshot()
 returns jsonb language sql stable security definer set search_path = ''
 as $$
