@@ -22,3 +22,9 @@ test('pagination control reports loading, completion and retryable failures acce
   assert.match(ui, /تعذر تحميل المزيد\. حاول مرة أخرى/);
   assert.match(ui, /وصلت إلى نهاية قائمة الطعام/);
 });
+
+test('categories first encountered on later pages receive a matching jump card', () => {
+  assert.match(ui, /A category may first appear on a later page/);
+  assert.match(ui, /root\.querySelector\('\.store-category-grid'\)\.append\(card\)/);
+  assert.match(ui, /title\.textContent = category\.name/);
+});
