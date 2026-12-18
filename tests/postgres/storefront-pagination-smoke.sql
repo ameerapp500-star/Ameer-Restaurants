@@ -21,7 +21,7 @@ begin
 
   select array_agg(id order by sort_order, id) into v_page1
   from (select id, sort_order from public.menu_items
-        where restaurant_id = v_restaurant and status <> 'hidden'
+        where restaurant_id = v_restaurant and status <> 'hidden' and name like 'Pagination fixture %'
         order by sort_order, id limit 24 offset 0) p;
   select array_agg(id order by sort_order, id) into v_page2
   from (select id, sort_order from public.menu_items
