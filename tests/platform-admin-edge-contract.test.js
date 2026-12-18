@@ -8,13 +8,14 @@ const [ui, edge] = await Promise.all([
 ]);
 
 test('platform admin GET response matches the dashboard data contract', () => {
-  for (const field of ['stats', 'restaurants', 'audit', 'applications']) {
+  for (const field of ['stats', 'restaurants', 'audit', 'applications', 'usage']) {
     assert.match(ui, new RegExp('overview\\.' + field));
     assert.match(edge, new RegExp(field + '\\s*:'));
   }
   assert.ok(edge.includes('db.from("restaurants")'));
   assert.ok(edge.includes('db.from("orders")'));
   assert.ok(edge.includes('db.rpc("platform_admin_recent_audit")'));
+  assert.ok(edge.includes('db.rpc("platform_admin_usage_snapshot")'));
 });
 
 test('platform admin status controls are implemented by the Edge Function', () => {
@@ -39,4 +40,13 @@ test('admin request body is bounded and rejects undocumented fields', () => {
   assert.ok(edge.includes("Object.keys(body).some"));
   assert.match(edge, /application_id/);
   assert.match(edge, /restaurant_id/);
+});
+
+
+test('platform usage SQL snapshot is restricted to the service role', async () => {
+  const migration = await readFile(new URL('../supabase/migrations/20261218120000_platform_usage_snapshot.sql', import.meta.url), 'utf8');
+  assert.match(migration, /pg_database_size/);
+  assert.match(migration, /storage\.objects/);
+  assert.match(migration, /revoke all on function public\.platform_admin_usage_snapshot\(\) from public, anon, authenticated/i);
+  assert.match(migration, /grant execute on function public\.platform_admin_usage_snapshot\(\) to service_role/i);
 });
