@@ -55,9 +55,8 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       const image = category.menuItems.find(item => item.image_url)?.image_url;
       return `<a class="store-category-card" href="#category-${safe(category.id)}">${image ? `<img loading="lazy" decoding="async" src="${safe(image)}" alt="">` : '<span class="store-category-placeholder" aria-hidden="true">✦</span>'}<span class="store-category-shade"></span><span class="store-category-frame"></span><strong>${safe(category.name)}</strong></a>`;
     }).join('');
-    const categorySections = visibleCategories.map(category => {
-      return `<section class="store-category" id="category-${safe(category.id)}"><div class="store-section-heading"><div><h2>${safe(category.name)}</h2>${category.description ? `<p>${safe(category.description)}</p>` : ''}</div><a href="#menu-top">للأعلى ↑</a></div><div class="store-items">${category.menuItems.map(item => `<article class="store-item" data-item-status="${safe(item.status || 'available')}" data-store-search="${safe((item.name+' '+(item.description||'')+' '+category.name).toLowerCase())}">${item.image_url ? `<img loading="lazy" decoding="async" width="108" height="108" src="${safe(item.image_url)}" alt="${safe(item.name)}">` : '<div class="store-item-image-placeholder" aria-hidden="true">✦</div>'}<div class="store-item-info"><h3>${safe(item.name)}</h3>${item.description ? `<p>${safe(item.description)}</p>` : ''}<div class="store-item-action"><strong>${money(item.price_minor, item.currency)}</strong>${item.status === 'sold_out' ? '<small class="store-item-unavailable">نفدت الكمية</small>' : item.status === 'coming_soon' ? '<small class="store-item-upcoming">يتوفر قريباً</small>' : `<button class="store-add" type="button" data-add-item="${safe(item.id)}">أضف للسلة <span aria-hidden="true">+</span></button>`}</div></div></article>`).join('')}</div></section>`;
-    }).join('');
+    const renderItemCard = (item, category) => `<article class="store-item" data-item-status="${safe(item.status || 'available')}" data-store-search="${safe((item.name+' '+(item.description||'')+' '+category.name).toLowerCase())}">${item.image_url ? `<img loading="lazy" decoding="async" width="108" height="108" src="${safe(item.image_url)}" alt="${safe(item.name)}">` : '<div class="store-item-image-placeholder" aria-hidden="true">✦</div>'}<div class="store-item-info"><h3>${safe(item.name)}</h3>${item.description ? `<p>${safe(item.description)}</p>` : ''}<div class="store-item-action"><strong>${money(item.price_minor, item.currency)}</strong>${item.status === 'sold_out' ? '<small class="store-item-unavailable">نفدت الكمية</small>' : item.status === 'coming_soon' ? '<small class="store-item-upcoming">يتوفر قريباً</small>' : `<button class="store-add" type="button" data-add-item="${safe(item.id)}">أضف للسلة <span aria-hidden="true">+</span></button>`}</div></div></article>`;
+    const categorySections = visibleCategories.map(category => `<section class="store-category" id="category-${safe(category.id)}"><div class="store-section-heading"><div><h2>${safe(category.name)}</h2>${category.description ? `<p>${safe(category.description)}</p>` : ''}</div><a href="#menu-top">للأعلى ↑</a></div><div class="store-items">${category.menuItems.map(item => renderItemCard(item, category)).join('')}</div></section>`).join('');
     const coverStyle = restaurant.cover_url ? '' : 'store-hero-no-cover';
     const phoneLink = restaurant.phone ? `<a href="tel:${safe(restaurant.phone)}"><span aria-hidden="true">☎</span> اتصال</a>` : '';
     const whatsappLink = restaurant.whatsapp ? `<a href="https://wa.me/${safe(restaurant.whatsapp.replace(/\\D/g,''))}" target="_blank" rel="noopener"><span aria-hidden="true">◉</span> واتساب</a>` : '';
@@ -77,7 +76,7 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
       <div class="store-search-wrap" id="storeSearchWrap" hidden><label class="store-search-label" for="storeSearchInput">ابحث في قائمة الطعام</label><input id="storeSearchInput" type="search" placeholder="مثلاً: برغر، دجاج، عصير..." autocomplete="off" enterkeyhint="search"><p class="store-search-status" id="storeSearchStatus" role="status" aria-live="polite">اكتب اسم الوجبة أو القسم حتى تظهر النتائج.</p></div>
       <div class="store-menu-content" id="menu">
         <section class="store-categories-block" id="menu-categories"><div class="store-main-heading"><div><h2>قائمة الطعام</h2><span></span></div><a href="#all-menu-items">تصفح الأصناف ↓</a></div><div class="store-category-grid">${categoryCards || '<p>قائمة الطعام قيد التجهيز.</p>'}</div></section>
-        <div id="all-menu-items">${categorySections}</div>
+        <div id="all-menu-items">${categorySections}</div><div class="store-load-more-wrap" id="storeLoadMoreWrap" ${data.pagination?.has_more ? "" : "hidden"}><button type="button" id="storeLoadMore" class="store-load-more">تحميل المزيد من الوجبات</button><p id="storeLoadMoreStatus" role="status" aria-live="polite"></p></div>
       </div>
       <footer class="storefront-footer"><b>${safe(restaurant.name)}</b><span>تم إنشاء الموقع بواسطة Ameer Restaurants</span></footer>
       <div class="store-cart-bar"><span>سلتك: <b id="storeCartCount">0</b> وجبة · <strong id="storeCartTotal">${money(0,restaurant.currency)}</strong></span><button id="storeOpenCart" type="button" disabled>عرض السلة وإكمال الطلب</button></div>
@@ -190,6 +189,54 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
         else if(!matches)status.textContent='هذا العنصر غير موجود في قائمة الطعام. جرّب اسماً آخر.';
         else {const parts=['وجدنا '+matches+' نتيجة'];if(available)parts.push(available+' متوفر');if(soldOut)parts.push(soldOut+' نافد حالياً');if(comingSoon)parts.push(comingSoon+' يتوفر قريباً');status.textContent=parts.join(' · ');}
       }
+    }
+    const loadMoreButton = root.querySelector('#storeLoadMore');
+    let nextOffset = data.pagination?.next_offset ?? items.length;
+    let hasMoreItems = Boolean(data.pagination?.has_more);
+    let loadingMore = false;
+    if (loadMoreButton) {
+      loadMoreButton.addEventListener('click', async () => {
+        if (loadingMore || !hasMoreItems) return;
+        loadingMore = true;
+        loadMoreButton.disabled = true;
+        loadMoreButton.textContent = 'جارٍ تحميل المزيد…';
+        const status = root.querySelector('#storeLoadMoreStatus');
+        try {
+          const page = await getPublicStorefront(client, slug, { preview, offset: nextOffset, limit: 24 });
+          if (routeRenderTokens.get(root) !== renderToken) return;
+          const categoryById = new Map(categories.map(category => [category.id, category]));
+          const sections = root.querySelector('#all-menu-items');
+          for (const item of page.items) {
+            if (itemMap.has(item.id)) continue;
+            const category = categoryById.get(item.category_id);
+            if (!category) continue;
+            itemMap.set(item.id, item);
+            let section = root.querySelector('#category-' + CSS.escape(category.id));
+            if (!section) {
+              section = document.createElement('section');
+              section.className = 'store-category';
+              section.id = 'category-' + category.id;
+              section.innerHTML = '<div class="store-section-heading"><div><h2></h2></div><a href="#menu-top">للأعلى ↑</a></div><div class="store-items"></div>';
+              section.querySelector('h2').textContent = category.name;
+              sections.append(section);
+            }
+            section.querySelector('.store-items').insertAdjacentHTML('beforeend', renderItemCard(item, category));
+          }
+          nextOffset = page.pagination?.next_offset ?? (nextOffset + page.items.length);
+          hasMoreItems = Boolean(page.pagination?.has_more);
+          root.querySelector('#storeLoadMoreWrap').hidden = !hasMoreItems;
+          filterStoreItems(root.querySelector('#storeSearchInput').value);
+          if (status) status.textContent = hasMoreItems ? 'تم تحميل دفعة إضافية.' : 'وصلت إلى نهاية قائمة الطعام.';
+        } catch (error) {
+          if (status) status.textContent = error.message || 'تعذر تحميل المزيد. حاول مرة أخرى.';
+        } finally {
+          loadingMore = false;
+          if (loadMoreButton.isConnected) {
+            loadMoreButton.disabled = false;
+            loadMoreButton.textContent = 'تحميل المزيد من الوجبات';
+          }
+        }
+      });
     }
     root.querySelector('#storeSearchInput').addEventListener('input',event=>filterStoreItems(event.target.value));
     root.querySelector('#storeSearchInput').addEventListener('keydown',event=>{
