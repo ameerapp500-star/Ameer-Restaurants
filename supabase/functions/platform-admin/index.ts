@@ -74,7 +74,7 @@ Deno.serve(async (request: Request) => {
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   if (request.method === "GET") {
-    const [restaurants, total, published, suspended, drafts, orders, audit, applications] = await Promise.all([
+    const [restaurants, total, published, suspended, drafts, orders, audit, applications, usage] = await Promise.all([
       db.from("restaurants").select("id,name,slug,status,created_at,owner_user_id").order("created_at", { ascending: false }).limit(100),
       db.from("restaurants").select("id", { count: "exact", head: true }),
       db.from("restaurants").select("id", { count: "exact", head: true }).eq("status", "published"),
@@ -83,7 +83,8 @@ Deno.serve(async (request: Request) => {
       db.from("orders").select("id", { count: "exact", head: true }),
       db.rpc("platform_admin_recent_audit"),
       db.from("restaurant_applications").select("id,business_name,business_type,city,address,phone,evidence_url,proof_notes,created_at")
-        .eq("status", "pending").order("created_at", { ascending: true }).limit(100)
+        .eq("status", "pending").order("created_at", { ascending: true }).limit(100),
+      db.rpc("platform_admin_usage_snapshot")
     ]);
     if ([restaurants,total,published,suspended,drafts,orders,audit,applications].some(result => result.error)) {
       return reply(500, { error: "Could not load platform overview" }, headers);
@@ -92,7 +93,12 @@ Deno.serve(async (request: Request) => {
       stats: { restaurants: total.count || 0, published: published.count || 0, suspended: suspended.count || 0, drafts: drafts.count || 0, orders: orders.count || 0 },
       restaurants: restaurants.data || [],
       audit: audit.data || [],
-      applications: applications.data || []
+      applications: applications.data || [],
+      usage: usage.error
+        ? { status: "unavailable", reason: "Usage snapshot migration is not installed or the metrics query failed." }
+        : { ...(usage.data || {}), status: "available",
+            egress: { status: "unavailable", reason: "Provider bandwidth metrics require authorized provider analytics access." },
+            quotas: { status: "unavailable", reason: "Provider plan quotas are not exposed through the connected project API." } }
     }, headers);
   }
 

@@ -7,6 +7,7 @@ import { getPaymentIdempotencyKey, clearPaymentIdempotencyKey } from './payment-
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = value => new Date(value).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' });
 const money = formatCurrencyAmount;
+const formatBytes = value => { const bytes = Number(value); if (!Number.isFinite(bytes) || bytes < 0) return 'غير متاح'; if (bytes < 1024) return bytes + ' بايت'; const units = ['KB','MB','GB','TB']; let amount=bytes/1024, unit=0; while(amount>=1024 && unit<units.length-1){amount/=1024;unit++;} return new Intl.NumberFormat('ar-IQ',{maximumFractionDigits:2}).format(amount)+' '+units[unit]; };
 
 export async function mountPlatformAdmin(client, root) {
   let user = null;
@@ -45,6 +46,23 @@ export async function mountPlatformAdmin(client, root) {
         <article><small>مسودات</small><strong>${overview.stats?.drafts ?? 0}</strong></article>
         <article><small>موقوفة</small><strong>${overview.stats?.suspended ?? 0}</strong></article>
         <article><small>الطلبات</small><strong>${overview.stats?.orders ?? 0}</strong></article>
+      </section>
+      <section class="platform-list platform-usage">
+        <div class="platform-list-head"><h2>مراقبة استهلاك المنصة</h2><small>${overview.usage?.collected_at ? 'آخر تحديث: '+esc(date(overview.usage.collected_at)) : 'بيانات القياس غير مكتملة'}</small></div>
+        <div class="platform-usage-grid">
+          <article><small>حجم قاعدة البيانات</small><strong>${formatBytes(overview.usage?.database_bytes)}</strong><span>الحجم الفعلي لقاعدة PostgreSQL</span></article>
+          <article><small>جداول المنصة العامة</small><strong>${formatBytes(overview.usage?.public_tables_bytes)}</strong><span>يشمل الفهارس وTOAST</span></article>
+          <article><small>صور وملفات المطاعم</small><strong>${formatBytes(overview.usage?.storage_bytes)}</strong><span>${Number.isFinite(Number(overview.usage?.storage_objects)) ? Number(overview.usage.storage_objects).toLocaleString('ar-IQ')+' ملف' : 'عدد الملفات غير متاح'}</span></article>
+          <article><small>المطاعم المسجلة</small><strong>${Number(overview.stats?.restaurants ?? 0).toLocaleString('ar-IQ')}</strong><span>منها منشور: ${Number(overview.stats?.published ?? 0).toLocaleString('ar-IQ')}</span></article>
+          <article><small>الطلبات المسجلة</small><strong>${Number(overview.stats?.orders ?? 0).toLocaleString('ar-IQ')}</strong><span>العدد الفعلي من قاعدة البيانات</span></article>
+          <article><small>نقل البيانات (Bandwidth)</small><strong>غير متاح حالياً</strong><span>يتطلب قياس مزود الخدمة وصلاحية API</span></article>
+        </div>
+        <div class="platform-usage-notes">
+          <p><strong>حدود الخطة والحصة المتبقية:</strong> غير متاحة من واجهات الربط الحالية؛ لن نعرض حداً تقديرياً على أنه حقيقي.</p>
+          <p><strong>التنبيهات 70% / 85% / 95%:</strong> تتطلب حصة موثقة لكل مورد؛ لن نحسب نسبة دون حد رسمي.</p>
+          <p><strong>الموارد الخلفية:</strong> لا توجد حالياً قراءة موثوقة لاستهلاك CPU أو Edge compute من ربط المشروع.</p>
+          <p><strong>حالة القياس:</strong> ${overview.usage?.status === 'available' ? 'تم جلب قياسات قاعدة البيانات والتخزين بنجاح.' : 'تعذر جلب القياسات: '+esc(overview.usage?.reason || 'ترحيل القياسات غير منشور بعد.')}</p>
+        </div>
       </section>
       <section class="platform-list">
         <div class="platform-list-head"><h2>إدارة المطاعم</h2><small>آخر 100 مطعم</small></div>
