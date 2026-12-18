@@ -95,9 +95,7 @@ jobs:
           mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
           echo "Discovered ${#migrations[@]} migration files."
           if [[ "${#migrations[@]}" -lt 1 ]]; then
-  echo "No migration files were found on the full-chain test branch."
-  exit 1
-files on the full-chain test branch."
+            echo "No migration files were found on the full-chain test branch."
             exit 1
           fi
           for migration in "${migrations[@]}"; do
