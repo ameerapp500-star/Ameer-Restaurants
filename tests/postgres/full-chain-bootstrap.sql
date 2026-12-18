@@ -43,6 +43,7 @@ create table if not exists storage.objects (
   bucket_id text not null references storage.buckets(id),
   name text not null,
   owner_id uuid,
+  metadata jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
