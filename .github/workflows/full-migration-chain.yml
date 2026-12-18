@@ -107,6 +107,9 @@ jobs:
       - name: Verify self-service signup, seven-day trial, cron and storage
         run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/full-chain-smoke.sql
 
+      - name: Verify bounded storefront pagination against disposable PostgreSQL
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/storefront-pagination-smoke.sql
+
       - name: Verify a disposable backup can be restored
         run: |
           pg_dump -Fc --no-owner --no-privileges --exclude-extension=pg_cron -f /tmp/ameer-fullchain-backup.dump
