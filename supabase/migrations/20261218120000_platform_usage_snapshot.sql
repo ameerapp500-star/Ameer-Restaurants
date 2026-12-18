@@ -63,7 +63,7 @@ as $$
         select count(*)::bigint as menu_items from public.menu_items mi where mi.restaurant_id = r.id
       ) m on true
       left join lateral (
-        select count(*)::bigint as staff_count from public.restaurant_members rm where rm.restaurant_id = r.id
+        select count(*)::bigint as staff_count from public.restaurant_members rm where rm.restaurant_id = r.id and rm.role <> 'owner'
       ) st on true
       left join lateral (
         select count(*)::bigint as orders_count from public.orders o where o.restaurant_id = r.id
