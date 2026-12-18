@@ -17,6 +17,8 @@ declare
   v_item_count integer;
   v_order_total bigint;
   v_rejected boolean;
+  v_usage jsonb;
+  v_rls_count integer;
 begin
   if not exists (select 1 from pg_extension where extname = 'pg_cron') then
     raise exception 'pg_cron extension was not installed';
@@ -202,6 +204,28 @@ begin
   select count(*) into v_item_count from public.order_items where order_id = v_order_id and quantity = 2;
   if v_order_total <> 8000 or v_item_count <> 1 then
     raise exception 'Failed owner order correction changed the previous valid order';
+  end if;
+
+  select count(*) into v_rls_count
+  from pg_class c
+  join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'private'
+    and c.relname in ('order_rate_limits','restaurant_staff_invitations')
+    and c.relrowsecurity;
+  if v_rls_count <> 2 then
+    raise exception 'RLS must be enabled on both private rate-limit and staff-invitation tables';
+  end if;
+
+  if not has_function_privilege('service_role', 'public.platform_admin_usage_snapshot()', 'EXECUTE')
+     or has_function_privilege('anon', 'public.platform_admin_usage_snapshot()', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.platform_admin_usage_snapshot()', 'EXECUTE') then
+    raise exception 'Platform usage snapshot must be executable only by service_role';
+  end if;
+
+  v_usage := public.platform_admin_usage_snapshot();
+  if (v_usage->>'database_bytes')::bigint <= 0
+     or pg_catalog.jsonb_typeof(v_usage->'per_restaurant') <> 'array' then
+    raise exception 'Platform usage snapshot did not return valid database and tenant aggregates';
   end if;
 
   raise notice 'FULL MIGRATION CHAIN PASSED: draft restaurant, owner bootstrap, seven-day trial, event history, private storage, pg_cron jobs, RLS, and atomic order correction';
