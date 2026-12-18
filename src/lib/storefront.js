@@ -219,6 +219,32 @@ export async function renderRestaurantRoute({ client, root = document.querySelec
               section.innerHTML = '<div class="store-section-heading"><div><h2></h2></div><a href="#menu-top">للأعلى ↑</a></div><div class="store-items"></div>';
               section.querySelector('h2').textContent = category.name;
               sections.append(section);
+              // A category may first appear on a later page; add its jump card then too.
+              const card = document.createElement('a');
+              card.className = 'store-category-card';
+              card.href = '#' + section.id;
+              if (item.image_url) {
+                const image = document.createElement('img');
+                image.loading = 'lazy';
+                image.decoding = 'async';
+                image.src = item.image_url;
+                image.alt = '';
+                card.append(image);
+              } else {
+                const placeholder = document.createElement('span');
+                placeholder.className = 'store-category-placeholder';
+                placeholder.setAttribute('aria-hidden', 'true');
+                placeholder.textContent = '✦';
+                card.append(placeholder);
+              }
+              const shade = document.createElement('span');
+              shade.className = 'store-category-shade';
+              const frame = document.createElement('span');
+              frame.className = 'store-category-frame';
+              const title = document.createElement('strong');
+              title.textContent = category.name;
+              card.append(shade, frame, title);
+              root.querySelector('.store-category-grid').append(card);
             }
             section.querySelector('.store-items').insertAdjacentHTML('beforeend', renderItemCard(item, category));
           }
