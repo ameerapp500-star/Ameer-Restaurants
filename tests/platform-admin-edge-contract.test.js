@@ -47,6 +47,10 @@ test('platform usage SQL snapshot is restricted to the service role', async () =
   const migration = await readFile(new URL('../supabase/migrations/20261218120000_platform_usage_snapshot.sql', import.meta.url), 'utf8');
   assert.match(migration, /pg_database_size/);
   assert.match(migration, /storage\.objects/);
+  assert.match(migration, /per_restaurant/i);
+  assert.match(migration, /restaurant_members/);
+  assert.match(migration, /alter table private\.order_rate_limits enable row level security/i);
+  assert.match(migration, /alter table private\.restaurant_staff_invitations enable row level security/i);
   assert.match(migration, /revoke all on function public\.platform_admin_usage_snapshot\(\) from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.platform_admin_usage_snapshot\(\) to service_role/i);
 });
